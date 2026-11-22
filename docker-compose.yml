@@ -89,6 +89,20 @@ services:
     networks:
       - get_network
 
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: get_frontend
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+      - ai_service
+    networks:
+      - get_network
+
 volumes:
   postgres_data:
   redis_data:

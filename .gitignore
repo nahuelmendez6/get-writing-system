@@ -43,6 +43,7 @@ desktop.ini
 node_modules/
 dist/
 build/
+*.tsbuildinfo
 
 # Temporary scratch and execution artifacts
 tasks/*/scratch/
