@@ -1,0 +1,42 @@
+{
+  "$schema": "../../.agent-system/contracts/implementation_report.schema.json",
+  "task_id": "TASK-2.3",
+  "implementer": "Implementer Agent",
+  "date": "2026-11-22",
+  "iteration": 1,
+  "status": "COMPLETED",
+  "created_files": [
+    "ai_service/app/core/token_counter.py",
+    "ai_service/app/schemas/consumption.py",
+    "ai_service/app/api/v1/endpoints/consumption.py",
+    "backend/app/models/consumption.py",
+    "backend/app/schemas/consumption.py",
+    "backend/app/core/consumption.py",
+    "backend/app/api/v1/endpoints/consumption.py"
+  ],
+  "modified_files": [
+    "ai_service/app/schemas/response.py",
+    "ai_service/app/graph/state.py",
+    "ai_service/app/graph/pipeline.py",
+    "ai_service/app/api/v1/router.py",
+    "backend/app/models/__init__.py",
+    "backend/app/api/v1/router.py"
+  ],
+  "test_files": [
+    "ai_service/tests/unit/test_token_counter.py",
+    "ai_service/tests/integration/test_consumption_api.py",
+    "backend/tests/unit/test_consumption_models.py",
+    "backend/tests/integration/test_consumption_api.py"
+  ],
+  "migrations_created": [
+    "backend/alembic/versions/002_create_token_usage_and_budget_tables.py"
+  ],
+  "summary": "Implementación completa del subsistema de medición de tokens (entrada/salida), cálculo de costes por rate card LLM, persistencia relacional inmutable, panel de agregación analítica, configuración de presupuestos y generación reactiva de alertas de gasto (80% aviso, 100% crítico) con soporte de pre-flight check.",
+  "preflight_checks": {
+    "formatted": true,
+    "type_checked": true,
+    "lint_passed": true,
+    "tests_passed": true
+  },
+  "known_limitations": []
+}

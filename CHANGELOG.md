@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added - 2026-11-22 (TASK-2.3 - BE-14 / RF-10)
+- **Token Consumption Measurement & Cost Engine (`BE-14 / RF-10`)**:
+  - Deterministic BPE token counter `ai_service/app/core/token_counter.py` supporting standard tokenizer boundaries and official rate cards (`gpt-4o`, `gpt-4o-mini`, `claude-3-5-sonnet`, `gemini-1.5-pro`, `mock`).
+  - Added `TokenUsageMetrics` schema and enriched `EvaluationResponse` with `token_usage` metrics (`prompt_tokens`, `completion_tokens`, `total_tokens`, `estimated_cost_usd`, `model_name`).
+  - Added endpoint `POST /internal/v1/consumption/estimate` in `ai_service` for pre-evaluation cost estimation.
+- **Relational Consumption Persistence & Budget Management (`BE-14`)**:
+  - Database entities `TokenUsageRecord`, `TokenBudgetConfig`, and `TokenAlertLog` in `backend/app/models/consumption.py`.
+  - Reversible Alembic migration `002_create_token_usage_and_budget_tables.py` creating tables, foreign keys, and indexes for analytics queries.
+  - Core manager `backend/app/core/consumption.py` handling immutable record creation, multi-dimensional aggregation summaries (`by_model`, `by_operation`), active budget monitoring, and pre-flight checks.
+- **Reactive Spending Alerts & Pre-Flight Check (`RF-10`)**:
+  - Automated threshold evaluation generating `WARNING` alerts (at 80% budget consumption) and `CRITICAL` alerts (at 100% budget consumption) with 24-hour deduplication to prevent notification fatigue.
+  - Endpoints in `backend/app/api/v1/endpoints/consumption.py`:
+    - `POST /api/v1/consumption/records`: Record usage and evaluate budget thresholds.
+    - `GET /api/v1/consumption/records`: Paginated retrieval of recent usage records.
+    - `GET /api/v1/consumption/summary`: Aggregated token volumes and costs by model and operation.
+    - `GET /api/v1/consumption/budget`: Real-time budget headroom and status.
+    - `POST /api/v1/consumption/budget`: Administrative configuration of budget limits and alert thresholds.
+    - `GET /api/v1/consumption/alerts`: Query alert logs with acknowledgment filter.
+    - `POST /api/v1/consumption/alerts/{alert_id}/acknowledge`: Administrative acknowledgment of alerts.
+    - `GET /api/v1/consumption/check`: Pre-flight check endpoint for workers (`can_proceed=False` when status is `EXCEEDED`).
+- **Architecture Documentation & Testing**:
+  - Architecture Decision Record `ADR-006` (Token Consumption Measurement, Budgeting and Reactive Spending Alerts).
+  - Test suite expanded to 117 total tests (87 in `ai_service`, 30 in `backend`) with 88.5% global coverage and 0 typing errors (`mypy --strict`).
+
 ### Added - 2026-11-19 (TASK-2.2 - SEC-01)
 - **Zero Data Retention (ZDR) Enforcement & Provider Governance (`SEC-01`)**:
   - Module `ai_service/app/core/zdr.py` with `ZDRClientManager` enforcing mandatory non-retention policies across LLM providers (`store: false` for OpenAI, zero-retention metadata for Anthropic, data governance headers for Gemini).

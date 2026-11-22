@@ -1,0 +1,18 @@
+{
+  "$schema": "../../.agent-system/contracts/documentation_report.schema.json",
+  "task_id": "TASK-2.3",
+  "documenter": "Documenter Agent",
+  "date": "2026-11-22",
+  "status": "COMPLETED",
+  "updated_docs": [
+    "CHANGELOG.md",
+    "docs/adr/ADR-006-token-consumption-measurement-and-budget-alerts.md",
+    "backend/openapi.json",
+    "ai_service/openapi.json"
+  ],
+  "openapi_synchronized": true,
+  "changelog_updated": true,
+  "adr_created": true,
+  "adr_id": "ADR-006",
+  "summary": "Documented Architecture Decision Record ADR-006, synchronized OpenAPI 3.1 schemas for backend and ai_service, and recorded all functional additions in CHANGELOG.md under [Unreleased]."
+}

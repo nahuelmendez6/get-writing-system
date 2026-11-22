@@ -3,7 +3,9 @@ from typing import Any
 
 from langgraph.graph import END, START, StateGraph
 
+from app.core.config import settings
 from app.core.logging import logger
+from app.core.token_counter import TokenCounter
 from app.graph.nodes.ai_detector import ai_detector_node
 from app.graph.nodes.context_prep import context_prep_node
 from app.graph.nodes.exemplar_gen import exemplar_gen_node
@@ -20,6 +22,7 @@ from app.schemas.response import (
     MistakeAnnotation,
     PedagogicalFeedback,
     RubricEvaluation,
+    TokenUsageMetrics,
 )
 
 
@@ -110,6 +113,32 @@ async def run_evaluation_pipeline(payload: EvaluationRequest) -> EvaluationRespo
     )
     feedback = PedagogicalFeedback.model_validate(final_state.get("feedback", {}))
 
+    # Calculate token usage
+    prompt_content = f"{payload.task_prompt} {final_state.get('sanitized_text', payload.student_text)}"
+    completion_components = [
+        final_state.get("exemplar_model", ""),
+        feedback.overall_feedback,
+        " ".join(feedback.strengths),
+        " ".join(feedback.areas_for_improvement),
+        " ".join(feedback.actionable_tips),
+        ai_det.rationale,
+    ]
+    for m in mistakes:
+        completion_components.append(f"{m.correction} {m.explanation}")
+
+    measured_tokens = TokenCounter.measure_evaluation_tokens(
+        prompt_text=prompt_content,
+        generated_texts=completion_components,
+        model_name=settings.LLM_MODEL_NAME,
+    )
+    token_metrics = TokenUsageMetrics(
+        prompt_tokens=int(measured_tokens["prompt_tokens"]),
+        completion_tokens=int(measured_tokens["completion_tokens"]),
+        total_tokens=int(measured_tokens["total_tokens"]),
+        estimated_cost_usd=float(measured_tokens["estimated_cost_usd"]),
+        model_name=str(measured_tokens["model_name"]),
+    )
+
     return EvaluationResponse(
         submission_id=final_state.get("submission_id", payload.submission_id),
         word_count=final_state.get("word_count", 0),
@@ -123,6 +152,7 @@ async def run_evaluation_pipeline(payload: EvaluationRequest) -> EvaluationRespo
         zdr_enforced=final_state.get("zdr_enforced", True),
         sanitized_pii_count=final_state.get("sanitized_pii_count", 0),
         pii_types_detected=final_state.get("pii_types_detected", []),
+        token_usage=token_metrics,
         status="SUCCESS",
         execution_time_seconds=execution_duration,
     )

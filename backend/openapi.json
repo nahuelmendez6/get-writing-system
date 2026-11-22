@@ -269,10 +269,479 @@
           }
         }
       }
+    },
+    "/api/v1/consumption/records": {
+      "post": {
+        "tags": [
+          "Consumption & Tokens"
+        ],
+        "summary": "Record token consumption entry",
+        "description": "Record token consumption for an evaluation and check thresholds.",
+        "operationId": "record_token_usage_api_v1_consumption_records_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenUsageCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenUsageResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Consumption & Tokens"
+        ],
+        "summary": "List recent token consumption records",
+        "description": "Retrieve paginated token usage logs ordered from newest to oldest.",
+        "operationId": "list_token_usage_records_api_v1_consumption_records_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TokenUsageResponse"
+                  },
+                  "title": "Response List Token Usage Records Api V1 Consumption Records Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/consumption/summary": {
+      "get": {
+        "tags": [
+          "Consumption & Tokens"
+        ],
+        "summary": "Get aggregated consumption and cost analytics",
+        "description": "Returns total tokens, financial spend, and breakdowns by model and operation.",
+        "operationId": "get_consumption_summary_api_v1_consumption_summary_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsumptionSummaryResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/consumption/budget": {
+      "get": {
+        "tags": [
+          "Consumption & Tokens"
+        ],
+        "summary": "Get active budget and spend threshold status",
+        "description": "Return active budget ceiling, current spend, % used, and alerts count.",
+        "operationId": "get_budget_status_api_v1_consumption_budget_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetStatusResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Consumption & Tokens"
+        ],
+        "summary": "Configure spending budget ceiling and alert thresholds",
+        "description": "Set a budget limit with soft warning and hard critical triggers.",
+        "operationId": "configure_budget_api_v1_consumption_budget_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenBudgetConfigCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenBudgetConfigResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/consumption/alerts": {
+      "get": {
+        "tags": [
+          "Consumption & Tokens"
+        ],
+        "summary": "List reactive token spending alert logs",
+        "description": "Retrieve list of generated budget alerts with optional filter.",
+        "operationId": "list_alerts_api_v1_consumption_alerts_get",
+        "parameters": [
+          {
+            "name": "acknowledged",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Acknowledged"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TokenAlertResponse"
+                  },
+                  "title": "Response List Alerts Api V1 Consumption Alerts Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/consumption/alerts/{alert_id}/acknowledge": {
+      "post": {
+        "tags": [
+          "Consumption & Tokens"
+        ],
+        "summary": "Acknowledge a budget warning or critical alert",
+        "description": "Marks an alert as reviewed/acknowledged by administrative staff.",
+        "operationId": "acknowledge_alert_api_v1_consumption_alerts__alert_id__acknowledge_post",
+        "parameters": [
+          {
+            "name": "alert_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Alert Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenAlertResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/consumption/check": {
+      "get": {
+        "tags": [
+          "Consumption & Tokens"
+        ],
+        "summary": "Pre-flight check of budget availability",
+        "description": "Pre-flight check endpoint for workers before triggering LLM calls.",
+        "operationId": "check_budget_availability_api_v1_consumption_check_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetCheckResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "BudgetCheckResponse": {
+        "properties": {
+          "can_proceed": {
+            "type": "boolean",
+            "title": "Can Proceed",
+            "description": "True if within budget; False if hard cap exceeded"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "NORMAL",
+              "WARNING",
+              "EXCEEDED"
+            ],
+            "title": "Status"
+          },
+          "current_spend_usd": {
+            "type": "number",
+            "title": "Current Spend Usd"
+          },
+          "budget_limit_usd": {
+            "type": "number",
+            "title": "Budget Limit Usd"
+          },
+          "percentage_used": {
+            "type": "number",
+            "title": "Percentage Used"
+          },
+          "warning_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warning Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "can_proceed",
+          "status",
+          "current_spend_usd",
+          "budget_limit_usd",
+          "percentage_used"
+        ],
+        "title": "BudgetCheckResponse"
+      },
+      "BudgetStatusResponse": {
+        "properties": {
+          "budget_config": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TokenBudgetConfigResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "current_spend_usd": {
+            "type": "number",
+            "title": "Current Spend Usd"
+          },
+          "budget_limit_usd": {
+            "type": "number",
+            "title": "Budget Limit Usd"
+          },
+          "percentage_used": {
+            "type": "number",
+            "title": "Percentage Used"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "NORMAL",
+              "WARNING",
+              "EXCEEDED",
+              "NO_BUDGET_CONFIGURED"
+            ],
+            "title": "Status"
+          },
+          "active_alerts_count": {
+            "type": "integer",
+            "title": "Active Alerts Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "budget_config",
+          "current_spend_usd",
+          "budget_limit_usd",
+          "percentage_used",
+          "status",
+          "active_alerts_count"
+        ],
+        "title": "BudgetStatusResponse"
+      },
+      "ConsumptionSummaryResponse": {
+        "properties": {
+          "total_prompt_tokens": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total Prompt Tokens"
+          },
+          "total_completion_tokens": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total Completion Tokens"
+          },
+          "total_tokens": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total Tokens"
+          },
+          "total_estimated_cost_usd": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Total Estimated Cost Usd"
+          },
+          "total_operations_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total Operations Count"
+          },
+          "by_model": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ModelConsumptionBreakdown"
+            },
+            "type": "object",
+            "title": "By Model"
+          },
+          "by_operation": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/OperationConsumptionBreakdown"
+            },
+            "type": "object",
+            "title": "By Operation"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total_prompt_tokens",
+          "total_completion_tokens",
+          "total_tokens",
+          "total_estimated_cost_usd",
+          "total_operations_count"
+        ],
+        "title": "ConsumptionSummaryResponse"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -324,6 +793,62 @@
           "timestamp"
         ],
         "title": "HealthCheckResponse"
+      },
+      "ModelConsumptionBreakdown": {
+        "properties": {
+          "prompt_tokens": {
+            "type": "integer",
+            "title": "Prompt Tokens"
+          },
+          "completion_tokens": {
+            "type": "integer",
+            "title": "Completion Tokens"
+          },
+          "total_tokens": {
+            "type": "integer",
+            "title": "Total Tokens"
+          },
+          "estimated_cost_usd": {
+            "type": "number",
+            "title": "Estimated Cost Usd"
+          },
+          "operations_count": {
+            "type": "integer",
+            "title": "Operations Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "prompt_tokens",
+          "completion_tokens",
+          "total_tokens",
+          "estimated_cost_usd",
+          "operations_count"
+        ],
+        "title": "ModelConsumptionBreakdown"
+      },
+      "OperationConsumptionBreakdown": {
+        "properties": {
+          "total_tokens": {
+            "type": "integer",
+            "title": "Total Tokens"
+          },
+          "estimated_cost_usd": {
+            "type": "number",
+            "title": "Estimated Cost Usd"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total_tokens",
+          "estimated_cost_usd",
+          "count"
+        ],
+        "title": "OperationConsumptionBreakdown"
       },
       "RubricCreate": {
         "properties": {
@@ -638,6 +1163,324 @@
           "updated_at"
         ],
         "title": "RubricRead"
+      },
+      "TokenAlertResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "budget_config_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Budget Config Id"
+          },
+          "alert_level": {
+            "type": "string",
+            "title": "Alert Level"
+          },
+          "current_spend_usd": {
+            "type": "number",
+            "title": "Current Spend Usd"
+          },
+          "budget_limit_usd": {
+            "type": "number",
+            "title": "Budget Limit Usd"
+          },
+          "percentage_used": {
+            "type": "number",
+            "title": "Percentage Used"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "is_acknowledged": {
+            "type": "boolean",
+            "title": "Is Acknowledged"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "budget_config_id",
+          "alert_level",
+          "current_spend_usd",
+          "budget_limit_usd",
+          "percentage_used",
+          "message",
+          "is_acknowledged",
+          "created_at"
+        ],
+        "title": "TokenAlertResponse"
+      },
+      "TokenBudgetConfigCreate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Name",
+            "description": "Human identifier",
+            "default": "default"
+          },
+          "period": {
+            "type": "string",
+            "enum": [
+              "daily",
+              "monthly",
+              "all_time"
+            ],
+            "title": "Period",
+            "description": "Budget evaluation cycle",
+            "default": "monthly"
+          },
+          "max_budget_usd": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Max Budget Usd",
+            "description": "Spending ceiling in USD"
+          },
+          "warning_threshold_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Warning Threshold Pct",
+            "description": "Soft alert threshold percentage",
+            "default": 80.0
+          },
+          "critical_threshold_pct": {
+            "type": "number",
+            "maximum": 200.0,
+            "minimum": 1.0,
+            "title": "Critical Threshold Pct",
+            "description": "Hard limit threshold percentage",
+            "default": 100.0
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "description": "Whether this budget is enforced",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "max_budget_usd"
+        ],
+        "title": "TokenBudgetConfigCreate"
+      },
+      "TokenBudgetConfigResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "period": {
+            "type": "string",
+            "title": "Period"
+          },
+          "max_budget_usd": {
+            "type": "number",
+            "title": "Max Budget Usd"
+          },
+          "warning_threshold_pct": {
+            "type": "number",
+            "title": "Warning Threshold Pct"
+          },
+          "critical_threshold_pct": {
+            "type": "number",
+            "title": "Critical Threshold Pct"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "period",
+          "max_budget_usd",
+          "warning_threshold_pct",
+          "critical_threshold_pct",
+          "is_active",
+          "created_at"
+        ],
+        "title": "TokenBudgetConfigResponse"
+      },
+      "TokenUsageCreate": {
+        "properties": {
+          "submission_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submission Id",
+            "description": "Optional submission identifier"
+          },
+          "operation_type": {
+            "type": "string",
+            "title": "Operation Type",
+            "description": "Type of AI operation (writing, ocr, ai_detector, benchmark)",
+            "default": "writing_evaluation"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider",
+            "description": "LLM provider (openai, anthropic, gemini, mock)",
+            "default": "openai"
+          },
+          "model_name": {
+            "type": "string",
+            "title": "Model Name",
+            "description": "Model identifier used for inference",
+            "default": "gpt-4o"
+          },
+          "prompt_tokens": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Prompt Tokens",
+            "description": "Measured prompt/input tokens"
+          },
+          "completion_tokens": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Completion Tokens",
+            "description": "Measured completion/output tokens"
+          },
+          "total_tokens": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Tokens",
+            "description": "Total tokens (auto-computed as prompt + completion if None)"
+          },
+          "estimated_cost_usd": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Cost Usd",
+            "description": "Estimated cost in USD (auto-computed if None)"
+          },
+          "metadata_json": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Metadata Json",
+            "description": "Optional metadata or node-level breakdown"
+          }
+        },
+        "type": "object",
+        "required": [
+          "prompt_tokens",
+          "completion_tokens"
+        ],
+        "title": "TokenUsageCreate"
+      },
+      "TokenUsageResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "submission_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submission Id"
+          },
+          "operation_type": {
+            "type": "string",
+            "title": "Operation Type"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "model_name": {
+            "type": "string",
+            "title": "Model Name"
+          },
+          "prompt_tokens": {
+            "type": "integer",
+            "title": "Prompt Tokens"
+          },
+          "completion_tokens": {
+            "type": "integer",
+            "title": "Completion Tokens"
+          },
+          "total_tokens": {
+            "type": "integer",
+            "title": "Total Tokens"
+          },
+          "estimated_cost_usd": {
+            "type": "number",
+            "title": "Estimated Cost Usd"
+          },
+          "metadata_json": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Metadata Json"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "submission_id",
+          "operation_type",
+          "provider",
+          "model_name",
+          "prompt_tokens",
+          "completion_tokens",
+          "total_tokens",
+          "estimated_cost_usd",
+          "metadata_json",
+          "created_at"
+        ],
+        "title": "TokenUsageResponse"
       },
       "ValidationError": {
         "properties": {

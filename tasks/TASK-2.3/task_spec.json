@@ -1,0 +1,124 @@
+{
+  "$schema": "../../.agent-system/contracts/task_spec.schema.json",
+  "task_id": "TASK-2.3",
+  "backlog_ref": "BE-14",
+  "title": "Control de Consumo y Alertas de Tokens",
+  "target_module": "fullstack",
+  "related_requirements": [
+    "RF-10"
+  ],
+  "summary": "Implementación del sistema integral de medición y control de consumo de tokens (entrada/salida) en ai_service y backend, con registro persistente en base de datos, cálculo de costes por modelo LLM, panel de métricas agregadas, gestión de presupuestos (diario/mensual) y sistema de alertas automáticas ante sobrecostes (80% advertencia, 100% límite crítico).",
+  "status": "PLANNED",
+  "database_changes": {
+    "migration_required": true,
+    "tables_affected": [
+      "token_usage_records",
+      "token_budget_configs",
+      "token_alert_logs"
+    ],
+    "breaking_changes": false
+  },
+  "api_endpoints": [
+    {
+      "method": "POST",
+      "path": "/api/v1/consumption/records",
+      "status_code": 201,
+      "request_schema": "TokenUsageCreate",
+      "response_schema": "TokenUsageResponse"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/consumption/records",
+      "status_code": 200,
+      "request_schema": "None",
+      "response_schema": "list[TokenUsageResponse]"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/consumption/summary",
+      "status_code": 200,
+      "request_schema": "None",
+      "response_schema": "ConsumptionSummaryResponse"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/consumption/budget",
+      "status_code": 200,
+      "request_schema": "None",
+      "response_schema": "BudgetStatusResponse"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/consumption/budget",
+      "status_code": 200,
+      "request_schema": "TokenBudgetConfigCreate",
+      "response_schema": "TokenBudgetConfigResponse"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/consumption/alerts",
+      "status_code": 200,
+      "request_schema": "None",
+      "response_schema": "list[TokenAlertResponse]"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/consumption/alerts/{alert_id}/acknowledge",
+      "status_code": 200,
+      "request_schema": "None",
+      "response_schema": "TokenAlertResponse"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/consumption/check",
+      "status_code": 200,
+      "request_schema": "None",
+      "response_schema": "BudgetCheckResponse"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/consumption/estimate",
+      "status_code": 200,
+      "request_schema": "TokenEstimateRequest",
+      "response_schema": "TokenEstimateResponse"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "scenario": "Medición precisa de tokens de entrada y salida en ai_service",
+      "given": "Una redacción de estudiante y los prompts del grafo LangGraph a evaluar.",
+      "when": "Se procesa la evaluación o se consulta el estimador de tokens.",
+      "then": "El sistema cuantifica los tokens de entrada (prompt), los tokens de salida generados (correcciones, modelo ejemplar, feedback, detección de IA) y calcula el coste estimado en USD según el rate card del modelo."
+    },
+    {
+      "scenario": "Persistencia de consumo de tokens en Backend",
+      "given": "Una llamada interna con las métricas de consumo de una redacción o tarea de evaluación.",
+      "when": "Se invoca POST /api/v1/consumption/records en backend.",
+      "then": "Se almacena de forma inmutable el registro en token_usage_records con UUID, submission_id, operación, modelo, proveedor, tokens prompt/completion y coste, devolviendo HTTP 201."
+    },
+    {
+      "scenario": "Disparo automático de alertas ante superación de umbrales presupuestarios",
+      "given": "Una configuración de presupuesto mensual de $10.00 con umbral de aviso al 80% y crítico al 100%.",
+      "when": "Nuevos consumos elevan el gasto acumulado por encima de $8.00 o $10.00.",
+      "then": "El sistema genera de forma reactiva un registro en token_alert_logs con nivel WARNING o CRITICAL indicando el porcentaje consumido, monto actual y mensaje explicativo."
+    },
+    {
+      "scenario": "Consulta de resumen agregado para Panel de Control (RF-10)",
+      "given": "Múltiples registros de consumo almacenados en la base de datos.",
+      "when": "El usuario administrador consulta GET /api/v1/consumption/summary.",
+      "then": "La API devuelve la agregación total de tokens de entrada, salida, coste monetario acumulado y desglose analítico por modelo y tipo de operación."
+    },
+    {
+      "scenario": "Pre-flight check de disponibilidad presupuestaria",
+      "given": "Un presupuesto con límite estricto que ha sido sobrepasado o tiene margen suficiente.",
+      "when": "Un worker o servicio consulta GET /api/v1/consumption/check antes de disparar un lote de inferencia.",
+      "then": "La API responde con can_proceed=True si hay margen suficiente o can_proceed=False con status EXCEEDED cuando se ha agotado el presupuesto."
+    }
+  ],
+  "security_considerations": [
+    "Endpoints internos de consumo protegidos para acceso administrativo y servicios de backend/workers.",
+    "Registros de consumo inmutables para garantizar auditabilidad financiera y operativa.",
+    "Validación estricta de tipos de modelos y proveedores para prevenir inyecciones o costes fraudulentos.",
+    "Aislamiento de la lógica de pricing y presupuesto sin exponer credenciales externas a clientes."
+  ]
+}

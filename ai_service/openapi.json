@@ -241,6 +241,48 @@
           }
         }
       }
+    },
+    "/internal/v1/consumption/estimate": {
+      "post": {
+        "tags": [
+          "Consumption"
+        ],
+        "summary": "Estimate token consumption and cost for a prompt",
+        "description": "Calculates approximate input tokens, expected output tokens, and USD cost.",
+        "operationId": "estimate_tokens_internal_v1_consumption_estimate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenEstimateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenEstimateResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -578,6 +620,10 @@
             "type": "array",
             "title": "Pii Types Detected",
             "description": "Categories of PII detected and redacted (e.g. EMAIL, PHONE, ID, STUDENT_NAME)"
+          },
+          "token_usage": {
+            "$ref": "#/components/schemas/TokenUsageMetrics",
+            "description": "Token consumption measurement and estimated USD cost"
           },
           "status": {
             "type": "string",
@@ -1095,6 +1141,130 @@
           "word_count"
         ],
         "title": "SanitizeTextResponse"
+      },
+      "TokenEstimateRequest": {
+        "properties": {
+          "prompt_text": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Prompt Text",
+            "description": "Input text to measure"
+          },
+          "model_name": {
+            "type": "string",
+            "title": "Model Name",
+            "description": "Target LLM model (e.g. gpt-4o, gpt-4o-mini, claude-3-5-sonnet)",
+            "default": "gpt-4o"
+          },
+          "expected_output_tokens": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Output Tokens",
+            "description": "Anticipated output tokens for cost estimation",
+            "default": 400
+          }
+        },
+        "type": "object",
+        "required": [
+          "prompt_text"
+        ],
+        "title": "TokenEstimateRequest"
+      },
+      "TokenEstimateResponse": {
+        "properties": {
+          "prompt_tokens": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Prompt Tokens",
+            "description": "Estimated prompt tokens"
+          },
+          "expected_completion_tokens": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Completion Tokens",
+            "description": "Anticipated completion tokens"
+          },
+          "total_tokens": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total Tokens",
+            "description": "Total expected tokens"
+          },
+          "estimated_cost_usd": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Estimated Cost Usd",
+            "description": "Estimated monetary cost in USD"
+          },
+          "model_name": {
+            "type": "string",
+            "title": "Model Name",
+            "description": "Evaluated model name"
+          },
+          "input_rate_per_million": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Input Rate Per Million"
+          },
+          "output_rate_per_million": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Output Rate Per Million"
+          }
+        },
+        "type": "object",
+        "required": [
+          "prompt_tokens",
+          "expected_completion_tokens",
+          "total_tokens",
+          "estimated_cost_usd",
+          "model_name",
+          "input_rate_per_million",
+          "output_rate_per_million"
+        ],
+        "title": "TokenEstimateResponse"
+      },
+      "TokenUsageMetrics": {
+        "properties": {
+          "prompt_tokens": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Prompt Tokens",
+            "description": "Number of prompt/input tokens processed"
+          },
+          "completion_tokens": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Completion Tokens",
+            "description": "Number of completion/output tokens generated"
+          },
+          "total_tokens": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total Tokens",
+            "description": "Total tokens (prompt + completion)"
+          },
+          "estimated_cost_usd": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Estimated Cost Usd",
+            "description": "Estimated monetary cost in USD based on model rate card"
+          },
+          "model_name": {
+            "type": "string",
+            "title": "Model Name",
+            "description": "LLM model identifier used for estimation and execution"
+          }
+        },
+        "type": "object",
+        "required": [
+          "prompt_tokens",
+          "completion_tokens",
+          "total_tokens",
+          "estimated_cost_usd",
+          "model_name"
+        ],
+        "title": "TokenUsageMetrics"
       },
       "ValidationError": {
         "properties": {

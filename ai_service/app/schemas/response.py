@@ -133,6 +133,36 @@ class PedagogicalFeedback(BaseModel):
     )
 
 
+
+class TokenUsageMetrics(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    prompt_tokens: int = Field(
+        ...,
+        ge=0,
+        description="Number of prompt/input tokens processed",
+    )
+    completion_tokens: int = Field(
+        ...,
+        ge=0,
+        description="Number of completion/output tokens generated",
+    )
+    total_tokens: int = Field(
+        ...,
+        ge=0,
+        description="Total tokens (prompt + completion)",
+    )
+    estimated_cost_usd: float = Field(
+        ...,
+        ge=0.0,
+        description="Estimated monetary cost in USD based on model rate card",
+    )
+    model_name: str = Field(
+        ...,
+        description="LLM model identifier used for estimation and execution",
+    )
+
+
 class EvaluationResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -182,6 +212,16 @@ class EvaluationResponse(BaseModel):
     pii_types_detected: list[str] = Field(
         default_factory=list,
         description="Categories of PII detected and redacted (e.g. EMAIL, PHONE, ID, STUDENT_NAME)",
+    )
+    token_usage: TokenUsageMetrics = Field(
+        default_factory=lambda: TokenUsageMetrics(
+            prompt_tokens=0,
+            completion_tokens=0,
+            total_tokens=0,
+            estimated_cost_usd=0.0,
+            model_name="mock",
+        ),
+        description="Token consumption measurement and estimated USD cost",
     )
     status: Literal["SUCCESS", "FAILED"] = Field(
         default="SUCCESS",

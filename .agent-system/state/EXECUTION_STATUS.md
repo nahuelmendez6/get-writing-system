@@ -1,8 +1,8 @@
 # Backlog Execution Status — Get Idiomas AI Writing System
 
 **Strategy**: AI-First (Engine & Benchmark prior to UI/Commercial tiers)  
-**Last Updated**: 2026-11-19  
-**Overall Completion**: 24% (5 / 21 tasks)
+**Last Updated**: 2026-11-22  
+**Overall Completion**: 29% (6 / 21 tasks)
 
 ---
 
@@ -24,7 +24,7 @@
 | :--- | :--- | :--- | :--- | :--- |
 | `TASK-2.1` | Benchmark de IA (MAE $\le 0.5$, 80% acierto) | `QA-01 / AI-04` | `COMPLETED` | Committer |
 | `TASK-2.2` | Privacidad y Zero Data Retention (ZDR) | `SEC-01` | `COMPLETED` | Committer |
-| `TASK-2.3` | Control de Consumo y Alertas de Tokens | `BE-14` | `PENDING` | - |
+| `TASK-2.3` | Control de Consumo y Alertas de Tokens | `BE-14` | `COMPLETED` | Committer |
 
 ---
 

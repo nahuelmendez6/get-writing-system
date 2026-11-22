@@ -27,6 +27,7 @@ class EvaluationState(TypedDict, total=False):
     rubric_evaluation: dict[str, Any]
     feedback: dict[str, Any]
     ai_detection: dict[str, Any]
+    token_usage: dict[str, Any]
     validation_passed: bool
     retry_count: int
     errors: list[str]
