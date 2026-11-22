@@ -1,7 +1,9 @@
 from typing import Any
 
 from app.core.config import settings
+from app.core.llm_client import get_llm_client
 from app.core.logging import logger
+from app.graph.prompts.templates import FEEDBACK_GENERATION_PROMPT
 from app.graph.state import EvaluationState
 
 
@@ -115,32 +117,89 @@ def generate_feedback_deterministic(
 
 async def feedback_gen_node(state: EvaluationState) -> dict[str, Any]:
     """Generates structured pedagogical feedback in Spanish tailored to the student."""
+    text = state.get("sanitized_text", state.get("student_text", ""))
     level = state.get("level", "B2")
     text_type = state.get("text_type", "essay")
     rubric_eval = state.get("rubric_evaluation", {})
     mistakes = state.get("mistakes", [])
 
     logger.info(
-        "Running feedback_gen_node for submission %s (level=%s, type=%s)",
+        "Running feedback_gen_node for submission %s (level=%s, type=%s, provider=%s)",
         state.get("submission_id"),
         level,
         text_type,
+        settings.LLM_PROVIDER,
     )
 
-    if settings.LLM_PROVIDER == "mock":
+    if settings.LLM_PROVIDER == "mock" or not text.strip():
         feedback_data = generate_feedback_deterministic(
             level=level,
             text_type=text_type,
             rubric_eval=rubric_eval,
             mistakes=mistakes,
         )
-    else:
-        # LLM inference integration
-        feedback_data = generate_feedback_deterministic(
+        return {"feedback": feedback_data}
+
+    try:
+        # Extract criterion scores for prompt
+        criteria_scores = {c.get("name"): c.get("score", 3.0) for c in rubric_eval.get("criteria", [])}
+        institutional_score = rubric_eval.get("institutional_score", 7.0)
+
+        prompt = FEEDBACK_GENERATION_PROMPT.format(
             level=level,
             text_type=text_type,
-            rubric_eval=rubric_eval,
-            mistakes=mistakes,
+            institutional_score=institutional_score,
+            student_text=text,
+            content_score=criteria_scores.get("Content", 3.0),
+            ca_score=criteria_scores.get("Communicative Achievement", 3.0),
+            org_score=criteria_scores.get("Organisation", 3.0),
+            lang_score=criteria_scores.get("Language", 3.0),
         )
 
-    return {"feedback": feedback_data}
+        client = get_llm_client()
+        data = await client.generate_json(prompt, temperature=0.3)
+
+        overall = str(data.get("overall_feedback", "")).strip()
+        raw_strengths = data.get("strengths", [])
+        raw_areas = data.get("areas_for_improvement", [])
+        raw_tips = data.get("actionable_tips", [])
+
+        # Validate requirements for pedagogical feedback
+        if overall and len(raw_strengths) >= 2 and len(raw_areas) >= 2:
+            tips = [str(t) for t in raw_tips]
+            if len(tips) < 3:
+                det = generate_feedback_deterministic(level, text_type, rubric_eval, mistakes)
+                for dt in det["actionable_tips"]:
+                    if len(tips) < 3 and dt not in tips:
+                        tips.append(dt)
+            return {
+                "feedback": {
+                    "overall_feedback": overall,
+                    "strengths": [str(s) for s in raw_strengths[:4]],
+                    "areas_for_improvement": [str(a) for a in raw_areas[:4]],
+                    "actionable_tips": [str(t) for t in tips[:3]],
+                }
+            }
+
+        # Fallback if structure was slightly off
+        feedback_data = generate_feedback_deterministic(
+            level=level,
+            text_type=text_type,
+            rubric_eval=rubric_eval,
+            mistakes=mistakes,
+        )
+        return {"feedback": feedback_data}
+
+    except Exception as exc:
+        logger.error(
+            "LLM feedback generation failed for %s: %s. Using deterministic fallback.",
+            state.get("submission_id"),
+            exc,
+        )
+        feedback_data = generate_feedback_deterministic(
+            level=level,
+            text_type=text_type,
+            rubric_eval=rubric_eval,
+            mistakes=mistakes,
+        )
+        return {"feedback": feedback_data}

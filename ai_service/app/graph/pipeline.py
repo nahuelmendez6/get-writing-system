@@ -48,15 +48,18 @@ def build_evaluation_graph() -> Any:
     workflow.add_node("ai_detector", ai_detector_node)
     workflow.add_node("validator", validator_node)
 
-    # 2. Add sequential edges
+    # 2. Add edges with parallel analysis phase
     workflow.add_edge(START, "ocr_transcription")
     workflow.add_edge("ocr_transcription", "context_prep")
     workflow.add_edge("context_prep", "writing_analysis")
-    workflow.add_edge("writing_analysis", "exemplar_gen")
-    workflow.add_edge("exemplar_gen", "rubric_eval")
-    workflow.add_edge("rubric_eval", "feedback_gen")
-    workflow.add_edge("feedback_gen", "ai_detector")
-    workflow.add_edge("ai_detector", "validator")
+    workflow.add_edge("context_prep", "exemplar_gen")
+    workflow.add_edge("context_prep", "rubric_eval")
+    workflow.add_edge("context_prep", "ai_detector")
+    workflow.add_edge(
+        ["writing_analysis", "exemplar_gen", "rubric_eval", "ai_detector"],
+        "feedback_gen",
+    )
+    workflow.add_edge("feedback_gen", "validator")
 
     # 3. Add conditional edge for validation and retry loop
     workflow.add_conditional_edges(

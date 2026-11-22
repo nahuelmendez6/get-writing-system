@@ -1,7 +1,12 @@
 from typing import Any
 
 from app.core.config import settings
+from app.core.llm_client import get_llm_client
 from app.core.logging import logger
+from app.graph.prompts.templates import (
+    EXEMPLAR_GENERATION_PROMPT,
+    get_level_guidelines,
+)
 from app.graph.state import EvaluationState
 
 
@@ -52,11 +57,35 @@ async def exemplar_gen_node(state: EvaluationState) -> dict[str, Any]:
     text = state.get("sanitized_text", state.get("student_text", ""))
     level = state.get("level", "B2")
     text_type = state.get("text_type", "essay")
-    logger.info("Running exemplar_gen_node for level %s (%s)", level, text_type)
+    task_prompt = state.get("task_prompt", "Cambridge Writing Assessment Task")
+    guidelines = state.get("context_guidelines") or get_level_guidelines(level)
 
-    if settings.LLM_PROVIDER == "mock":
-        exemplar = generate_mock_exemplar(text, level, text_type)
-    else:
-        exemplar = generate_mock_exemplar(text, level, text_type)
+    logger.info("Running exemplar_gen_node for level %s (%s, provider=%s)", level, text_type, settings.LLM_PROVIDER)
 
-    return {"exemplar_model": exemplar}
+    if settings.LLM_PROVIDER == "mock" or not text.strip():
+        exemplar = generate_mock_exemplar(text, level, text_type)
+        return {"exemplar_model": exemplar}
+
+    try:
+        client = get_llm_client()
+        prompt = EXEMPLAR_GENERATION_PROMPT.format(
+            level_guidelines=guidelines,
+            task_prompt=task_prompt,
+            text_type=text_type,
+            level=level,
+            student_text=text,
+        )
+        data = await client.generate_json(prompt, temperature=0.3)
+        exemplar = str(data.get("exemplar_model", "")).strip()
+        if not exemplar:
+            exemplar = generate_mock_exemplar(text, level, text_type)
+        return {"exemplar_model": exemplar}
+
+    except Exception as exc:
+        logger.error(
+            "LLM exemplar generation failed for %s: %s. Using deterministic fallback.",
+            state.get("submission_id"),
+            exc,
+        )
+        exemplar = generate_mock_exemplar(text, level, text_type)
+        return {"exemplar_model": exemplar}

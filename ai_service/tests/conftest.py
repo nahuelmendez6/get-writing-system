@@ -8,6 +8,14 @@ from httpx import ASGITransport, AsyncClient
 from app.main import app
 
 
+@pytest.fixture(autouse=True)
+def force_mock_llm_for_tests(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Enforce mock LLM provider for deterministic fast offline unit tests."""
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "LLM_PROVIDER", "mock")
+
+
 @pytest_asyncio.fixture
 async def async_client() -> AsyncGenerator[AsyncClient, None]:
     """Test client for FastAPI ai_service."""

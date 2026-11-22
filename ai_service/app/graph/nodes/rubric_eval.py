@@ -1,6 +1,12 @@
 from typing import Any, Literal
 
+from app.core.config import settings
+from app.core.llm_client import get_llm_client
 from app.core.logging import logger
+from app.graph.prompts.templates import (
+    RUBRIC_EVALUATION_PROMPT,
+    get_level_guidelines,
+)
 from app.graph.state import EvaluationState
 
 # Cambridge Band Descriptors by Level and Criterion
@@ -418,25 +424,95 @@ async def rubric_eval_node(state: EvaluationState) -> dict[str, Any]:
     """Evaluates student writing against Cambridge 4-band criteria."""
     text = state.get("sanitized_text", state.get("student_text", ""))
     level = state.get("level", "B2")
+    text_type = state.get("text_type", "essay")
+    task_prompt = state.get("task_prompt", "Cambridge Writing Assessment Task")
+    guidelines = state.get("context_guidelines") or get_level_guidelines(level)
     word_count = state.get("word_count", len(text.split()))
-    min_words = state.get("min_words")
-    max_words = state.get("max_words")
+    min_words = state.get("min_words", 140)
+    max_words = state.get("max_words", 190)
     mistakes = state.get("mistakes", [])
 
     logger.info(
-        "Running rubric_eval_node for submission %s (level=%s, words=%d)",
+        "Running rubric_eval_node for submission %s (level=%s, words=%d, provider=%s)",
         state.get("submission_id"),
         level,
         word_count,
+        settings.LLM_PROVIDER,
     )
 
-    eval_result = evaluate_rubric_deterministic(
-        text=text,
-        level=level,
-        word_count=word_count,
-        min_words=min_words,
-        max_words=max_words,
-        mistakes_count=len(mistakes),
-    )
+    if settings.LLM_PROVIDER == "mock" or not text.strip():
+        eval_result = evaluate_rubric_deterministic(
+            text=text,
+            level=level,
+            word_count=word_count,
+            min_words=min_words,
+            max_words=max_words,
+            mistakes_count=len(mistakes),
+        )
+        return {"rubric_evaluation": eval_result}
 
-    return {"rubric_evaluation": eval_result}
+    try:
+        client = get_llm_client()
+        prompt = RUBRIC_EVALUATION_PROMPT.format(
+            level_guidelines=guidelines,
+            task_prompt=task_prompt,
+            text_type=text_type,
+            word_count=word_count,
+            min_words=min_words or 140,
+            max_words=max_words or 190,
+            student_text=text,
+        )
+        data = await client.generate_json(prompt, temperature=0.2)
+        criteria = data.get("criteria", [])
+        if len(criteria) == 4 and "raw_score" in data and "institutional_score" in data:
+            # Ensure valid criteria structure
+            valid_criteria: list[dict[str, Any]] = []
+            for c in criteria:
+                valid_criteria.append(
+                    {
+                        "name": str(c.get("name", "")),
+                        "score": round(float(c.get("score", 3.0)), 2),
+                        "max_score": 5.0,
+                        "band_descriptor": str(c.get("band_descriptor", "")),
+                        "justification": str(c.get("justification", "")),
+                    }
+                )
+            raw_score = round(float(data.get("raw_score", sum(c["score"] for c in valid_criteria))), 2)
+            institutional_score = round(float(data.get("institutional_score", (raw_score / 20.0) * 10.0)), 2)
+            return {
+                "rubric_evaluation": {
+                    "criteria": valid_criteria,
+                    "raw_score": raw_score,
+                    "max_raw_score": 20.0,
+                    "institutional_score": institutional_score,
+                    "length_penalty": bool(data.get("length_penalty", False)),
+                    "word_count_status": str(data.get("word_count_status", "NORMAL")),
+                }
+            }
+
+        # Fallback if structure didn't match
+        eval_result = evaluate_rubric_deterministic(
+            text=text,
+            level=level,
+            word_count=word_count,
+            min_words=min_words,
+            max_words=max_words,
+            mistakes_count=len(mistakes),
+        )
+        return {"rubric_evaluation": eval_result}
+
+    except Exception as exc:
+        logger.error(
+            "LLM rubric evaluation failed for %s: %s. Using deterministic fallback.",
+            state.get("submission_id"),
+            exc,
+        )
+        eval_result = evaluate_rubric_deterministic(
+            text=text,
+            level=level,
+            word_count=word_count,
+            min_words=min_words,
+            max_words=max_words,
+            mistakes_count=len(mistakes),
+        )
+        return {"rubric_evaluation": eval_result}

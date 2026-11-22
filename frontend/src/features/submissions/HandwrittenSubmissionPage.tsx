@@ -95,16 +95,21 @@ To conclude, despite the lack of social interaction, I truly believe that flexib
 
     setCreatedSubmissionId(newSub.id);
     setIsProcessing(true);
-  };
 
-  const handleProcessingComplete = async () => {
-    if (createdSubmissionId) {
-      await mockSubmissionService.processWithAI(createdSubmissionId);
+    try {
+      await mockSubmissionService.processWithAI(newSub.id);
       reloadAll();
       setIsProcessing(false);
       showToast('success', 'Manuscript Processed', 'The text has been digitized and preliminary Cambridge assessment generated.');
-      navigate(`/corrections/${createdSubmissionId}`);
+      navigate(`/corrections/${newSub.id}`);
+    } catch (err: any) {
+      setIsProcessing(false);
+      showToast('error', 'Processing Failed', err?.message || 'Error processing submission with AI.');
     }
+  };
+
+  const handleProcessingComplete = () => {
+    // Kept as no-op if overlay triggers completion callback
   };
 
   return (

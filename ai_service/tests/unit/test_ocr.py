@@ -43,17 +43,39 @@ async def test_ocr_node_handwritten_image_performs_literal_ocr() -> None:
 
 
 @pytest.mark.asyncio
-async def test_ocr_node_fallback_when_student_text_empty_and_mock() -> None:
-    dummy_img = create_dummy_image("JPEG")
+async def test_ocr_node_calls_llm_client_when_provider_is_active(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from unittest.mock import AsyncMock
+
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "LLM_PROVIDER", "gemini")
+
+    dummy_img = create_dummy_image("PNG")
     b64_img = encode_image_to_base64(dummy_img)
 
+    mock_client = AsyncMock()
+    mock_client.transcribe_image.return_value = (
+        "Literal transcription of the uploaded handwritten essay with errors."
+    )
+    monkeypatch.setattr(
+        "app.graph.nodes.ocr_transcription.get_llm_client",
+        lambda: mock_client,
+    )
+
     state: EvaluationState = {
-        "submission_id": "test-img-02",
+        "submission_id": "test-img-llm-01",
         "image_base64": b64_img,
         "student_text": "",
     }
     result = await ocr_transcription_node(state)
 
     assert result["ocr_applied"] is True
-    assert len(result["extracted_text"]) > 50
-    assert result["word_count"] > 10
+    assert (
+        result["extracted_text"]
+        == "Literal transcription of the uploaded handwritten essay with errors."
+    )
+    assert result["student_text"] == result["extracted_text"]
+    assert result["word_count"] == 9
+    mock_client.transcribe_image.assert_awaited_once()

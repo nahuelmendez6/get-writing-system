@@ -75,7 +75,7 @@ In conclusion, although remote working presents clear communication hurdles, I b
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!text.trim()) {
       showToast('error', 'Empty Text', 'Please write your essay before submitting.');
@@ -95,16 +95,21 @@ In conclusion, although remote working presents clear communication hurdles, I b
     localStorage.removeItem(`draft_${currentUser.id}_${assignmentId}`);
     setCreatedSubmissionId(newSub.id);
     setIsProcessing(true);
-  };
 
-  const handleProcessingComplete = async () => {
-    if (createdSubmissionId) {
-      await mockSubmissionService.processWithAI(createdSubmissionId);
+    try {
+      await mockSubmissionService.processWithAI(newSub.id);
       reloadAll();
       setIsProcessing(false);
       showToast('success', 'Writing Submitted', 'Your essay has been preliminarily analyzed by AI and submitted for teacher review.');
       navigate('/dashboard');
+    } catch (err: any) {
+      setIsProcessing(false);
+      showToast('error', 'Submission Failed', err?.message || 'Error processing submission with AI.');
     }
+  };
+
+  const handleProcessingComplete = () => {
+    // Kept as no-op if overlay triggers completion callback
   };
 
   return (

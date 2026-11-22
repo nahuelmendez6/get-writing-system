@@ -4,6 +4,7 @@ from typing import Any
 
 from app.core.config import settings
 from app.core.image_processing import load_and_sanitize_image
+from app.core.llm_client import get_llm_client
 from app.core.logging import logger
 from app.graph.state import EvaluationState
 
@@ -91,11 +92,36 @@ async def ocr_transcription_node(state: EvaluationState) -> dict[str, Any]:
         confidence = 0.96
     else:
         # LLM Vision integration with Zero Data Retention
-        # Real multimodal inference call:
-        transcribed_text = (
-            student_text if student_text else DEFAULT_SIMULATED_TRANSCRIPTION
-        )
-        confidence = 0.95
+        try:
+            llm_client = get_llm_client()
+            mime_type = str(img_meta.get("mime_type", "image/jpeg"))
+            ocr_text = await llm_client.transcribe_image(
+                sanitized_bytes,
+                mime_type=mime_type,
+                system_prompt=LITERAL_OCR_SYSTEM_PROMPT,
+            )
+            if ocr_text and ocr_text.strip():
+                transcribed_text = ocr_text.strip()
+                confidence = 0.95
+            else:
+                logger.warning(
+                    "LLM Vision OCR returned empty text for %s. Falling back to default transcription.",
+                    state.get("submission_id"),
+                )
+                transcribed_text = (
+                    student_text if student_text else DEFAULT_SIMULATED_TRANSCRIPTION
+                )
+                confidence = 0.80
+        except Exception as exc:
+            logger.error(
+                "LLM Vision OCR call failed for %s: %s. Falling back.",
+                state.get("submission_id"),
+                exc,
+            )
+            transcribed_text = (
+                student_text if student_text else DEFAULT_SIMULATED_TRANSCRIPTION
+            )
+            confidence = 0.70
 
     word_count = len(transcribed_text.split())
     logger.info(

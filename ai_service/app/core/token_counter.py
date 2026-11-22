@@ -37,6 +37,15 @@ MODEL_RATE_CARDS: Final[dict[str, ModelRateCard]] = {
     "gemini-1.5-flash": ModelRateCard(
         input_cost_per_million=0.075, output_cost_per_million=0.30
     ),
+    "gemini-3.1-flash-lite": ModelRateCard(
+        input_cost_per_million=0.075, output_cost_per_million=0.30
+    ),
+    "gemini-3.5-flash-lite": ModelRateCard(
+        input_cost_per_million=0.075, output_cost_per_million=0.30
+    ),
+    "gemini-3.5-flash": ModelRateCard(
+        input_cost_per_million=0.075, output_cost_per_million=0.30
+    ),
     "mock": ModelRateCard(input_cost_per_million=0.0, output_cost_per_million=0.0),
 }
 
