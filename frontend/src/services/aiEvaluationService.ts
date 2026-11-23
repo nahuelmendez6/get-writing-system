@@ -10,8 +10,11 @@ export interface AIBackendEvaluationResponse {
     quote: string;
     correction: string;
     category: 'grammar' | 'spelling' | 'punctuation' | 'vocabulary' | 'style';
+    code?: string;
     explanation: string;
   }>;
+  praise_highlights?: string[];
+  correction_mode?: string;
   exemplar_model: string;
   rubric_evaluation: {
     criteria: Array<{
@@ -30,6 +33,9 @@ export interface AIBackendEvaluationResponse {
     strengths: string[];
     areas_for_improvement: string[];
     actionable_tips: string[];
+    c1_level_up_goal?: string;
+    checklist_audit?: Record<string, any>;
+    suggested_rewrites?: Array<{ original: string; suggestion: string }>;
   };
   ai_detection: {
     probability: number;
@@ -76,7 +82,7 @@ export const aiEvaluationService = {
   },
 
   /**
-   * Send text or handwritten image to AI Service evaluation pipeline.
+   * Send text or handwritten image to AI Service evaluation pipeline with specific prompt options.
    */
   async evaluateSubmission(params: {
     submissionId: string;
@@ -85,6 +91,7 @@ export const aiEvaluationService = {
     taskPrompt: string;
     level: string;
     textType: string;
+    correctionMode?: string;
     minWords?: number;
     maxWords?: number;
   }): Promise<{
@@ -115,8 +122,9 @@ export const aiEvaluationService = {
       task_prompt: params.taskPrompt || 'Cambridge Writing Assessment Task',
       level: normalizeLevel(params.level),
       text_type: normalizeTextType(params.textType),
-      min_words: params.minWords || 140,
-      max_words: params.maxWords || 190,
+      correction_mode: params.correctionMode || undefined,
+      min_words: params.minWords || (params.level.toUpperCase().includes('C1') ? 220 : 140),
+      max_words: params.maxWords || (params.level.toUpperCase().includes('C1') ? 260 : 190),
     };
 
     const response = await fetch(`${AI_SERVICE_BASE_URL}/internal/v1/evaluate`, {
@@ -153,12 +161,13 @@ export const aiEvaluationService = {
     const finalOriginalText = data.extracted_text || fallbackText || '';
     const wordCount = data.word_count || finalOriginalText.split(/\s+/).filter(Boolean).length;
 
-    // 1. Transform Mistakes
+    // 1. Transform Mistakes with Departmental Codes
     const mistakes: Mistake[] = data.mistakes.map((m, idx) => ({
       id: m.id || `mst-ai-${idx + 1}`,
       original: m.quote,
       correction: m.correction,
       type: m.category as any,
+      code: m.code || (m.category === 'spelling' ? '[SP]' : m.category === 'vocabulary' ? '[WW]' : m.category === 'style' ? '[INF]' : '[GR]'),
       explanation: m.explanation,
       impactLevel: m.category === 'grammar' ? 'moderate' : 'minor',
       status: 'pending',
@@ -217,16 +226,21 @@ export const aiEvaluationService = {
         ...data.feedback.actionable_tips,
         ...data.feedback.areas_for_improvement,
       ],
+      checklistAudit: data.feedback.checklist_audit || {},
+      suggestedRewrites: data.feedback.suggested_rewrites || [],
+      praiseHighlights: data.praise_highlights || [],
+      c1LevelUpGoal: data.feedback.c1_level_up_goal,
+      correctionMode: data.correction_mode,
       aiConfidence: data.ai_detection?.is_likely_ai ? 85 : 95,
       reviewedByTeacher: false,
-      teacherNotes: `Evaluación generada por ${data.token_usage?.model_name || 'IA Engine'}. Tokens: ${data.token_usage?.total_tokens || 0} ($${data.token_usage?.estimated_cost_usd?.toFixed(4) || 0}). ZDR verificado: ${data.zdr_enforced ? 'Sí' : 'No'}.`,
+      teacherNotes: `Evaluación generada con plantilla calibrada por ${data.token_usage?.model_name || 'IA Engine'}. Tokens: ${data.token_usage?.total_tokens || 0}. ZDR verificado: ${data.zdr_enforced ? 'Sí' : 'No'}.`,
       changeLog: [
         {
           id: `chg-${Date.now()}-ai`,
           timestamp: new Date().toISOString(),
           category: 'score',
           author: `AI Engine (${data.token_usage?.model_name || 'LangGraph'})`,
-          description: `Evaluación completada en ${data.execution_time_seconds}s. Total Cambridge: ${totalMarks}/20. Calificación: ${overallGrade}/10.`,
+          description: `Evaluación calibrada completada en ${data.execution_time_seconds}s. Total Cambridge: ${totalMarks}/20. Calificación: ${overallGrade}/10.`,
           newValue: `${totalMarks}/20`,
         },
       ],
@@ -252,10 +266,19 @@ function normalizeLevel(level: string): 'B1' | 'B2' | 'C1' | 'C2' {
 
 function normalizeTextType(
   type: string
-): 'essay' | 'article' | 'report' | 'review' | 'email' | 'proposal' | 'story' {
+): 'essay' | 'article' | 'report' | 'review' | 'email' | 'proposal' | 'story' | 'formal_email' | 'informal_email' | 'formal_letter' | 'informal_letter' {
   const lower = (type || 'essay').toLowerCase();
-  if (['essay', 'article', 'report', 'review', 'email', 'proposal', 'story'].includes(lower)) {
-    return lower as any;
+  if (lower.includes('formal') && (lower.includes('letter') || lower.includes('email'))) {
+    return 'formal_letter';
   }
+  if (lower.includes('informal') && (lower.includes('letter') || lower.includes('email'))) {
+    return 'informal_letter';
+  }
+  if (lower.includes('report')) return 'report';
+  if (lower.includes('proposal')) return 'proposal';
+  if (lower.includes('review')) return 'review';
+  if (lower.includes('story')) return 'story';
+  if (lower.includes('article')) return 'article';
+  if (lower.includes('email') || lower.includes('letter')) return 'email';
   return 'essay';
 }

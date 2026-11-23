@@ -84,7 +84,10 @@ export const mockSubmissionService = {
     return newSubmission;
   },
 
-  async processWithAI(submissionId: string): Promise<Submission | null> {
+  async processWithAI(
+    submissionId: string,
+    options?: { level?: string; textType?: string; correctionMode?: string }
+  ): Promise<Submission | null> {
     const submissions = storageService.getSubmissions();
     const index = submissions.findIndex(s => s.id === submissionId);
     if (index === -1) return null;
@@ -96,6 +99,10 @@ export const mockSubmissionService = {
     const sub = submissions[index];
     const assignment = storageService.getAssignments().find(a => a.id === sub.assignmentId);
 
+    const effectiveLevel = options?.level || assignment?.cefrLevel || 'B2';
+    const effectiveTextType = options?.textType || assignment?.writingType || 'essay';
+    const effectiveCorrectionMode = options?.correctionMode;
+
     try {
       // 1. Attempt evaluation via real AI Service (LangGraph pipeline)
       const aiResult = await aiEvaluationService.evaluateSubmission({
@@ -103,10 +110,11 @@ export const mockSubmissionService = {
         studentText: sub.originalText || sub.extractedText,
         imageBase64: sub.imageUrl,
         taskPrompt: assignment?.instructions || assignment?.description || 'Cambridge writing task',
-        level: assignment?.cefrLevel || 'B2',
-        textType: assignment?.writingType || 'essay',
-        minWords: assignment?.minWords || 140,
-        maxWords: assignment?.maxWords || 190,
+        level: effectiveLevel,
+        textType: effectiveTextType,
+        correctionMode: effectiveCorrectionMode,
+        minWords: assignment?.minWords || (effectiveLevel.toUpperCase().includes('C1') ? 220 : 140),
+        maxWords: assignment?.maxWords || (effectiveLevel.toUpperCase().includes('C1') ? 260 : 190),
       });
 
       submissions[index].extractedText = aiResult.extractedText;

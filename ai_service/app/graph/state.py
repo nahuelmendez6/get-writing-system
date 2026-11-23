@@ -18,11 +18,13 @@ class EvaluationState(TypedDict, total=False):
     task_prompt: str
     level: str
     text_type: str
+    correction_mode: str | None
     min_words: int | None
     max_words: int | None
     word_count: int
     context_guidelines: str
     mistakes: list[dict[str, Any]]
+    praise_highlights: list[str]
     exemplar_model: str
     rubric_evaluation: dict[str, Any]
     feedback: dict[str, Any]

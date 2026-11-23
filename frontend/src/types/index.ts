@@ -12,7 +12,24 @@ export type WritingType =
   | 'Story' 
   | 'Review' 
   | 'Report' 
+  | 'Proposal'
+  | 'Formal Letter'
+  | 'Informal Letter'
   | 'Other';
+
+export type CalibratedPromptMode = 
+  | 'b2_essay'
+  | 'b2_review'
+  | 'b2_formal_letter'
+  | 'b2_informal_letter'
+  | 'b2_story'
+  | 'b2_article'
+  | 'c1_essay'
+  | 'c1_report'
+  | 'c1_proposal'
+  | 'c1_review'
+  | 'c1_formal_letter'
+  | 'c1_informal_letter';
 
 export type SubmissionStatus = 
   | 'SUBMITTED' 
@@ -89,6 +106,7 @@ export interface Mistake {
   original: string;
   correction: string;
   type: 'grammar' | 'vocabulary' | 'spelling' | 'punctuation' | 'syntax' | 'style';
+  code?: string; // Departmental code: [WW], [WT], [WO], [SP], [GR], [INF], [^], (Spanglish), FORM/STYLE, CA/STYLE
   explanation: string;
   impactLevel: 'minor' | 'moderate' | 'major';
   status?: 'pending' | 'accepted' | 'rejected'; // One-click accept / reject
@@ -147,6 +165,11 @@ export interface Evaluation {
   teacherNotes?: string;
   changeLog?: AIChangeLogEntry[];
   contentChecklist?: TaskContentPoint[];
+  checklistAudit?: Record<string, string | boolean>;
+  suggestedRewrites?: Array<{ original: string; suggestion: string }>;
+  praiseHighlights?: string[];
+  c1LevelUpGoal?: string;
+  correctionMode?: string;
   approvedAt?: string;
   publishedAt?: string;
   updatedAt: string;

@@ -1,5 +1,13 @@
-from app.graph.prompts.b2_first import B2_FIRST_GUIDELINES
-from app.graph.prompts.c1_advanced import C1_ADVANCED_GUIDELINES
+"""Calibrated Cambridge Assessment prompt templates strictly adhering to FCE and CAE departmental rubrics."""
+
+from app.graph.prompts.b2_first import (
+    B2_FIRST_GUIDELINES,
+    get_b2_guidelines,
+)
+from app.graph.prompts.c1_advanced import (
+    C1_ADVANCED_GUIDELINES,
+    get_c1_guidelines,
+)
 
 WRITING_ANALYSIS_PROMPT = """
 {level_guidelines}
@@ -8,19 +16,22 @@ Task Prompt:
 \"\"\"{task_prompt}\"\"\"
 
 Text Type / Genre: {text_type}
+
 Candidate Submission:
 \"\"\"{student_text}\"\"\"
 
 Instructions:
-Identify all grammatical, spelling, punctuation, lexical, and stylistic mistakes in the candidate submission.
-For every error found:
-1. Provide exact character start_index and end_index matching the candidate submission substring.
-2. Quote the exact text containing the mistake.
-3. Suggest a natural, accurate correction.
-4. Categorize as one of: "grammar", "spelling", "punctuation", "vocabulary", "style".
-5. Write a pedagogical explanation in Spanish addressing the student.
+Identify all grammatical, spelling, punctuation, lexical, register, and stylistic mistakes in the candidate submission.
+You must strictly follow the departmental correction parameters:
+1. Ignore struck-through / deleted text completely.
+2. Apply minimal-touch corrections, preserving original sentence structure where legible.
+3. Explicitly assign the correct departmental correction code:
+   - For B2 First (FCE): [WW] (Wrong Word/Collocation/Preposition), [WT] (Wrong Tense), [WO] (Word Order), [SP] (Spelling), [GR] (Grammar/Agreement), [INF] (Informality/Punctuation), [^] (Missing word), (lifting from input), (Spanglish), - short intro -.
+   - For C1 Advanced (CAE): SP (Spelling), WO (Word Order), WW (Wrong Word/Lexis), WT (Wrong Tense), INF (Informality/Contractions/Personal Pronouns), GR (Grammar), PUNCT (Punctuation), PREP (Preposition), FORM/STYLE (Salutation/Sign-off/Layout), CA/STYLE (Inappropriate/Offending Register), ^ (Missing Word).
+4. Identify 1 to 3 exemplary sentences or phrases that deserve praise (marked with ✓) for brilliant target grammar, linkers, inversions, or descriptive adjectives.
+5. Provide a constructive pedagogical explanation in Spanish addressing the student.
 
-Output strictly valid JSON with key "mistakes":
+Output strictly valid JSON with keys "mistakes" and "praise_highlights":
 {{
   "mistakes": [
     {{
@@ -30,8 +41,12 @@ Output strictly valid JSON with key "mistakes":
       "quote": "wrong phrase",
       "correction": "corrected phrase",
       "category": "grammar",
-      "explanation": "Explicación del error en español."
+      "code": "[WW]",
+      "explanation": "Explicación pedagógica en español citando el código departmental."
     }}
+  ],
+  "praise_highlights": [
+    "✓ Excerpt with brilliant linker, inversion, or vocabulary"
   ]
 }}
 """
@@ -43,14 +58,15 @@ Task Prompt:
 \"\"\"{task_prompt}\"\"\"
 
 Text Type / Genre: {text_type}
+Target Level: {level}
 Candidate's Original Submission:
 \"\"\"{student_text}\"\"\"
 
 Instructions:
-Generate a Band 5 exemplary version of this text that fulfills all Cambridge criteria at level {level}.
+Generate a Band 5 exemplary rewritten version of this text that fulfills all Cambridge criteria at level {level}.
 - Preserve the candidate's core ideas, stance, and main arguments.
 - Elevate vocabulary, cohesive devices, and syntactic maturity to Band 5.
-- Maintain appropriate length and structural conventions for {text_type}.
+- Maintain appropriate length and structural conventions for {text_type} (e.g. titles/headings for reports/proposals/articles/reviews, salutations for letters).
 
 Output strictly valid JSON:
 {{
@@ -68,15 +84,20 @@ Text Type / Genre: {text_type}
 Candidate Submission (Word Count: {word_count}, Target: {min_words}-{max_words}):
 \"\"\"{student_text}\"\"\"
 
-Instructions:
-Evaluate the candidate's writing across the 4 Cambridge assessment criteria:
-1. Content (0-5 band scale): Assess task completion, relevance, and development of prompt points.
-2. Communicative Achievement (0-5 band scale): Assess genre conventions, register, tone, and holding reader attention.
-3. Organisation (0-5 band scale): Assess paragraph structure, coherence, and cohesive devices.
-4. Language (0-5 band scale): Assess vocabulary range/accuracy and grammatical control/complexity.
+Strict Departmental Grading & Capping Rules:
+1. THE "MAX 4" STANDARD SCALE CAPPING:
+   - A score of 5.0 is an exceptional benchmark score reserved for near-flawless scripts and is NEVER awarded under standard classroom evaluations. The standard top score for excellent fulfillment is 4.0 across all 4 categories (Content, Communicative Achievement, Organisation, Language).
+   - Common score range is 2.0 to 4.0 (2=insufficient, 3=sufficient, 4=very good).
+2. NO DOUBLE PENALIZATION: Do not penalize the same error across multiple subscales.
+3. PARAGRAPH CONSTRAINT: Every paragraph must contain at least 2 complete sentences. Cap Organisation at 2.0 if a paragraph is a single sentence or long run-on.
+4. SPECIFIC LEVEL CRITERIA:
+   - For C1 Advanced: Student MUST attempt an inversion or complex grammar structure to pass with 3.0 in Language ("The Golden Ticket"). Basic grammar errors limit Language to 2.0.
+   - For B2 First: Check for passive voice, impersonal passive, relative pronouns, and conditionals.
+   - For Formal texts: Zero tolerance for contractions or direct "you".
+   - Length tolerance: Word count target {min_words}-{max_words}.
 
-If word count deviates by >10% from required limits ({min_words}-{max_words}), apply a length penalty on Content.
-Calculate raw_score (sum of 4 criteria, 0-20) and institutional_score ((raw_score / 20) * 10).
+Evaluate across the 4 Cambridge criteria (Content, Communicative Achievement, Organisation, Language) out of 5.0 (capped at 4.0 for standard high classroom performance).
+Calculate raw_score (sum of 4 criteria, max 20.0) and institutional_score ((raw_score / 20.0) * 10.0).
 
 Output strictly valid JSON:
 {{
@@ -86,22 +107,46 @@ Output strictly valid JSON:
       "score": 4.0,
       "max_score": 5.0,
       "band_descriptor": "All content is relevant to the task.",
-      "justification": "Justificación fundamentada en evidencias del texto."
+      "justification": "Justificación fundamentada en evidencias del texto y cumplimiento de consigna."
+    }},
+    {{
+      "name": "Communicative Achievement",
+      "score": 3.0,
+      "max_score": 5.0,
+      "band_descriptor": "Uses conventions of the communicative task effectively.",
+      "justification": "Justificación del registro, tono y adecuación al género."
+    }},
+    {{
+      "name": "Organisation",
+      "score": 3.0,
+      "max_score": 5.0,
+      "band_descriptor": "Text is well-organised and coherent.",
+      "justification": "Justificación de párrafos y conectores."
+    }},
+    {{
+      "name": "Language",
+      "score": 3.0,
+      "max_score": 5.0,
+      "band_descriptor": "Uses a range of vocabulary and grammatical forms with control.",
+      "justification": "Justificación del vocabulario, precisión y estructuras objetivo."
     }}
   ],
-  "raw_score": 16.0,
+  "raw_score": 13.0,
   "max_raw_score": 20.0,
-  "institutional_score": 8.0,
+  "institutional_score": 6.5,
   "length_penalty": false,
   "word_count_status": "NORMAL"
 }}
 """
 
 FEEDBACK_GENERATION_PROMPT = """
-You are an expert Cambridge English writing tutor providing constructive pedagogical feedback in Spanish.
+{level_guidelines}
+
+You are an expert Cambridge English writing tutor providing constructive pedagogical feedback in Spanish following the departmental sandwich feedback method.
 Target Level: {level}
 Text Type: {text_type}
 Institutional Score: {institutional_score}/10.0
+Word Count: {word_count}
 
 Student Text:
 \"\"\"{student_text}\"\"\"
@@ -114,17 +159,44 @@ Evaluation Summary:
 
 Instructions:
 Generate structured pedagogical feedback in Spanish:
-1. overall_feedback: Constructive evaluation of competence and communicative efficacy.
-2. strengths: 2 to 4 specific positive aspects observed in the writing.
-3. areas_for_improvement: 2 to 4 priority development areas.
-4. actionable_tips: Exactly 3 practical recommendations for future writings.
+1. overall_feedback: Comprehensive pedagogical evaluation in Spanish.
+2. strengths (Top Bread): 2 to 4 positive affirmations highlighting great vocabulary, tone, linkers, or communicative achievement.
+3. areas_for_improvement (The Filling): 2 to 4 priority development areas, including specific "Before & After" upgrades.
+4. actionable_tips (Bottom Bread): Exactly 3 practical tips for future writings.
+5. c1_level_up_goal: Exactly 1 specific, actionable level-up goal (e.g. for C1 or B2 target structures).
+6. checklist_audit: Dictionary of key verification checks (e.g. Word Count, Impersonal Tone, Contractions, Paragraphing, Target Grammar).
+7. suggested_rewrites: 2 clean model sentence rewrites for clumsy or tense-flawed student sentences.
 
 Output strictly valid JSON:
 {{
-  "overall_feedback": "Resumen cualitativo en español...",
-  "strengths": ["Fortaleza 1", "Fortaleza 2"],
-  "areas_for_improvement": ["Área 1", "Área 2"],
-  "actionable_tips": ["Tip 1", "Tip 2", "Tip 3"]
+  "overall_feedback": "Resumen pedagógico en español...",
+  "strengths": [
+    "Fortaleza 1 (Elogio a tono o estructura)",
+    "Fortaleza 2"
+  ],
+  "areas_for_improvement": [
+    "Área prioritaria 1 con sugerencia de mejora",
+    "Área prioritaria 2"
+  ],
+  "actionable_tips": [
+    "Consejo práctico 1",
+    "Consejo práctico 2",
+    "Consejo práctico 3"
+  ],
+  "c1_level_up_goal": "Meta específica de nivel para la próxima entrega...",
+  "checklist_audit": {{
+    "word_count": "{word_count} palabras",
+    "impersonal_tone": "Passed / Failed",
+    "contractions": "Passed / Failed",
+    "paragraphing": "Passed / Warning",
+    "target_grammar": "Detalle de estructuras detectadas"
+  }},
+  "suggested_rewrites": [
+    {{
+      "original": "Clumsy or broken student sentence",
+      "suggestion": "Clean, natural model rewrite at target level"
+    }}
+  ]
 }}
 """
 
@@ -148,7 +220,9 @@ Output strictly valid JSON:
 """
 
 
-def get_level_guidelines(level: str) -> str:
-    if level.upper() == "C1":
-        return C1_ADVANCED_GUIDELINES
-    return B2_FIRST_GUIDELINES
+def get_level_guidelines(level: str, text_type: str = "essay") -> str:
+    """Retrieve calibrated prompt guidelines for the specific exam level and genre."""
+    norm_level = level.upper().strip()
+    if norm_level in ("C1", "C2") or "CAE" in norm_level:
+        return get_c1_guidelines(text_type)
+    return get_b2_guidelines(text_type)

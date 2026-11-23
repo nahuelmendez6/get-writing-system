@@ -14,8 +14,11 @@ import {
   ArrowLeft,
   FileText,
   PenTool,
-  CheckCircle2
+  CheckCircle2,
+  Sliders
 } from 'lucide-react';
+import { CALIBRATED_PROMPTS } from '../../constants/prompts';
+import { CalibratedPromptMode } from '../../types';
 
 export const HandwrittenSubmissionPage: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -26,6 +29,7 @@ export const HandwrittenSubmissionPage: React.FC = () => {
   const { showToast } = useToast();
 
   const [assignmentId, setAssignmentId] = useState(preselectedAsgId || (assignments[0]?.id || ''));
+  const [selectedPromptMode, setSelectedPromptMode] = useState<CalibratedPromptMode>('b2_essay');
   const [studentId, setStudentId] = useState(role === 'student' ? (currentUser?.id || '') : (users.find(u => u.role === 'student')?.id || ''));
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [extractedSampleText, setExtractedSampleText] = useState('');
@@ -34,6 +38,23 @@ export const HandwrittenSubmissionPage: React.FC = () => {
 
   const selectedAssignment = assignments.find(a => a.id === assignmentId);
   const students = users.filter(u => u.role === 'student');
+
+  // Sync calibrated prompt mode with selected assignment
+  useEffect(() => {
+    if (selectedAssignment) {
+      const isC1 = selectedAssignment.cefrLevel?.toUpperCase().includes('C1');
+      const genre = selectedAssignment.writingType?.toLowerCase() || 'essay';
+      const match = Object.keys(CALIBRATED_PROMPTS).find(k => {
+        const p = CALIBRATED_PROMPTS[k as CalibratedPromptMode];
+        return (isC1 ? p.level === 'C1' : p.level === 'B2') && p.genre === genre;
+      });
+      if (match) {
+        setSelectedPromptMode(match as CalibratedPromptMode);
+      } else {
+        setSelectedPromptMode(isC1 ? 'c1_essay' : 'b2_essay');
+      }
+    }
+  }, [selectedAssignment]);
 
   // Pre-prepared realistic handwritten notebook sample images
   const sampleSheets = [
@@ -96,8 +117,14 @@ To conclude, despite the lack of social interaction, I truly believe that flexib
     setCreatedSubmissionId(newSub.id);
     setIsProcessing(true);
 
+    const activePromptConfig = CALIBRATED_PROMPTS[selectedPromptMode] || CALIBRATED_PROMPTS['b2_essay'];
+
     try {
-      await mockSubmissionService.processWithAI(newSub.id);
+      await mockSubmissionService.processWithAI(newSub.id, {
+        level: activePromptConfig.level,
+        textType: activePromptConfig.genre,
+        correctionMode: selectedPromptMode,
+      });
       reloadAll();
       setIsProcessing(false);
       showToast('success', 'Manuscript Processed', 'The text has been digitized and preliminary Cambridge assessment generated.');
@@ -192,6 +219,62 @@ To conclude, despite the lack of social interaction, I truly believe that flexib
               ))}
             </select>
           </div>
+
+          {/* Calibrated Prompt Mode */}
+          {(() => {
+            const activePromptConfig = CALIBRATED_PROMPTS[selectedPromptMode] || CALIBRATED_PROMPTS['b2_essay'];
+            return (
+              <div className="space-y-1.5 pt-1 border-t border-slate-100">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-semibold text-slate-700 flex items-center gap-1">
+                    <Sliders className="w-3.5 h-3.5 text-[#0d3471]" />
+                    <span>Modalidad de Corrección (Prompt Calibrado)</span>
+                  </label>
+                  <span className="text-[10px] font-bold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
+                    {activePromptConfig.badge}
+                  </span>
+                </div>
+                <select
+                  value={selectedPromptMode}
+                  onChange={e => setSelectedPromptMode(e.target.value as CalibratedPromptMode)}
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0d3471] bg-slate-50 focus:bg-white text-slate-800 font-medium cursor-pointer"
+                >
+                  <optgroup label="B2 First (FCE) - Calibrated Prompts">
+                    {Object.values(CALIBRATED_PROMPTS).filter(p => p.level === 'B2').map(p => (
+                      <option key={p.id} value={p.id}>
+                        {p.name} ({p.wordRange})
+                      </option>
+                    ))}
+                  </optgroup>
+                  <optgroup label="C1 Advanced (CAE) - Calibrated Prompts">
+                    {Object.values(CALIBRATED_PROMPTS).filter(p => p.level === 'C1').map(p => (
+                      <option key={p.id} value={p.id}>
+                        {p.name} ({p.wordRange})
+                      </option>
+                    ))}
+                  </optgroup>
+                </select>
+                <p className="text-[11px] text-slate-500 leading-relaxed">
+                  {activePromptConfig.description}
+                </p>
+                <div className="flex flex-wrap gap-1 pt-0.5">
+                  {activePromptConfig.formalWall && (
+                    <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200">
+                      The Formal Wall
+                    </span>
+                  )}
+                  {activePromptConfig.goldenTicket && (
+                    <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200">
+                      The Golden Ticket
+                    </span>
+                  )}
+                  <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200">
+                    Tope Estándar: Máx 4/5
+                  </span>
+                </div>
+              </div>
+            );
+          })()}
 
           {/* If Teacher: Select Student */}
           {role !== 'student' && (

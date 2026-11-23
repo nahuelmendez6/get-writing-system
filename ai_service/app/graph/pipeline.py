@@ -88,6 +88,7 @@ async def run_evaluation_pipeline(payload: EvaluationRequest) -> EvaluationRespo
         "task_prompt": payload.task_prompt,
         "level": payload.level,
         "text_type": payload.text_type,
+        "correction_mode": payload.correction_mode,
         "min_words": payload.min_words,
         "max_words": payload.max_words,
         "retry_count": 0,
@@ -95,10 +96,11 @@ async def run_evaluation_pipeline(payload: EvaluationRequest) -> EvaluationRespo
     }
 
     logger.info(
-        "Starting LangGraph evaluation pipeline for submission %s (%s - %s, has_image=%s)",
+        "Starting LangGraph evaluation pipeline for submission %s (%s - %s, mode=%s, has_image=%s)",
         payload.submission_id,
         payload.level,
         payload.text_type,
+        payload.correction_mode,
         bool(payload.image_base64),
     )
 
@@ -110,6 +112,7 @@ async def run_evaluation_pipeline(payload: EvaluationRequest) -> EvaluationRespo
     mistakes = [
         MistakeAnnotation.model_validate(m) for m in final_state.get("mistakes", [])
     ]
+    praise_highlights = [str(p) for p in final_state.get("praise_highlights", [])]
     ai_det = AIDetectionResult.model_validate(final_state.get("ai_detection", {}))
     rubric_eval = RubricEvaluation.model_validate(
         final_state.get("rubric_evaluation", {})
@@ -146,6 +149,8 @@ async def run_evaluation_pipeline(payload: EvaluationRequest) -> EvaluationRespo
         submission_id=final_state.get("submission_id", payload.submission_id),
         word_count=final_state.get("word_count", 0),
         mistakes=mistakes,
+        praise_highlights=praise_highlights,
+        correction_mode=payload.correction_mode,
         exemplar_model=final_state.get("exemplar_model", ""),
         rubric_evaluation=rubric_eval,
         feedback=feedback,

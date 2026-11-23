@@ -13,8 +13,13 @@ import {
   Send, 
   ArrowLeft,
   UploadCloud,
-  CheckCircle2
+  CheckCircle2,
+  Sliders,
+  Sparkles,
+  BookOpen
 } from 'lucide-react';
+import { CALIBRATED_PROMPTS } from '../../constants/prompts';
+import { CalibratedPromptMode } from '../../types';
 
 export const VirtualWritingEditor: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -28,12 +33,30 @@ export const VirtualWritingEditor: React.FC = () => {
   const studentAssignments = assignments.filter(a => enrolledCourseIds.includes(a.courseId) || role !== 'student');
 
   const [assignmentId, setAssignmentId] = useState(preselectedAsgId || (studentAssignments[0]?.id || ''));
+  const [selectedPromptMode, setSelectedPromptMode] = useState<CalibratedPromptMode>('b2_essay');
   const [text, setText] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
   const [createdSubmissionId, setCreatedSubmissionId] = useState<string | null>(null);
   const [lastSaved, setLastSaved] = useState<string | null>(null);
 
   const selectedAssignment = assignments.find(a => a.id === assignmentId);
+
+  // Sync calibrated prompt mode with selected assignment
+  useEffect(() => {
+    if (selectedAssignment) {
+      const isC1 = selectedAssignment.cefrLevel?.toUpperCase().includes('C1');
+      const genre = selectedAssignment.writingType?.toLowerCase() || 'essay';
+      const match = Object.keys(CALIBRATED_PROMPTS).find(k => {
+        const p = CALIBRATED_PROMPTS[k as CalibratedPromptMode];
+        return (isC1 ? p.level === 'C1' : p.level === 'B2') && p.genre === genre;
+      });
+      if (match) {
+        setSelectedPromptMode(match as CalibratedPromptMode);
+      } else {
+        setSelectedPromptMode(isC1 ? 'c1_essay' : 'b2_essay');
+      }
+    }
+  }, [selectedAssignment]);
 
   // Load draft from localStorage if present
   useEffect(() => {
@@ -60,8 +83,9 @@ In conclusion, although remote working presents clear communication hurdles, I b
   const words = text.trim().split(/\s+/).filter(Boolean);
   const wordCount = text.trim() === '' ? 0 : words.length;
 
-  const min = selectedAssignment?.minWords || 140;
-  const max = selectedAssignment?.maxWords || 190;
+  const activePromptConfig = CALIBRATED_PROMPTS[selectedPromptMode] || CALIBRATED_PROMPTS['b2_essay'];
+  const min = selectedAssignment?.minWords || activePromptConfig.minWords;
+  const max = selectedAssignment?.maxWords || activePromptConfig.maxWords;
   const isWithinRange = wordCount >= min && wordCount <= max;
   const isBelowMin = wordCount < min;
   const isAboveMax = wordCount > max;
@@ -97,7 +121,11 @@ In conclusion, although remote working presents clear communication hurdles, I b
     setIsProcessing(true);
 
     try {
-      await mockSubmissionService.processWithAI(newSub.id);
+      await mockSubmissionService.processWithAI(newSub.id, {
+        level: activePromptConfig.level,
+        textType: activePromptConfig.genre,
+        correctionMode: selectedPromptMode,
+      });
       reloadAll();
       setIsProcessing(false);
       showToast('success', 'Writing Submitted', 'Your essay has been preliminarily analyzed by AI and submitted for teacher review.');
@@ -218,6 +246,60 @@ In conclusion, although remote working presents clear communication hurdles, I b
                 <div className="flex items-center justify-between">
                   <span className="text-slate-500">Due date:</span>
                   <span className="font-semibold text-slate-800">{new Date(selectedAssignment.dueDate).toLocaleDateString()}</span>
+                </div>
+              </div>
+
+              {/* Calibrated Criteria & Prompt Options */}
+              <div className="pt-3 border-t border-slate-100 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold text-slate-800 flex items-center gap-1">
+                    <Sliders className="w-3.5 h-3.5 text-[#0d3471]" />
+                    <span>Criterio de Corrección:</span>
+                  </span>
+                  <span className="text-[10px] font-bold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
+                    {activePromptConfig.level} {activePromptConfig.genre}
+                  </span>
+                </div>
+
+                <select
+                  value={selectedPromptMode}
+                  onChange={e => setSelectedPromptMode(e.target.value as CalibratedPromptMode)}
+                  className="w-full px-2.5 py-1.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-1 focus:ring-[#0d3471] bg-slate-50 text-slate-800 font-medium cursor-pointer"
+                >
+                  <optgroup label="B2 First (FCE) - Calibrated Prompts">
+                    {Object.values(CALIBRATED_PROMPTS).filter(p => p.level === 'B2').map(p => (
+                      <option key={p.id} value={p.id}>
+                        {p.name} ({p.wordRange})
+                      </option>
+                    ))}
+                  </optgroup>
+                  <optgroup label="C1 Advanced (CAE) - Calibrated Prompts">
+                    {Object.values(CALIBRATED_PROMPTS).filter(p => p.level === 'C1').map(p => (
+                      <option key={p.id} value={p.id}>
+                        {p.name} ({p.wordRange})
+                      </option>
+                    ))}
+                  </optgroup>
+                </select>
+
+                <p className="text-[11px] text-slate-500 leading-relaxed">
+                  {activePromptConfig.description}
+                </p>
+
+                <div className="flex flex-wrap gap-1 pt-1">
+                  {activePromptConfig.formalWall && (
+                    <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200">
+                      The Formal Wall
+                    </span>
+                  )}
+                  {activePromptConfig.goldenTicket && (
+                    <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200">
+                      The Golden Ticket
+                    </span>
+                  )}
+                  <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200">
+                    Tope Estándar: Máx 4/5
+                  </span>
                 </div>
               </div>
             </>

@@ -229,12 +229,13 @@ def check_length_penalty(
 def evaluate_rubric_deterministic(
     text: str,
     level: str,
+    text_type: str,
     word_count: int,
     min_words: int | None,
     max_words: int | None,
     mistakes_count: int,
 ) -> dict[str, Any]:
-    """Calibrated evaluation across Cambridge B1, B2, C1, and C2 standards."""
+    """Calibrated evaluation across Cambridge standards adhering to departmental thresholds."""
     norm_level = level.upper()
     if norm_level not in CAMBRIDGE_DESCRIPTORS:
         norm_level = "B2"
@@ -426,16 +427,17 @@ async def rubric_eval_node(state: EvaluationState) -> dict[str, Any]:
     level = state.get("level", "B2")
     text_type = state.get("text_type", "essay")
     task_prompt = state.get("task_prompt", "Cambridge Writing Assessment Task")
-    guidelines = state.get("context_guidelines") or get_level_guidelines(level)
+    guidelines = state.get("context_guidelines") or get_level_guidelines(level, text_type)
     word_count = state.get("word_count", len(text.split()))
-    min_words = state.get("min_words", 140)
-    max_words = state.get("max_words", 190)
+    min_words = state.get("min_words", 140 if level.upper() == "B2" else 220)
+    max_words = state.get("max_words", 190 if level.upper() == "B2" else 260)
     mistakes = state.get("mistakes", [])
 
     logger.info(
-        "Running rubric_eval_node for submission %s (level=%s, words=%d, provider=%s)",
+        "Running rubric_eval_node for submission %s (level=%s, type=%s, words=%d, provider=%s)",
         state.get("submission_id"),
         level,
+        text_type,
         word_count,
         settings.LLM_PROVIDER,
     )
@@ -444,6 +446,7 @@ async def rubric_eval_node(state: EvaluationState) -> dict[str, Any]:
         eval_result = evaluate_rubric_deterministic(
             text=text,
             level=level,
+            text_type=text_type,
             word_count=word_count,
             min_words=min_words,
             max_words=max_words,
@@ -457,6 +460,7 @@ async def rubric_eval_node(state: EvaluationState) -> dict[str, Any]:
             level_guidelines=guidelines,
             task_prompt=task_prompt,
             text_type=text_type,
+            level=level,
             word_count=word_count,
             min_words=min_words or 140,
             max_words=max_words or 190,
@@ -465,20 +469,22 @@ async def rubric_eval_node(state: EvaluationState) -> dict[str, Any]:
         data = await client.generate_json(prompt, temperature=0.2)
         criteria = data.get("criteria", [])
         if len(criteria) == 4 and "raw_score" in data and "institutional_score" in data:
-            # Ensure valid criteria structure
             valid_criteria: list[dict[str, Any]] = []
             for c in criteria:
+                raw_score_val = float(c.get("score", 3.0))
+                # Safety clamp [0.0, 5.0]
+                capped_score = max(0.0, min(5.0, raw_score_val))
                 valid_criteria.append(
                     {
                         "name": str(c.get("name", "")),
-                        "score": round(float(c.get("score", 3.0)), 2),
+                        "score": round(capped_score, 2),
                         "max_score": 5.0,
                         "band_descriptor": str(c.get("band_descriptor", "")),
                         "justification": str(c.get("justification", "")),
                     }
                 )
-            raw_score = round(float(data.get("raw_score", sum(c["score"] for c in valid_criteria))), 2)
-            institutional_score = round(float(data.get("institutional_score", (raw_score / 20.0) * 10.0)), 2)
+            raw_score = round(sum(c["score"] for c in valid_criteria), 2)
+            institutional_score = round((raw_score / 20.0) * 10.0, 2)
             return {
                 "rubric_evaluation": {
                     "criteria": valid_criteria,
@@ -490,10 +496,10 @@ async def rubric_eval_node(state: EvaluationState) -> dict[str, Any]:
                 }
             }
 
-        # Fallback if structure didn't match
         eval_result = evaluate_rubric_deterministic(
             text=text,
             level=level,
+            text_type=text_type,
             word_count=word_count,
             min_words=min_words,
             max_words=max_words,
@@ -510,6 +516,7 @@ async def rubric_eval_node(state: EvaluationState) -> dict[str, Any]:
         eval_result = evaluate_rubric_deterministic(
             text=text,
             level=level,
+            text_type=text_type,
             word_count=word_count,
             min_words=min_words,
             max_words=max_words,

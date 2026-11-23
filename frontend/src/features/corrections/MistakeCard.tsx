@@ -48,6 +48,11 @@ export const MistakeCard: React.FC<MistakeCardProps> = ({
     >
       <div className="flex items-center justify-between gap-2 mb-2">
         <div className="flex items-center gap-1.5 flex-wrap">
+          {mistake.code && (
+            <span className="text-[10px] font-black font-mono px-2 py-0.5 rounded-md bg-slate-800 text-slate-100 border border-slate-700 shadow-2xs">
+              {mistake.code}
+            </span>
+          )}
           <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${typeLabels.bg}`}>
             {typeLabels.label}
           </span>

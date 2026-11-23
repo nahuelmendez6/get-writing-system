@@ -28,8 +28,22 @@ class EvaluationRequest(BaseModel):
         description="Target Cambridge / CEFR examination level",
     )
     text_type: Literal[
-        "essay", "article", "report", "review", "email", "proposal", "story"
+        "essay",
+        "article",
+        "report",
+        "review",
+        "email",
+        "proposal",
+        "story",
+        "formal_email",
+        "informal_email",
+        "formal_letter",
+        "informal_letter",
     ] = Field(..., description="Target text genre")
+    correction_mode: str | None = Field(
+        default=None,
+        description="Optional specific calibrated correction prompt mode (e.g. b2_essay, cae_proposal)",
+    )
     min_words: int | None = Field(
         default=None,
         ge=1,

@@ -8,7 +8,7 @@ from app.graph.state import EvaluationState
 
 
 def count_words(text: str) -> int:
-    """Accurately count words in a writing text."""
+    """Accurately count words in a writing text, ignoring struck-through tokens."""
     words = re.findall(r"\b[\w'-]+\b", text)
     return len(words)
 
@@ -24,6 +24,7 @@ async def context_prep_node(state: EvaluationState) -> dict[str, Any]:
     sanitization_res = PIISanitizer.sanitize(raw_text)
     words = count_words(raw_text)
     level = state.get("level", "B2")
+    text_type = state.get("text_type", "essay")
 
     return {
         "sanitized_text": sanitization_res.clean_text,
@@ -31,7 +32,7 @@ async def context_prep_node(state: EvaluationState) -> dict[str, Any]:
         "pii_types_detected": sanitization_res.pii_types,
         "zdr_enforced": settings.ENFORCE_ZDR,
         "word_count": words,
-        "context_guidelines": get_level_guidelines(level),
+        "context_guidelines": get_level_guidelines(level, text_type),
         "retry_count": state.get("retry_count", 0),
         "errors": state.get("errors", []),
     }

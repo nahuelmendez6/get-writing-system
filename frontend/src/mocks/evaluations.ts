@@ -12,14 +12,15 @@ export function generateMockAIEvaluation(submissionId: string, text: string): Ev
   const sampleMistakes: Mistake[] = [];
   let correctedText = text;
 
-  // Detect common simulated errors or generate plausible ones
+  // Detect common simulated errors or generate plausible ones with departmental codes
   if (text.toLowerCase().includes('everyday') && !text.toLowerCase().includes('everyday life')) {
     sampleMistakes.push({
       id: `mst-${Date.now()}-1`,
       original: 'everyday',
       correction: 'every day',
       type: 'spelling',
-      explanation: 'Use the two-word phrase "every day" as an adverbial time expression. "Everyday" is an adjective.',
+      code: '[SP]',
+      explanation: '[SP] Error ortográfico/léxico: Usa "every day" como locución adverbial de tiempo. "Everyday" es adjetivo.',
       impactLevel: 'minor',
       status: 'pending'
     });
@@ -32,7 +33,8 @@ export function generateMockAIEvaluation(submissionId: string, text: string): Ev
       original: 'have many',
       correction: 'has many',
       type: 'grammar',
-      explanation: 'Subject-verb agreement error: The gerund subject phrase "working from home" is singular and requires "has".',
+      code: '[GR]',
+      explanation: '[GR] Concordancia sujeto-verbo: El sujeto gerundio ("working from home") es singular y requiere "has".',
       impactLevel: 'moderate',
       status: 'pending'
     });
@@ -45,7 +47,8 @@ export function generateMockAIEvaluation(submissionId: string, text: string): Ev
       original: "don't must",
       correction: 'do not have to',
       type: 'grammar',
-      explanation: 'Grammar error: In English, negation of obligation uses "do not have to", never "don\'t must". Full forms are also preferred in formal essays.',
+      code: '[WT] / [INF]',
+      explanation: '[WT] / [INF] Error de modalidad y registro: En inglés la ausencia de obligación se expresa con "do not have to", nunca con "don\'t must". Cero contracciones en redacciones formales.',
       impactLevel: 'major',
       status: 'pending'
     });
@@ -58,7 +61,8 @@ export function generateMockAIEvaluation(submissionId: string, text: string): Ev
       original: 'for watch',
       correction: 'to watch',
       type: 'grammar',
-      explanation: 'Infinitive of purpose: Use "to + verb" instead of "for + base form".',
+      code: '[GR]',
+      explanation: '[GR] Infinitivo de propósito: Usa "to + infinitivo" en vez de "for + verbo base" (interferencia L1).',
       impactLevel: 'moderate',
       status: 'pending'
     });
@@ -71,7 +75,8 @@ export function generateMockAIEvaluation(submissionId: string, text: string): Ev
       original: 'special effects was',
       correction: 'special effects were',
       type: 'grammar',
-      explanation: 'Subject-verb concord: The noun phrase "special effects" is plural and governs "were".',
+      code: '[GR]',
+      explanation: '[GR] Concordancia sujeto-verbo: "Special effects" es plural y exige "were".',
       impactLevel: 'minor',
       status: 'pending'
     });
@@ -81,10 +86,11 @@ export function generateMockAIEvaluation(submissionId: string, text: string): Ev
   if (sampleMistakes.length === 0) {
     sampleMistakes.push({
       id: `mst-${Date.now()}-def`,
-      original: words[0] || 'Hello',
-      correction: words[0] || 'Hello',
+      original: words[0] || 'However',
+      correction: words[0] || 'However',
       type: 'style',
-      explanation: 'Appropriate register and cohesive sentence opening.',
+      code: '✓ Target Grammar',
+      explanation: 'Uso apropiado de conector discursivo formal para estructurar párrafos.',
       impactLevel: 'minor',
       status: 'accepted'
     });
@@ -174,6 +180,29 @@ export function generateMockAIEvaluation(submissionId: string, text: string): Ev
       { id: 'p2', label: 'Point 2: Teamwork & isolation', covered: wordCount >= 100, notes: 'Addressed in paragraph 2' },
       { id: 'p3', label: 'Point 3: Own idea (Hybrid model solution)', covered: wordCount >= 120, notes: 'Covered in conclusion' }
     ],
+    checklistAudit: {
+      'word_count': `${wordCount} palabras (Target: 140–190)`,
+      'impersonal_tone': 'Passed',
+      'contractions': sampleMistakes.some(m => m.code?.includes('INF')) ? 'Failed' : 'Passed',
+      'paragraphing': 'Passed (>=2 sentences per paragraph)',
+      'target_grammar': 'Passive Voice and Conditional structures identified',
+    },
+    suggestedRewrites: [
+      {
+        original: "In my opinion, working from home have many positive aspects, although it also brings some serious disadvantages.",
+        suggestion: "It is widely acknowledged that telecommuting affords notable flexibility, although it introduces distinct operational challenges."
+      },
+      {
+        original: "Firstly, people save a lot of time because they don't must commute to the office in crowded trains.",
+        suggestion: "To begin with, professionals conserve valuable time since they are no longer required to endure congested daily commutes."
+      }
+    ],
+    praiseHighlights: [
+      "✓ Uso apropiado de estructura de contraste ('On the other hand')",
+      "✓ Propuesta fundamentada en el párrafo de conclusión"
+    ],
+    c1LevelUpGoal: "Meta de Nivel: Incorporar inversión sintáctica ('Not only... but also...') y sustituir fillers informales por colocaciones académicas precisas.",
+    correctionMode: 'b2_essay',
     updatedAt: new Date().toISOString()
   };
 }

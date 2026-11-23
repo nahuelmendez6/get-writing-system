@@ -1,4 +1,4 @@
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -21,6 +21,10 @@ class MistakeAnnotation(BaseModel):
     correction: str = Field(..., description="Suggested correction")
     category: Literal["grammar", "spelling", "punctuation", "vocabulary", "style"] = (
         Field(..., description="Pedagogical category of the mistake")
+    )
+    code: str | None = Field(
+        default=None,
+        description="Departmental correction code (e.g. [WW], [WT], [SP], [INF], (Spanglish))",
     )
     explanation: str = Field(
         ...,
@@ -121,17 +125,28 @@ class PedagogicalFeedback(BaseModel):
     )
     strengths: list[str] = Field(
         ...,
-        description="Key strengths observed in the writing (2 to 4 points)",
+        description="Key strengths observed in the writing (Top Bread, 2 to 4 points)",
     )
     areas_for_improvement: list[str] = Field(
         ...,
-        description="Priority areas requiring correction and practice (2 to 4 points)",
+        description="Priority areas requiring correction and practice (The Filling, 2 to 4 points)",
     )
     actionable_tips: list[str] = Field(
         ...,
-        description="Actionable tips for future writing assignments (exactly 3 items)",
+        description="Actionable tips for future writing assignments (Bottom Bread, exactly 3 items)",
     )
-
+    c1_level_up_goal: str | None = Field(
+        default=None,
+        description="Specific level-up goal for Cambridge C1 / B2 progression",
+    )
+    checklist_audit: dict[str, Any] = Field(
+        default_factory=dict,
+        description="Audit verification against FCE/CAE parameters",
+    )
+    suggested_rewrites: list[dict[str, str]] = Field(
+        default_factory=list,
+        description="Model rewrites for clumsy/broken student sentences",
+    )
 
 
 class TokenUsageMetrics(BaseModel):
@@ -174,7 +189,15 @@ class EvaluationResponse(BaseModel):
     )
     mistakes: list[MistakeAnnotation] = Field(
         default_factory=list,
-        description="List of identified errors with character offsets",
+        description="List of identified errors with character offsets and departmental codes",
+    )
+    praise_highlights: list[str] = Field(
+        default_factory=list,
+        description="Target grammar or vocabulary highlights worthy of praise (✓)",
+    )
+    correction_mode: str | None = Field(
+        default=None,
+        description="Calibrated prompt mode applied",
     )
     exemplar_model: str = Field(
         ...,

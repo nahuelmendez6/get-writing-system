@@ -41,8 +41,15 @@ import {
   CheckCircle2,
   XCircle,
   HelpCircle,
-  Edit3
+  Edit3,
+  Sliders,
+  ShieldCheck,
+  Award,
+  ListChecks,
+  Layers,
+  ArrowRight
 } from 'lucide-react';
+import { CALIBRATED_PROMPTS } from '../../constants/prompts';
 
 export const CorrectionInterfacePage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -70,8 +77,19 @@ export const CorrectionInterfacePage: React.FC = () => {
   const [isOcrEditModalOpen, setIsOcrEditModalOpen] = useState(false);
   const [ocrEditText, setOcrEditText] = useState('');
 
-  // Active tab for secondary content
-  const [activeAnalysisTab, setActiveAnalysisTab] = useState<'analysis' | 'exemplar' | 'audit'>('analysis');
+  // Active tab for secondary content (Pedagogical Sandwich / Checklist Audit / Model Rewrites / Exemplar / Change Log)
+  const [activeAnalysisTab, setActiveAnalysisTab] = useState<'analysis' | 'checklist' | 'rewrites' | 'exemplar' | 'audit'>('analysis');
+
+  // Calibrated Prompt Options state (FIRST vs CAE)
+  const initialExamLevel: 'B2' | 'C1' = (
+    assignment?.cefrLevel?.toUpperCase().includes('C1') || 
+    submission?.evaluation?.correctionMode?.startsWith('c1')
+  ) ? 'C1' : 'B2';
+  const [selectedExamLevel, setSelectedExamLevel] = useState<'B2' | 'C1'>(initialExamLevel);
+  const [selectedPromptMode, setSelectedPromptMode] = useState<string>(
+    submission?.evaluation?.correctionMode || (initialExamLevel === 'C1' ? 'c1_essay' : 'b2_essay')
+  );
+  const [isPromptSelectorOpen, setIsPromptSelectorOpen] = useState(false);
 
   // Editable states for teacher
   const [correctedText, setCorrectedText] = useState('');
@@ -154,14 +172,28 @@ export const CorrectionInterfacePage: React.FC = () => {
   const isUnderMin = wordCount < minWords;
   const isOverMax = wordCount > maxWords * 1.25;
 
-  // Trigger simulated AI processing on demand
-  const handleRunAIProcessing = async () => {
+  // Trigger calibrated AI processing on demand applying exact FIRST / CAE conditions
+  const handleRunCalibratedAIProcessing = async (modeKey?: string) => {
+    const targetMode = modeKey || selectedPromptMode;
+    const config = CALIBRATED_PROMPTS[targetMode] || CALIBRATED_PROMPTS['b2_essay'];
+
     setIsProcessingAI(true);
-    await mockSubmissionService.processWithAI(submission.id);
+    await mockSubmissionService.processWithAI(submission.id, {
+      level: config.level,
+      textType: config.genre,
+      correctionMode: config.id,
+    });
     reloadAll();
     setIsProcessingAI(false);
-    showToast('success', 'Evaluación IA Generada', 'Se ha calculado la propuesta analítica inicial de bandas Cambridge.');
+    setIsPromptSelectorOpen(false);
+    showToast(
+      'success',
+      'Corrección Calibrada Completada',
+      `Evaluación recalculada aplicando estrictamente las condiciones departamentales de ${config.name}.`
+    );
   };
+
+  const handleRunAIProcessing = () => handleRunCalibratedAIProcessing();
 
   // Teacher saves in-progress edits
   const handleSaveTeacherDraft = () => {
@@ -457,6 +489,167 @@ export const CorrectionInterfacePage: React.FC = () => {
         </div>
       )}
 
+      {/* Calibrated Prompt Engine Control Panel (Prompts FIRST & CAE) */}
+      {isTeacherOrAdmin && (
+        <div className="bg-gradient-to-r from-slate-900 via-[#0d3471] to-slate-900 text-white rounded-3xl p-5 shadow-sm space-y-4 border border-blue-900/50">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/10">
+            <div className="flex items-center gap-2.5">
+              <div className="p-2 rounded-xl bg-white/10 backdrop-blur-xs text-amber-300">
+                <Sliders className="w-5 h-5" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <h3 className="text-sm font-extrabold tracking-wide text-white">
+                    Modalidad de Corrección Calibrada (Prompts FIRST & CAE)
+                  </h3>
+                  <span className="text-[10px] font-bold bg-amber-400 text-slate-950 px-2 py-0.5 rounded-full uppercase">
+                    Normativa Oficial
+                  </span>
+                </div>
+                <p className="text-xs text-blue-100/80">
+                  Selecciona la tipología textual para aplicar estrictamente los guardarraíles, códigos departamentales y escala Max 4.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setIsPromptSelectorOpen(!isPromptSelectorOpen)}
+                className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white/15 hover:bg-white/25 text-white transition-all flex items-center gap-1.5 cursor-pointer border border-white/20"
+              >
+                <Layers className="w-3.5 h-3.5" />
+                <span>{isPromptSelectorOpen ? 'Ocultar Opciones' : 'Cambiar Modalidad / Prompt'}</span>
+              </button>
+              <Button
+                size="sm"
+                variant="primary"
+                onClick={() => handleRunCalibratedAIProcessing(selectedPromptMode)}
+                disabled={isProcessingAI}
+                className="bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs py-1.5 shadow-md border-0"
+              >
+                <Sparkles className="w-3.5 h-3.5 mr-1" />
+                {isProcessingAI ? 'Evaluando...' : 'Ejecutar Corrección IA'}
+              </Button>
+            </div>
+          </div>
+
+          {/* Active Prompt Summary Badge */}
+          {(() => {
+            const activeConfig = CALIBRATED_PROMPTS[selectedPromptMode] || CALIBRATED_PROMPTS['b2_essay'];
+            return (
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="text-blue-200 font-semibold">Prompt Activo:</span>
+                <span className="font-extrabold bg-blue-500/20 text-white border border-blue-400/30 px-2.5 py-1 rounded-xl">
+                  {activeConfig.name}
+                </span>
+                <span className="bg-emerald-500/20 text-emerald-200 border border-emerald-400/30 px-2.5 py-1 rounded-xl font-bold">
+                  {activeConfig.wordRange}
+                </span>
+                <span className="bg-amber-400/20 text-amber-200 border border-amber-300/30 px-2.5 py-1 rounded-xl font-bold">
+                  Escala Máx 4/5
+                </span>
+                {activeConfig.formalWall && (
+                  <span className="bg-rose-500/20 text-rose-200 border border-rose-400/30 px-2 py-0.5 rounded-lg text-[11px] font-bold">
+                    The Formal Wall (Zero Contractions)
+                  </span>
+                )}
+                {activeConfig.goldenTicket && (
+                  <span className="bg-purple-500/20 text-purple-200 border border-purple-400/30 px-2 py-0.5 rounded-lg text-[11px] font-bold">
+                    The Golden Ticket (Inversion Required)
+                  </span>
+                )}
+              </div>
+            );
+          })()}
+
+          {/* Expanded Prompt Mode Selection Grid */}
+          {isPromptSelectorOpen && (
+            <div className="pt-3 border-t border-white/10 space-y-4">
+              {/* Level Tabs */}
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-bold text-blue-200 mr-1">Nivel Cambridge:</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedExamLevel('B2');
+                    setSelectedPromptMode('b2_essay');
+                  }}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
+                    selectedExamLevel === 'B2'
+                      ? 'bg-amber-400 text-slate-950 shadow-md'
+                      : 'bg-white/10 text-white hover:bg-white/20'
+                  }`}
+                >
+                  B2 First (FCE)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedExamLevel('C1');
+                    setSelectedPromptMode('c1_essay');
+                  }}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
+                    selectedExamLevel === 'C1'
+                      ? 'bg-amber-400 text-slate-950 shadow-md'
+                      : 'bg-white/10 text-white hover:bg-white/20'
+                  }`}
+                >
+                  C1 Advanced (CAE)
+                </button>
+              </div>
+
+              {/* Grid of prompt options for the selected exam */}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                {Object.values(CALIBRATED_PROMPTS)
+                  .filter(cfg => cfg.level === selectedExamLevel)
+                  .map(cfg => {
+                    const isSelected = selectedPromptMode === cfg.id;
+                    return (
+                      <div
+                        key={cfg.id}
+                        onClick={() => setSelectedPromptMode(cfg.id)}
+                        className={`p-3 rounded-2xl border transition-all cursor-pointer space-y-2 ${
+                          isSelected
+                            ? 'bg-white/20 border-amber-300 ring-2 ring-amber-400 shadow-md'
+                            : 'bg-white/5 border-white/10 hover:bg-white/10'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-1">
+                          <h4 className="text-xs font-extrabold text-white truncate">{cfg.name}</h4>
+                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-white/15 text-blue-100">
+                            {cfg.badge}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-blue-100/80 leading-relaxed line-clamp-3">
+                          {cfg.description}
+                        </p>
+                        <div className="flex items-center justify-between pt-1 border-t border-white/10 text-[10px]">
+                          <span className="text-amber-200 font-semibold">{cfg.wordRange}</span>
+                          <span className="font-mono text-slate-300">{cfg.codes.slice(0, 3).join(' ')}...</span>
+                        </div>
+                      </div>
+                    );
+                  })}
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <Button
+                  size="sm"
+                  variant="primary"
+                  onClick={() => handleRunCalibratedAIProcessing(selectedPromptMode)}
+                  disabled={isProcessingAI}
+                  className="bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs py-2 shadow-md border-0"
+                >
+                  <Sparkles className="w-4 h-4 mr-1.5" />
+                  {isProcessingAI ? 'Procesando Corrección...' : 'Aplicar y Evaluar con este Prompt'}
+                </Button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Header Info & Submission Details */}
       <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -709,18 +902,43 @@ export const CorrectionInterfacePage: React.FC = () => {
             </div>
           </div>
 
-          {/* Secondary Views Navigation (Exemplar Band 5 / Feedback / Change Log) */}
-          <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
+          {/* Secondary Views Navigation (Pedagogical Sandwich / Checklist Audit / Model Rewrites / Exemplar / Change Log) */}
+          <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-2">
             <button
               type="button"
               onClick={() => setActiveAnalysisTab('analysis')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                 activeAnalysisTab === 'analysis'
                   ? 'bg-[#0d3471] text-white shadow-2xs'
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
               }`}
             >
-              Feedback Pedagógico
+              <MessageSquare className="w-3.5 h-3.5" />
+              <span>Feedback Sandwich</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveAnalysisTab('checklist')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                activeAnalysisTab === 'checklist'
+                  ? 'bg-[#0d3471] text-white shadow-2xs'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+              }`}
+            >
+              <ListChecks className="w-3.5 h-3.5" />
+              <span>Checklist Audit</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveAnalysisTab('rewrites')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                activeAnalysisTab === 'rewrites'
+                  ? 'bg-[#0d3471] text-white shadow-2xs'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+              }`}
+            >
+              <Edit3 className="w-3.5 h-3.5" />
+              <span>Reescrituras Sugeridas</span>
             </button>
             <button
               type="button"
@@ -732,7 +950,7 @@ export const CorrectionInterfacePage: React.FC = () => {
               }`}
             >
               <Sparkles className="w-3.5 h-3.5" />
-              <span>Versión Ejemplar (Banda 5)</span>
+              <span>Modelo Banda 5</span>
             </button>
             <button
               type="button"
@@ -744,90 +962,154 @@ export const CorrectionInterfacePage: React.FC = () => {
               }`}
             >
               <History className="w-3.5 h-3.5" />
-              <span>Registro de Cambios & Precisión IA ({precisionRate}%)</span>
+              <span>Auditoría IA ({precisionRate}%)</span>
             </button>
           </div>
 
-          {/* Tab 1: Pedagogical Feedback & Recommendations */}
+          {/* Tab 1: Pedagogical Feedback & Constructive Sandwich */}
           {activeAnalysisTab === 'analysis' && (
-            <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs space-y-4">
+            <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs space-y-5">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <div className="flex items-center gap-2">
                   <MessageSquare className="w-4 h-4 text-[#0d3471]" />
                   <h3 className="text-sm font-bold text-slate-900">
-                    Comentarios Pedagógicos Generales
+                    Feedback Pedagógico Departamental (Sandwich Method)
                   </h3>
                 </div>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-[#0d3471] border border-blue-200">
+                  Estructura Departamental
+                </span>
               </div>
 
-              {isTeacherOrAdmin ? (
-                <textarea
-                  rows={4}
-                  value={generalFeedback}
-                  onChange={e => setGeneralFeedback(e.target.value)}
-                  className="w-full p-3.5 text-xs rounded-2xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0d3471] bg-slate-50 text-slate-800 leading-relaxed font-sans"
-                  placeholder="Proporciona feedback cualitativo sobre el cumplimiento de la tarea y el impacto en el lector..."
-                />
-              ) : (
-                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-800 leading-relaxed whitespace-pre-line font-sans">
-                  {generalFeedback}
-                </div>
-              )}
-
-              {/* Recommendations */}
+              {/* General Feedback Box */}
               <div>
-                <h4 className="text-xs font-bold text-slate-800 flex items-center gap-1.5 mb-2">
-                  <Lightbulb className="w-3.5 h-3.5 text-amber-500" />
-                  <span>Recomendaciones para próximas redacciones:</span>
-                </h4>
+                <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1.5">
+                  Resumen Pedagógico General:
+                </label>
+                {isTeacherOrAdmin ? (
+                  <textarea
+                    rows={4}
+                    value={generalFeedback}
+                    onChange={e => setGeneralFeedback(e.target.value)}
+                    className="w-full p-3.5 text-xs rounded-2xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0d3471] bg-slate-50 text-slate-800 leading-relaxed font-sans"
+                    placeholder="Proporciona feedback cualitativo sobre el cumplimiento de la tarea y el impacto en el lector..."
+                  />
+                ) : (
+                  <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-800 leading-relaxed whitespace-pre-line font-sans">
+                    {generalFeedback}
+                  </div>
+                )}
+              </div>
 
-                <ul className="space-y-1.5">
-                  {recommendations.map((rec, idx) => (
-                    <li
-                      key={idx}
-                      className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs text-slate-800 flex items-start justify-between gap-2"
-                    >
-                      <div className="flex items-start gap-2">
-                        <span className="font-bold text-[#c81414] mt-0.5">•</span>
-                        <span>{rec}</span>
-                      </div>
-                      {isTeacherOrAdmin && (
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveRecommendation(idx)}
-                          className="text-slate-400 hover:text-[#c81414] p-0.5 cursor-pointer"
-                        >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
-                      )}
-                    </li>
-                  ))}
-                </ul>
+              {/* Constructive Sandwich Breakdown Cards */}
+              <div className="space-y-3 pt-2">
+                {/* Top Bread: Strengths & Praise */}
+                <div className="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-2">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-black uppercase text-emerald-800 tracking-wide flex items-center gap-1.5">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                      Top Bread: Fortalezas & Elogios
+                    </span>
+                  </div>
+                  <ul className="space-y-1 text-xs text-emerald-950">
+                    {recommendations.slice(0, 2).map((st, idx) => (
+                      <li key={idx} className="flex items-start gap-2">
+                        <span className="text-emerald-600 font-bold">•</span>
+                        <span>{st}</span>
+                      </li>
+                    ))}
+                    {recommendations.length === 0 && (
+                      <li className="text-slate-500 italic">No se han registrado fortalezas específicas.</li>
+                    )}
+                  </ul>
+                </div>
 
-                {isTeacherOrAdmin && (
-                  <div className="mt-3 flex items-center gap-2">
-                    <input
-                      type="text"
-                      value={newRecommendationInput}
-                      onChange={e => setNewRecommendationInput(e.target.value)}
-                      onKeyDown={e => {
-                        if (e.key === 'Enter') {
-                          e.preventDefault();
-                          handleAddRecommendation();
-                        }
-                      }}
-                      placeholder="Añadir recomendación práctica..."
-                      className="flex-1 px-3 py-1.5 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:outline-none focus:bg-white text-slate-800"
-                    />
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={handleAddRecommendation}
-                      className="text-xs py-1.5"
-                    >
-                      Añadir
-                    </Button>
+                {/* The Filling: Key Areas for Improvement & Upgrades */}
+                <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-2">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-black uppercase text-amber-800 tracking-wide flex items-center gap-1.5">
+                      <Lightbulb className="w-4 h-4 text-amber-600" />
+                      The Filling: Áreas Prioritarias de Mejora & Upgrades
+                    </span>
+                  </div>
+                  <ul className="space-y-1.5 text-xs text-amber-950">
+                    {recommendations.slice(2).map((rec, idx) => (
+                      <li key={idx} className="flex items-start justify-between gap-2">
+                        <div className="flex items-start gap-2">
+                          <span className="text-amber-600 font-bold">•</span>
+                          <span>{rec}</span>
+                        </div>
+                        {isTeacherOrAdmin && (
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveRecommendation(idx + 2)}
+                            className="text-slate-400 hover:text-[#c81414] p-0.5 cursor-pointer"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+
+                  {isTeacherOrAdmin && (
+                    <div className="mt-2 flex items-center gap-2 pt-1">
+                      <input
+                        type="text"
+                        value={newRecommendationInput}
+                        onChange={e => setNewRecommendationInput(e.target.value)}
+                        onKeyDown={e => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            handleAddRecommendation();
+                          }
+                        }}
+                        placeholder="Añadir punto prioritario..."
+                        className="flex-1 px-3 py-1.5 text-xs rounded-xl border border-amber-200 bg-white focus:outline-none text-slate-800"
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={handleAddRecommendation}
+                        className="text-xs py-1.5 bg-white text-amber-900 border-amber-300"
+                      >
+                        Añadir
+                      </Button>
+                    </div>
+                  )}
+                </div>
+
+                {/* Bottom Bread: Level-Up Goal & Encouragement */}
+                <div className="p-4 rounded-2xl bg-blue-50/70 border border-blue-200 space-y-2">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-black uppercase text-[#0d3471] tracking-wide flex items-center gap-1.5">
+                      <Award className="w-4 h-4 text-[#0d3471]" />
+                      Bottom Bread: Meta de Nivel & Consejo Final
+                    </span>
+                  </div>
+                  <p className="text-xs text-blue-950 font-medium leading-relaxed">
+                    {evaluation?.c1LevelUpGoal || (
+                      selectedExamLevel === 'C1'
+                        ? 'Meta C1: Incorporar al menos una inversión sintáctica formal ("Not only is this...", "Seldom do we see...") y erradicar todo uso del pronombre informal "you".'
+                        : 'Meta B2: Consolidar el uso de la voz pasiva, la pasiva impersonal ("It is said that...") y conectores formales de contraste.'
+                    )}
+                  </p>
+                </div>
+
+                {/* Praise Highlights (✓) if available */}
+                {evaluation?.praiseHighlights && evaluation.praiseHighlights.length > 0 && (
+                  <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
+                    <span className="text-[11px] font-bold text-slate-700 block">
+                      Aciertos y Elogios Lingüísticos Destacados (✓):
+                    </span>
+                    <ul className="space-y-1 text-xs text-slate-800">
+                      {evaluation.praiseHighlights.map((pr, i) => (
+                        <li key={i} className="text-emerald-800 font-medium bg-emerald-50/50 p-1.5 rounded-lg border border-emerald-100">
+                          {pr}
+                        </li>
+                      ))}
+                    </ul>
                   </div>
                 )}
               </div>
@@ -842,9 +1124,171 @@ export const CorrectionInterfacePage: React.FC = () => {
                     type="text"
                     value={teacherNotes}
                     onChange={e => setTeacherNotes(e.target.value)}
-                    placeholder="e.g. Justificación de nota o moderación del departamento..."
+                    placeholder="e.g. Moderación de banda según criterio del departamento..."
                     className="w-full px-3 py-1.5 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:outline-none focus:bg-white text-slate-700 italic"
                   />
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Tab 2: Checklist Audit (Parámetros FCE / CAE) */}
+          {activeAnalysisTab === 'checklist' && (
+            <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+                <div className="flex items-center gap-2">
+                  <ListChecks className="w-4 h-4 text-[#0d3471]" />
+                  <h3 className="text-sm font-bold text-slate-900">
+                    Auditoría de Criterios Oficiales (Checklist Audit)
+                  </h3>
+                </div>
+                <span className="text-xs font-bold text-slate-500">
+                  Nivel: {selectedExamLevel} ({selectedPromptMode})
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                {/* Word Count Audit */}
+                <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-slate-800">Conteo Exacto de Palabras</span>
+                    <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
+                      isSeverelyShort ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'
+                    }`}>
+                      {wordCount} palabras
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-500">
+                    Rango reglamentario: <strong>{minWords} - {maxWords} palabras</strong> (se descarta texto tachado).
+                  </p>
+                </div>
+
+                {/* Tone & Contractions Audit */}
+                <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-slate-800">Tono Formal & Contracciones</span>
+                    <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
+                      evaluation?.mistakes?.some(m => m.code?.includes('INF'))
+                        ? 'bg-amber-100 text-amber-800'
+                        : 'bg-emerald-100 text-emerald-800'
+                    }`}>
+                      {evaluation?.mistakes?.some(m => m.code?.includes('INF')) ? 'Deslices Detectados' : 'Correcto'}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-500">
+                    {CALIBRATED_PROMPTS[selectedPromptMode]?.formalWall
+                      ? 'The Formal Wall activa: Cero tolerancia a contracciones o pronombre directo "you".'
+                      : 'Registro informal/semi-formal apropiado para el género.'}
+                  </p>
+                </div>
+
+                {/* Paragraph Constraint */}
+                <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-slate-800">Restricción de Párrafos</span>
+                    <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-100 text-[#0d3471]">
+                      Mínimo 2 oraciones/párrafo
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-500">
+                    Organisation topeada a 2.0 si algún párrafo contiene una sola oración o run-ons comma-spliced.
+                  </p>
+                </div>
+
+                {/* Target Grammar Checklist */}
+                <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-slate-800">Estructuras Objetivo</span>
+                    <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-purple-100 text-purple-800">
+                      {selectedExamLevel === 'C1' ? 'The Golden Ticket' : 'Target Grammar'}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-500">
+                    {selectedExamLevel === 'C1'
+                      ? 'Intento de inversión sintáctica / estructuras complejas exigido para Banda 3+ en Language.'
+                      : 'Presencia verificada de pasiva, pasiva impersonal, relativas y condicionales.'}
+                  </p>
+                </div>
+              </div>
+
+              {/* Dynamic Checklist Audit Attributes */}
+              {evaluation?.checklistAudit && Object.keys(evaluation.checklistAudit).length > 0 && (
+                <div className="p-3.5 rounded-2xl bg-blue-50/50 border border-blue-100 space-y-2">
+                  <span className="text-[11px] font-bold text-[#0d3471] block">
+                    Resultados del Checklist Departamental:
+                  </span>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    {Object.entries(evaluation.checklistAudit).map(([key, val]) => (
+                      <div key={key} className="p-2 rounded-xl bg-white border border-blue-100 text-xs">
+                        <span className="text-[10px] font-bold text-slate-400 uppercase block truncate">
+                          {key.replace(/_/g, ' ')}
+                        </span>
+                        <span className="font-bold text-slate-800 block truncate">
+                          {String(val)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Tab 3: Suggested Sentence Rewrites & Model Upgrades */}
+          {activeAnalysisTab === 'rewrites' && (
+            <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+                <div className="flex items-center gap-2">
+                  <Edit3 className="w-4 h-4 text-[#0d3471]" />
+                  <h3 className="text-sm font-bold text-slate-900">
+                    Reescrituras Sugeridas (Suggested Sentence Rewrites)
+                  </h3>
+                </div>
+                <span className="text-xs font-bold text-slate-500">
+                  Modelos de Reescritura {selectedExamLevel}
+                </span>
+              </div>
+
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Para oraciones con interferencia L1, sintaxis trabada o exceso de informalidad, la corrección inline mantiene la voz del alumno mientras que esta sección ofrece reescrituras limpias de nivel Cambridge para aprender:
+              </p>
+
+              {evaluation?.suggestedRewrites && evaluation.suggestedRewrites.length > 0 ? (
+                <div className="space-y-3">
+                  {evaluation.suggestedRewrites.map((rw, idx) => (
+                    <div key={idx} className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                      <div>
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-[#c81414] block">
+                          Oración Original con deslices:
+                        </span>
+                        <p className="text-xs text-slate-800 line-through bg-rose-50/60 p-2 rounded-xl border border-rose-100 italic">
+                          "{rw.original}"
+                        </p>
+                      </div>
+                      <div>
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 block">
+                          Reescritura Pulida ({selectedExamLevel}):
+                        </span>
+                        <p className="text-xs text-emerald-950 font-medium bg-emerald-50/80 p-2 rounded-xl border border-emerald-200">
+                          ✓ "{rw.suggestion}"
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#c81414] block">
+                      Ejemplo de Reescritura ({selectedExamLevel}):
+                    </span>
+                    <p className="text-xs text-slate-800 line-through bg-rose-50/60 p-2 rounded-xl border border-rose-100 italic">
+                      "People is thinking that working at home have many good things."
+                    </p>
+                    <p className="text-xs text-emerald-950 font-medium bg-emerald-50/80 p-2 rounded-xl border border-emerald-200">
+                      ✓ "It is widely believed that telecommuting affords notable flexibility for modern professionals."
+                    </p>
+                  </div>
                 </div>
               )}
             </div>
