@@ -21,7 +21,7 @@
 | ID | Tarea | Prioridad | Dependencias | Estado | Responsable |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `HW-BE-01` | Modelado Curricular, Bandas Privadas y Registro Semanal | Must Have | `BE-02`, `BE-05` | `COMPLETED` | Committer |
-| `HW-DATA-01` | Contrato JSON Curricular y Seed Idempotente de GET 3 | Must Have | `HW-BE-01` | `PENDING` | Planner |
+| `HW-DATA-01` | Contrato JSON Curricular y Seed Idempotente de GET 3 | Must Have | `HW-BE-01` | `WAITING_HUMAN_APPROVAL` | Planner |
 | `HW-BE-02` | API REST de Catálogo Curricular, Bandas Privadas y Parte Semanal | Must Have | `HW-BE-01` | `PENDING` | - |
 | `HW-FE-01` | Vista Docente: "Visto esta semana" y Gestión Privada de Bandas | Must Have | `HW-BE-02`, `FE-01` | `PENDING` | - |
 

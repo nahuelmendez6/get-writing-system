@@ -48,3 +48,6 @@ build/
 # Temporary scratch and execution artifacts
 tasks/*/scratch/
 state/scratch/
+
+# Local curriculum source materials (booklets, bridging PDFs, teacher guides)
+docs/curriculum-sources/
