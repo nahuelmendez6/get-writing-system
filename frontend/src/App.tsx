@@ -7,7 +7,7 @@ import { AppRoutes } from './routes/AppRoutes';
 
 export const App: React.FC = () => {
   return (
-    <BrowserRouter>
+    <BrowserRouter future={{ v7_relativeSplatPath: true, v7_startTransition: true }}>
       <ToastProvider>
         <AuthProvider>
           <DataProvider>

@@ -69,7 +69,11 @@ export const mockSubmissionService = {
     };
 
     submissions.unshift(newSubmission);
-    storageService.saveSubmissions(submissions);
+    try {
+      storageService.saveSubmissions(submissions);
+    } catch (saveErr) {
+      console.warn('[mockSubmissionService] Non-critical warning saving to storage:', saveErr);
+    }
 
     const currentUser = storageService.getCurrentUser();
     storageService.addActivityLog({
@@ -134,7 +138,11 @@ export const mockSubmissionService = {
       submissions[index].status = 'PENDING_REVIEW';
     }
 
-    storageService.saveSubmissions(submissions);
+    try {
+      storageService.saveSubmissions(submissions);
+    } catch (saveErr) {
+      console.warn('[mockSubmissionService] Non-critical warning saving evaluation to storage:', saveErr);
+    }
 
     const currentUser = storageService.getCurrentUser();
     storageService.addActivityLog({

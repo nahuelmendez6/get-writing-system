@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { CALIBRATED_PROMPTS } from '../../constants/prompts';
 import { CalibratedPromptMode } from '../../types';
+import { compressImageFile } from '../../utils/imageCompressor';
 
 export const HandwrittenSubmissionPage: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -86,15 +87,26 @@ To conclude, despite the lack of social interaction, I truly believe that flexib
     }
   }, []);
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setImagePreview(reader.result as string);
+      try {
+        const compressedUrl = await compressImageFile(file, {
+          maxWidth: 1400,
+          maxHeight: 1400,
+          quality: 0.75,
+        });
+        setImagePreview(compressedUrl);
         setExtractedSampleText('');
-      };
-      reader.readAsDataURL(file);
+      } catch (err) {
+        console.warn('Could not compress image with canvas, using raw reader:', err);
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          setImagePreview(reader.result as string);
+          setExtractedSampleText('');
+        };
+        reader.readAsDataURL(file);
+      }
     }
   };
 
@@ -105,21 +117,21 @@ To conclude, despite the lack of social interaction, I truly believe that flexib
       return;
     }
 
-    // Create the submission
-    const newSub = mockSubmissionService.submitWriting({
-      assignmentId,
-      studentId,
-      submissionType: 'handwritten',
-      imageUrl: imagePreview,
-      text: extractedSampleText || '',
-    });
-
-    setCreatedSubmissionId(newSub.id);
-    setIsProcessing(true);
-
-    const activePromptConfig = CALIBRATED_PROMPTS[selectedPromptMode] || CALIBRATED_PROMPTS['b2_essay'];
-
     try {
+      // Create the submission
+      const newSub = mockSubmissionService.submitWriting({
+        assignmentId,
+        studentId,
+        submissionType: 'handwritten',
+        imageUrl: imagePreview,
+        text: extractedSampleText || '',
+      });
+
+      setCreatedSubmissionId(newSub.id);
+      setIsProcessing(true);
+
+      const activePromptConfig = CALIBRATED_PROMPTS[selectedPromptMode] || CALIBRATED_PROMPTS['b2_essay'];
+
       await mockSubmissionService.processWithAI(newSub.id, {
         level: activePromptConfig.level,
         textType: activePromptConfig.genre,

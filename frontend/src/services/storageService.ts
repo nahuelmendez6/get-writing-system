@@ -56,36 +56,46 @@ const INITIAL_ACTIVITY_LOGS: ActivityLog[] = [
   }
 ];
 
+function safeSetItem(key: string, value: string): boolean {
+  try {
+    localStorage.setItem(key, value);
+    return true;
+  } catch (err: any) {
+    console.warn(`[storageService] Quota/Storage warning for key "${key}":`, err);
+    return false;
+  }
+}
+
 export const storageService = {
   initStorage() {
     if (!localStorage.getItem(STORAGE_KEYS.USERS)) {
-      localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(INITIAL_USERS));
+      safeSetItem(STORAGE_KEYS.USERS, JSON.stringify(INITIAL_USERS));
     }
     if (!localStorage.getItem(STORAGE_KEYS.COURSES)) {
-      localStorage.setItem(STORAGE_KEYS.COURSES, JSON.stringify(INITIAL_COURSES));
+      safeSetItem(STORAGE_KEYS.COURSES, JSON.stringify(INITIAL_COURSES));
     }
     if (!localStorage.getItem(STORAGE_KEYS.ASSIGNMENTS)) {
-      localStorage.setItem(STORAGE_KEYS.ASSIGNMENTS, JSON.stringify(INITIAL_ASSIGNMENTS));
+      safeSetItem(STORAGE_KEYS.ASSIGNMENTS, JSON.stringify(INITIAL_ASSIGNMENTS));
     }
     if (!localStorage.getItem(STORAGE_KEYS.SUBMISSIONS)) {
-      localStorage.setItem(STORAGE_KEYS.SUBMISSIONS, JSON.stringify(INITIAL_SUBMISSIONS));
+      safeSetItem(STORAGE_KEYS.SUBMISSIONS, JSON.stringify(INITIAL_SUBMISSIONS));
     }
     if (!localStorage.getItem(STORAGE_KEYS.ACTIVITY_LOGS)) {
-      localStorage.setItem(STORAGE_KEYS.ACTIVITY_LOGS, JSON.stringify(INITIAL_ACTIVITY_LOGS));
+      safeSetItem(STORAGE_KEYS.ACTIVITY_LOGS, JSON.stringify(INITIAL_ACTIVITY_LOGS));
     }
     if (!localStorage.getItem(STORAGE_KEYS.CURRENT_USER)) {
       // Default to Teacher for rich demonstration or Admin
-      localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(INITIAL_USERS[1])); // Prof. Laura Morales
+      safeSetItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(INITIAL_USERS[1])); // Prof. Laura Morales
     }
   },
 
   resetAllData() {
-    localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(INITIAL_USERS));
-    localStorage.setItem(STORAGE_KEYS.COURSES, JSON.stringify(INITIAL_COURSES));
-    localStorage.setItem(STORAGE_KEYS.ASSIGNMENTS, JSON.stringify(INITIAL_ASSIGNMENTS));
-    localStorage.setItem(STORAGE_KEYS.SUBMISSIONS, JSON.stringify(INITIAL_SUBMISSIONS));
-    localStorage.setItem(STORAGE_KEYS.ACTIVITY_LOGS, JSON.stringify(INITIAL_ACTIVITY_LOGS));
-    localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(INITIAL_USERS[1]));
+    safeSetItem(STORAGE_KEYS.USERS, JSON.stringify(INITIAL_USERS));
+    safeSetItem(STORAGE_KEYS.COURSES, JSON.stringify(INITIAL_COURSES));
+    safeSetItem(STORAGE_KEYS.ASSIGNMENTS, JSON.stringify(INITIAL_ASSIGNMENTS));
+    safeSetItem(STORAGE_KEYS.SUBMISSIONS, JSON.stringify(INITIAL_SUBMISSIONS));
+    safeSetItem(STORAGE_KEYS.ACTIVITY_LOGS, JSON.stringify(INITIAL_ACTIVITY_LOGS));
+    safeSetItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(INITIAL_USERS[1]));
   },
 
   getUsers(): User[] {
@@ -99,7 +109,7 @@ export const storageService = {
   },
 
   saveUsers(users: User[]) {
-    localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+    safeSetItem(STORAGE_KEYS.USERS, JSON.stringify(users));
   },
 
   getCourses(): Course[] {
@@ -113,7 +123,7 @@ export const storageService = {
   },
 
   saveCourses(courses: Course[]) {
-    localStorage.setItem(STORAGE_KEYS.COURSES, JSON.stringify(courses));
+    safeSetItem(STORAGE_KEYS.COURSES, JSON.stringify(courses));
   },
 
   getAssignments(): Assignment[] {
@@ -127,7 +137,7 @@ export const storageService = {
   },
 
   saveAssignments(assignments: Assignment[]) {
-    localStorage.setItem(STORAGE_KEYS.ASSIGNMENTS, JSON.stringify(assignments));
+    safeSetItem(STORAGE_KEYS.ASSIGNMENTS, JSON.stringify(assignments));
   },
 
   getSubmissions(): Submission[] {
@@ -141,7 +151,44 @@ export const storageService = {
   },
 
   saveSubmissions(submissions: Submission[]) {
-    localStorage.setItem(STORAGE_KEYS.SUBMISSIONS, JSON.stringify(submissions));
+    try {
+      localStorage.setItem(STORAGE_KEYS.SUBMISSIONS, JSON.stringify(submissions));
+    } catch (err: any) {
+      console.warn('[storageService] Storage quota exceeded while saving submissions. Applying compaction...');
+
+      // Level 1: Clean large base64 images from submissions older than the latest 2
+      const compactedL1 = submissions.map((sub, idx) => {
+        if (idx > 1 && sub.imageUrl && sub.imageUrl.startsWith('data:') && sub.imageUrl.length > 50000) {
+          return { ...sub, imageUrl: '' };
+        }
+        return sub;
+      });
+
+      try {
+        localStorage.setItem(STORAGE_KEYS.SUBMISSIONS, JSON.stringify(compactedL1));
+        return;
+      } catch {
+        // Level 2: Strip all heavy data URLs across all submissions
+        const compactedL2 = compactedL1.map(sub => {
+          if (sub.imageUrl && sub.imageUrl.startsWith('data:image/') && !sub.imageUrl.startsWith('data:image/svg')) {
+            return { ...sub, imageUrl: '' };
+          }
+          return sub;
+        });
+
+        try {
+          localStorage.setItem(STORAGE_KEYS.SUBMISSIONS, JSON.stringify(compactedL2));
+          return;
+        } catch {
+          // Level 3: Keep only the 15 most recent submissions without images
+          try {
+            localStorage.setItem(STORAGE_KEYS.SUBMISSIONS, JSON.stringify(compactedL2.slice(0, 15)));
+          } catch (criticalErr) {
+            console.error('[storageService] Unable to persist submissions to localStorage even after full compaction:', criticalErr);
+          }
+        }
+      }
+    }
   },
 
   getCurrentUser(): User | null {
@@ -155,7 +202,7 @@ export const storageService = {
   },
 
   setCurrentUser(user: User) {
-    localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(user));
+    safeSetItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(user));
   },
 
   getActivityLogs(): ActivityLog[] {
@@ -178,6 +225,6 @@ export const storageService = {
     logs.unshift(newLog);
     // Keep max 50 logs
     const trimmed = logs.slice(0, 50);
-    localStorage.setItem(STORAGE_KEYS.ACTIVITY_LOGS, JSON.stringify(trimmed));
+    safeSetItem(STORAGE_KEYS.ACTIVITY_LOGS, JSON.stringify(trimmed));
   }
 };
