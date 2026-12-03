@@ -3,7 +3,8 @@
 These rules are non-negotiable and apply to all agents (Planner, Implementer, Tester, Documenter, Committer) at all times.
 
 ## 1. Traceability & Scope
-1. **Backlog Integrity**: Every action, file modification, and commit must correspond to an explicit task in `backlog` and respect the functional requirements in `requirements`.
+1. **Backlog Integrity**: Every action, file modification, and commit must correspond to an explicit task in the active backlog (`docs/backlog/homework-backlog.md` on branch `homework_agent_branch`, or `backlog` / `requirements` for the Writing track) and respect its architectural principles and acceptance criteria.
+   - **Homework Module Isolation (Branch `homework_agent_branch`)**: All Agente 3 logic must stay isolated in `backend/app/homework/` and `frontend/src/features/homework/` without breaking the Writing module; enforce zero free chat with minors, strict privacy of `learning_band`, zero PII in prompts/logs/URLs, and deterministic evaluation in backend.
 2. **Zero Scope Creep**: Agents must never introduce speculative features, unofficial abstractions, or unrequested endpoints.
 3. **Specification First**: No code implementation can start without an approved `task_spec.md` created by the Planner agent.
 

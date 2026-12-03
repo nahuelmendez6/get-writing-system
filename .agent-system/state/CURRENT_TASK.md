@@ -1,35 +1,28 @@
 # Current Active Task
 
 ## Task Metadata
-- **Task ID**: `TASK-2.3`
-- **Backlog Ref**: `BE-14`
-- **Phase**: `FASE 2: Benchmark, Privacidad y Ajuste del Modelo`
-- **Title**: Control de Consumo y Alertas de Tokens
-- **Current State**: `COMPLETED`
-- **Assigned Agent**: `Committer`
+- **Task ID**: `HW-BE-01`
+- **Backlog Source**: `docs/backlog/homework-backlog.md`
+- **Branch**: `homework_agent_branch`
+- **Phase**: `HW FASE 1: Base Curricular Multi-Nivel y Panel Semanal Docente`
+- **Title**: TAREA 1.1. Modelado Curricular, Bandas Privadas y Registro Semanal
+- **Current State**: `READY_FOR_PLANNING`
+- **Assigned Agent**: `Planner`
 - **Iteration / Retry Count**: `0 / 3`
-- **Target Requirements**: `RF-10`
+- **Dependencies**: `BE-02` (Base de datos/ORM), `BE-05` (Cursos y Matrículas)
 
 ## Progress Tracking
-- [x] Planning (`Planner`) $\rightarrow$ `task_spec.md`
-- [x] Implementation (`Implementer`) $\rightarrow$ `implementation_report.md`
-- [x] Verification (`Tester`) $\rightarrow$ `test_report.md`
-- [x] Documentation (`Documenter`) $\rightarrow$ `documentation_report.md`
-- [x] Version Control (`Committer`) $\rightarrow$ `commit_report.md`
+- [ ] Planning (`Planner`) $\rightarrow$ `tasks/HW-BE-01/task_spec.md`
+- [ ] Implementation (`Implementer`) $\rightarrow$ `tasks/HW-BE-01/implementation_report.md`
+- [ ] Verification (`Tester`) $\rightarrow$ `tasks/HW-BE-01/test_report.md`
+- [ ] Documentation (`Documenter`) $\rightarrow$ `tasks/HW-BE-01/documentation_report.md`
+- [ ] Version Control (`Committer`) $\rightarrow$ `tasks/HW-BE-01/commit_report.md`
 
 ## Active Artifacts
-- **Task Spec**: `tasks/TASK-2.3/task_spec.md` (and `tasks/TASK-2.3/task_spec.json`)
-- **Implementation Report**: `tasks/TASK-2.3/implementation_report.md` (and `tasks/TASK-2.3/implementation_report.json`)
-- **Test Report**: `tasks/TASK-2.3/test_report.md` (and `tasks/TASK-2.3/test_report.json`)
-- **Documentation Report**: `tasks/TASK-2.3/documentation_report.md` (and `tasks/TASK-2.3/documentation_report.json`)
-- **Commit Report**: `tasks/TASK-2.3/commit_report.md` (and `tasks/TASK-2.3/commit_report.json`)
+- **Backlog Specification**: `docs/backlog/homework-backlog.md`
+- **Task Spec**: *(pending — to be created by Planner under `tasks/HW-BE-01/`)*
 
 ## Context & Execution Notes
-Task TASK-2.3 successfully executed and verified across the stack:
-1. Implemented `token_counter.py` with multi-model BPE token estimation and rate cards (`gpt-4o`, `gpt-4o-mini`, `claude-3-5-sonnet`, `gemini-1.5-pro`, `mock`).
-2. Enriched `EvaluationResponse` and LangGraph pipeline with `token_usage` metrics (`prompt_tokens`, `completion_tokens`, `total_tokens`, `estimated_cost_usd`, `model_name`).
-3. Implemented relational entities `TokenUsageRecord`, `TokenBudgetConfig`, and `TokenAlertLog` in `backend/app/models/consumption.py`.
-4. Authored reversible Alembic migration `002_create_token_usage_and_budget_tables.py`.
-5. Implemented `ConsumptionManager` with multi-dimensional aggregation summaries, reactive alert generation (80% warning, 100% critical), and pre-flight check endpoint.
-6. Authored ADR-006, synchronized OpenAPI schemas, updated CHANGELOG.md, and verified 117/117 tests passing with 0 errors in `mypy --strict` and `ruff check`.
-Phase 2 (FASE 2) is now 100% COMPLETED.
+Branch `homework_agent_branch` has been initialized from local `main` (`d834961`) to prioritize **Agente 3: Deberes Inteligentes (Piloto GET 3)**.
+Original Writing Platform Phases 3–7 are paused in `state/EXECUTION_STATUS.md`.
+Planner should inspect existing backend ORM models (`backend/app/models/`), Alembic migrations (`backend/alembic/`), and FastAPI app setup before specifying `HW-BE-01` (especially verifying the current state of `Course` and `CourseEnrollment` / `StudentLicense` dependencies in `backend/`).
