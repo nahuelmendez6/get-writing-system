@@ -586,6 +586,28 @@
           }
         }
       }
+    },
+    "/api/v1/homework/health": {
+      "get": {
+        "tags": [
+          "Homework"
+        ],
+        "summary": "Homework module health check",
+        "description": "Verify that the isolated Homework Agent (Agente 3) module router is mounted under /api/v1/homework.",
+        "operationId": "homework_module_health_api_v1_homework_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HomeworkModuleHealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -793,6 +815,40 @@
           "timestamp"
         ],
         "title": "HealthCheckResponse"
+      },
+      "HomeworkModuleHealthResponse": {
+        "properties": {
+          "module": {
+            "type": "string",
+            "title": "Module",
+            "description": "Module identifier",
+            "default": "homework"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "description": "Operational status of the module"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version",
+            "description": "Application version"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Timestamp",
+            "description": "UTC timestamp of health check"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "version",
+          "timestamp"
+        ],
+        "title": "HomeworkModuleHealthResponse",
+        "description": "Health response confirming the isolated homework router is mounted."
       },
       "ModelConsumptionBreakdown": {
         "properties": {

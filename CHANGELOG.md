@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added - 2026-12-03 (HW-BE-01 — Agente 3: Deberes Inteligentes)
+- **Isolated Homework Backend Module (`backend/app/homework/`)**:
+  - Created isolated package with `models.py`, `schemas.py`, `repositories.py`, `services.py`, `routers.py`, and `seeds/`.
+  - Mounted `/api/v1/homework` router in `backend/app/api/v1/router.py` with `GET /api/v1/homework/health`.
+- **Multi-Level Curriculum & Weekly Class Log Persistence (`HW-BE-01`)**:
+  - Implemented SQLAlchemy 2.x models `CurriculumProfile`, `CurriculumUnit`, `CurriculumItem`, `WeeklyClassLog`, and normalized bridge table `WeeklyLogItem` (`weekly_log_items`) inheriting UUID v4 PK and UTC timestamps.
+  - Added canonical shared academic models `User`, `Course` (nullable `curriculum_profile_id` FK), `CourseTeacher`, and `CourseEnrollment` (private `learning_band`: `support | core | plus`, default `core`, `NOT NULL`) in `backend/app/models/academic.py`.
+  - Separated Pydantic v2 enrollment schemas (`CourseEnrollmentPublicSchema` never exposes `learning_band`; `CourseEnrollmentTeacherSchema` reserved for `ADMIN`/`TEACHER`).
+  - Added reversible Alembic migration `003_create_homework_curriculum_and_academic_tables.py` (`upgrade head` / `downgrade -1`) without modifying Writing tables.
+  - Synchronized `backend/openapi.json` and added unit + integration tests (37/37 backend tests passing, 100% coverage in `app/homework/`, 0 `ruff` and `mypy --strict` errors).
+
 ### Added - 2026-11-22 (TASK-2.3 - BE-14 / RF-10)
 - **Token Consumption Measurement & Cost Engine (`BE-14 / RF-10`)**:
   - Deterministic BPE token counter `ai_service/app/core/token_counter.py` supporting standard tokenizer boundaries and official rate cards (`gpt-4o`, `gpt-4o-mini`, `claude-3-5-sonnet`, `gemini-1.5-pro`, `mock`).

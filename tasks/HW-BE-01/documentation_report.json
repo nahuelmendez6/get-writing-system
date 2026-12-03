@@ -1,0 +1,15 @@
+{
+  "$schema": "../../.agent-system/contracts/documentation_report.schema.json",
+  "task_id": "HW-BE-01",
+  "documenter": "Documenter Agent",
+  "date": "2026-12-03",
+  "status": "COMPLETED",
+  "updated_docs": [
+    "CHANGELOG.md",
+    "backend/openapi.json"
+  ],
+  "openapi_synchronized": true,
+  "changelog_updated": true,
+  "adr_created": false,
+  "summary": "Synchronized backend/openapi.json with the mounted /api/v1/homework router and recorded HW-BE-01 additions in CHANGELOG.md under [Unreleased]."
+}

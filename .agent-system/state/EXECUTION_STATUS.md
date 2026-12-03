@@ -11,7 +11,7 @@
 
 **Source**: `docs/backlog/homework-backlog.md`  
 **Strategy**: Vertical Features + AI-First (Curriculum & Teacher Checklist → AI Engine & Pedagogical Benchmark → Student Player → SRS & Families → Privacy/Hetzner)  
-**Overall Completion**: 0% (0 / 19 tasks — 0 / 17 Must Have Pilot tasks)
+**Overall Completion**: 5% (1 / 19 tasks — 1 / 17 Must Have Pilot tasks)
 
 ---
 
@@ -20,8 +20,8 @@
 
 | ID | Tarea | Prioridad | Dependencias | Estado | Responsable |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `HW-BE-01` | Modelado Curricular, Bandas Privadas y Registro Semanal | Must Have | `BE-02`, `BE-05` | `PENDING` | Planner |
-| `HW-DATA-01` | Contrato JSON Curricular y Seed Idempotente de GET 3 | Must Have | `HW-BE-01` | `PENDING` | - |
+| `HW-BE-01` | Modelado Curricular, Bandas Privadas y Registro Semanal | Must Have | `BE-02`, `BE-05` | `COMPLETED` | Committer |
+| `HW-DATA-01` | Contrato JSON Curricular y Seed Idempotente de GET 3 | Must Have | `HW-BE-01` | `PENDING` | Planner |
 | `HW-BE-02` | API REST de Catálogo Curricular, Bandas Privadas y Parte Semanal | Must Have | `HW-BE-01` | `PENDING` | - |
 | `HW-FE-01` | Vista Docente: "Visto esta semana" y Gestión Privada de Bandas | Must Have | `HW-BE-02`, `FE-01` | `PENDING` | - |
 

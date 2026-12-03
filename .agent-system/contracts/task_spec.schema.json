@@ -16,7 +16,7 @@
   "properties": {
     "task_id": {
       "type": "string",
-      "pattern": "^TASK-[0-9]+\\.[0-9]+$"
+      "pattern": "^(TASK-[0-9]+\\.[0-9]+|HW-(BE|FE|AI|DATA|QA|SEC|OPS)-[0-9]+)$"
     },
     "backlog_ref": {
       "type": "string"

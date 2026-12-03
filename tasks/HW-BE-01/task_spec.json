@@ -1,0 +1,77 @@
+{
+  "$schema": "../../.agent-system/contracts/task_spec.schema.json",
+  "task_id": "HW-BE-01",
+  "backlog_ref": "HW-BE-01",
+  "title": "Modelado Curricular, Bandas Privadas y Registro Semanal",
+  "target_module": "backend",
+  "related_requirements": [
+    "HW-PRINCIPLE-1.1",
+    "HW-PRINCIPLE-1.5",
+    "HW-PRINCIPLE-1.6",
+    "HW-BE-01"
+  ],
+  "summary": "Creación del paquete aislado backend/app/homework/ con los modelos curriculares multi-nivel (CurriculumProfile, CurriculumUnit, CurriculumItem), el registro semanal docente (WeeklyClassLog y tabla puente WeeklyLogItem), los modelos académicos base compartidos ausentes por pausa de BE-05 (User, Course con curriculum_profile_id nullable, CourseTeacher y CourseEnrollment con learning_band privado default core), registro del router /api/v1/homework y migración Alembic 003 completamente reversible.",
+  "status": "PLANNED",
+  "database_changes": {
+    "migration_required": true,
+    "tables_affected": [
+      "users",
+      "curriculum_profiles",
+      "curriculum_units",
+      "curriculum_items",
+      "courses",
+      "course_teachers",
+      "course_enrollments",
+      "weekly_class_logs",
+      "weekly_log_items"
+    ],
+    "breaking_changes": false
+  },
+  "api_endpoints": [
+    {
+      "method": "GET",
+      "path": "/api/v1/homework/health",
+      "status_code": 200,
+      "request_schema": "None",
+      "response_schema": "HomeworkModuleHealthResponse"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "scenario": "Almacenamiento de múltiples perfiles curriculares multi-nivel",
+      "given": "Una base de datos con la migración 003 aplicada.",
+      "when": "Se crean perfiles GET_3 y GET_1 con unidades book, bridging y phonics e ítems con JSONB de trampas, scaffolding, few-shot y reciclaje.",
+      "then": "Todas las entidades se persisten con UUID v4, timestamps UTC y relaciones ordenadas por term y sort_order."
+    },
+    {
+      "scenario": "Banda de aprendizaje privada con valor por defecto core y compatibilidad con Writing",
+      "given": "Un curso vinculado a CurriculumProfile, un curso de Writing con curriculum_profile_id=None y una matrícula sin banda explícita.",
+      "when": "Se persiste CourseEnrollment y se serializa con esquemas público y docente.",
+      "then": "learning_band toma default core, el curso sin perfil funciona sin error y CourseEnrollmentPublicSchema nunca expone learning_band."
+    },
+    {
+      "scenario": "Unicidad semanal (course_id, week_start_date) e integridad de ítems",
+      "given": "Un WeeklyClassLog existente para un curso y semana específica con ítems asociados en weekly_log_items.",
+      "when": "Se intenta crear un parte duplicado para la misma pareja (course_id, week_start_date) o duplicar un ítem en el mismo parte.",
+      "then": "La base de datos rechaza la operación con IntegrityError y permite rollback limpio."
+    },
+    {
+      "scenario": "Migración Alembic 003 reversible sin afectar tablas de Writing",
+      "given": "Una base de datos PostgreSQL en revisión 002 con tablas de rubrics y token consumption.",
+      "when": "Se ejecuta alembic upgrade head y luego alembic downgrade -1.",
+      "then": "La migración crea y elimina limpiamente solo las nuevas tablas sin alterar las tablas existentes de Writing."
+    },
+    {
+      "scenario": "Montaje del router /api/v1/homework sin regresiones",
+      "given": "La aplicación FastAPI principal.",
+      "when": "Se solicita GET /api/v1/homework/health y se ejecutan las suites de tests existentes.",
+      "then": "Responde HTTP 200 y el 100% de los tests previos de Writing y Consumption pasan sin regresiones."
+    }
+  ],
+  "security_considerations": [
+    "Separación estricta de esquemas Pydantic: CourseEnrollmentPublicSchema nunca incluye learning_band.",
+    "User separa first_name de full_name y prepara campos de consentimiento parental para cumplimiento RGPD con menores sin exponer PII.",
+    "No se utiliza DNI como contraseña; password_hash reservado para hashing seguro.",
+    "Aislamiento total de backend/app/homework/ sin importaciones de ai_service ni LangGraph."
+  ]
+}

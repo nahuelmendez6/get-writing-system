@@ -1,0 +1,40 @@
+{
+  "$schema": "../../.agent-system/contracts/implementation_report.schema.json",
+  "task_id": "HW-BE-01",
+  "implementer": "Implementer Agent",
+  "date": "2026-12-03",
+  "iteration": 1,
+  "status": "COMPLETED",
+  "created_files": [
+    "backend/app/models/academic.py",
+    "backend/app/homework/__init__.py",
+    "backend/app/homework/models.py",
+    "backend/app/homework/schemas.py",
+    "backend/app/homework/repositories.py",
+    "backend/app/homework/services.py",
+    "backend/app/homework/routers.py",
+    "backend/app/homework/seeds/__init__.py"
+  ],
+  "modified_files": [
+    "backend/app/models/__init__.py",
+    "backend/alembic/env.py",
+    "backend/app/api/v1/router.py"
+  ],
+  "test_files": [
+    "backend/tests/unit/test_homework_models.py",
+    "backend/tests/integration/test_homework_router.py"
+  ],
+  "migrations_created": [
+    "backend/alembic/versions/003_create_homework_curriculum_and_academic_tables.py"
+  ],
+  "summary": "Implemented isolated backend/app/homework package, multi-level curriculum models (CurriculumProfile, CurriculumUnit, CurriculumItem), normalized WeeklyClassLog + WeeklyLogItem bridge, canonical shared academic models (User, Course, CourseTeacher, CourseEnrollment with private learning_band default core), /api/v1/homework router registration, and reversible Alembic migration 003.",
+  "preflight_checks": {
+    "formatted": true,
+    "type_checked": true,
+    "lint_passed": true,
+    "tests_passed": true
+  },
+  "known_limitations": [
+    "Live PostgreSQL container was not running locally; migration 003 upgrade/downgrade was validated programmatically against SQLite and Alembic revision graph (002 -> 003 head). Verify on live PostgreSQL container before staging deployment."
+  ]
+}

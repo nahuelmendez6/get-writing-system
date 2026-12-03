@@ -8,6 +8,24 @@ from sqlalchemy.ext.asyncio import async_engine_from_config
 from alembic import context
 from app.core.config import settings
 from app.core.models import Base
+from app.homework.models import (  # noqa: F401
+    CurriculumItem,
+    CurriculumProfile,
+    CurriculumUnit,
+    WeeklyClassLog,
+    WeeklyLogItem,
+)
+from app.models.academic import (  # noqa: F401
+    Course,
+    CourseEnrollment,
+    CourseTeacher,
+    User,
+)
+from app.models.consumption import (  # noqa: F401
+    TokenAlertLog,
+    TokenBudgetConfig,
+    TokenUsageRecord,
+)
 from app.models.rubric import Rubric, RubricCriterion  # noqa: F401
 
 # this is the Alembic Config object, which provides
