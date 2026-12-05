@@ -1,0 +1,19 @@
+{
+  "$schema": "../../.agent-system/contracts/documentation_report.schema.json",
+  "task_id": "HW-DATA-01",
+  "documenter": "Documenter Agent",
+  "date": "2026-12-05",
+  "status": "COMPLETED",
+  "updated_docs": [
+    "CHANGELOG.md",
+    "tasks/HW-DATA-01/task_spec.md",
+    "tasks/HW-DATA-01/task_spec.json",
+    ".agent-system/state/EXECUTION_STATUS.md",
+    ".agent-system/state/CURRENT_TASK.md",
+    ".agent-system/state/AGENT_HANDOFF.md"
+  ],
+  "openapi_synchronized": true,
+  "changelog_updated": true,
+  "adr_created": false,
+  "summary": "Documented HW-DATA-01 (CurriculumSeedSchema, full 12-unit / 35-item GET 3 curriculum seed from real Get Idiomas sources, and idempotent CLI loader) in CHANGELOG.md and updated task/agent-system state files. No API endpoints changed, so backend/openapi.json remains synchronized."
+}

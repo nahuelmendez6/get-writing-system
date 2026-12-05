@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added - 2026-12-05 (HW-DATA-01 — Agente 3: Deberes Inteligentes)
+- **Multi-Level Curriculum Seed Contract (`backend/app/homework/seeds/schema.py`)**:
+  - Defined Pydantic v2 `CurriculumSeedSchema`, `CurriculumProfileSeedSchema`, `CurriculumUnitSeedSchema`, `CurriculumItemSeedSchema`, and `AllowedArchetype` (closed set of 7 interactive archetypes).
+  - Enforced code uniqueness, `paired_unit_code` integrity, `recycles_item_codes` referential integrity (no unknown or self references), valid learning band keys (`support | core | plus`), and `age_max >= age_min`.
+- **Authentic GET 3 Curriculum Seed (`backend/app/homework/seeds/get3_curriculum.json`)**:
+  - Populated zero-PII curriculum dataset directly from Get Idiomas' *Team Up Now 3* Booklet, Bridging Modules 1–4, and Mixed-Ability Teacher Guide: 1 profile (`GET_3`), 12 units across Terms 1–3 (`GET3-U1`, `GET3-U5`, `GET3-U2`, `GET3-BM1`, `GET3-U4`, `GET3-BM2`, `GET3-U3`, `GET3-U6`, `GET3-BM3`, `GET3-U7`, `GET3-U8`, `GET3-BM4`), and 35 atomic items with `target_content`, Spanish-speaker `common_traps`, 3-band `scaffolding_rules`, closed-archetype `few_shot_examples`, and `recycles_item_codes`.
+- **Idempotent Upsert Loader & CLI (`backend/app/homework/seeds/loader.py`)**:
+  - Implemented `python -m app.homework.seeds.loader --file <ruta.json> [--dry-run]` performing strict upsert by `code` with canonical JSON diffing, selective `CurriculumItem.version += 1` only on real content changes, UUID preservation, and zero-delete protection for `WeeklyClassLog` (`weekly_log_items`).
+  - Added 12 unit/CLI tests in `backend/tests/unit/test_homework_seeds.py` (49/49 backend tests passing, 99% coverage in `app/homework/seeds/`, 0 `ruff` and `mypy --strict` errors).
+
 ### Added - 2026-12-03 (HW-BE-01 — Agente 3: Deberes Inteligentes)
 - **Isolated Homework Backend Module (`backend/app/homework/`)**:
   - Created isolated package with `models.py`, `schemas.py`, `repositories.py`, `services.py`, `routers.py`, and `seeds/`.

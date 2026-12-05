@@ -6,23 +6,26 @@
 - **Branch**: `homework_agent_branch`
 - **Phase**: `HW FASE 1: Base Curricular Multi-Nivel y Panel Semanal Docente`
 - **Title**: TAREA 1.2. Contrato JSON Curricular y Seed Idempotente de GET 3
-- **Current State**: `WAITING_HUMAN_APPROVAL`
-- **Assigned Agent**: `Planner` (awaiting human review of `task_spec.md`)
-- **Iteration / Retry Count**: `0 / 3`
+- **Current State**: `COMPLETED`
+- **Assigned Agent**: `Committer` (completed; next task `HW-BE-02` queued)
+- **Iteration / Retry Count**: `1 / 3`
 - **Dependencies**: `HW-BE-01` (`COMPLETED`)
 
 ## Progress Tracking
-- [x] Planning (`Planner`) $\rightarrow$ `tasks/HW-DATA-01/task_spec.md` *(awaiting approval)*
-- [ ] Implementation (`Implementer`) $\rightarrow$ `tasks/HW-DATA-01/implementation_report.md`
-- [ ] Verification (`Tester`) $\rightarrow$ `tasks/HW-DATA-01/test_report.md`
-- [ ] Documentation (`Documenter`) $\rightarrow$ `tasks/HW-DATA-01/documentation_report.md`
-- [ ] Version Control (`Committer`) $\rightarrow$ `tasks/HW-DATA-01/commit_report.md`
+- [x] Planning (`Planner`) $\rightarrow$ `tasks/HW-DATA-01/task_spec.md`
+- [x] Implementation (`Implementer`) $\rightarrow$ `tasks/HW-DATA-01/implementation_report.md`
+- [x] Verification (`Tester`) $\rightarrow$ `tasks/HW-DATA-01/test_report.md` *(APPROVED — 49/49 tests, 99% seed coverage, 0 ruff/mypy errors)*
+- [x] Documentation (`Documenter`) $\rightarrow$ `tasks/HW-DATA-01/documentation_report.md`
+- [x] Version Control (`Committer`) $\rightarrow$ `tasks/HW-DATA-01/commit_report.md`
 
 ## Active Artifacts
 - **Backlog Specification**: `docs/backlog/homework-backlog.md`
 - **Task Spec**: `tasks/HW-DATA-01/task_spec.md` (and `tasks/HW-DATA-01/task_spec.json`)
+- **Implementation Report**: `tasks/HW-DATA-01/implementation_report.md`
+- **Test Report**: `tasks/HW-DATA-01/test_report.md`
+- **Documentation Report**: `tasks/HW-DATA-01/documentation_report.md`
+- **Commit Report**: `tasks/HW-DATA-01/commit_report.md`
 
 ## Context & Execution Notes
-`HW-BE-01` committed cleanly (`bd26ea3`, `9cc3a42`).
-Planner authored `tasks/HW-DATA-01/task_spec.md` defining `CurriculumSeedSchema`, `backend/app/homework/seeds/get3_curriculum.json` (GET 3 Term 1: `U1, U5, U2, U4` + `BM1–BM4`), and idempotent CLI `python -m app.homework.seeds.loader --file <ruta.json>`.
-Awaiting human confirmation (especially whether to use the structured Cambridge A1 Movers / GET 3 Term 1 dataset or incorporate specific booklet/bridging text provided by the user).
+`HW-DATA-01` completed and committed cleanly on `homework_agent_branch`.
+Next task when ready: `HW-BE-02` (API REST de Catálogo Curricular, Bandas Privadas y Parte Semanal).

@@ -1,0 +1,2181 @@
+{
+  "schema_version": "1.0",
+  "profile": {
+    "code": "GET_3",
+    "name": "GET 3 (Team Up Now 3 + Cambridge A1 Movers Bridging)",
+    "age_min": 8,
+    "age_max": 10,
+    "cefr_level": "A1+",
+    "session_minutes_target": 10,
+    "exercises_per_daily_pack": 7,
+    "exercises_per_friday_quiz": 10,
+    "allowed_archetypes": [
+      "multiple_choice",
+      "dialogue_response",
+      "fill_blank_bank",
+      "word_unscramble",
+      "bucket_sort",
+      "short_text_cloze"
+    ],
+    "band_defaults": {
+      "support": {
+        "principle": "Support changes how students reach the target, never what the target is.",
+        "word_bank_mode": "visible_with_hints",
+        "max_options": 3,
+        "provide_sentence_starters": true,
+        "show_rule_cue_card": true,
+        "allow_free_typing": false
+      },
+      "core": {
+        "principle": "Standard GET 3 and Cambridge A1 Movers target format.",
+        "word_bank_mode": "standard",
+        "max_options": 3,
+        "provide_sentence_starters": false,
+        "show_rule_cue_card": false,
+        "allow_free_typing": false
+      },
+      "plus": {
+        "principle": "Stretch through deeper reasoning, because-chains, and freer production on the same target.",
+        "word_bank_mode": "minimal_or_distractors",
+        "max_options": 4,
+        "provide_sentence_starters": false,
+        "show_rule_cue_card": false,
+        "allow_free_typing": true
+      }
+    },
+    "tone_guidelines": "Use warm, encouraging, child-friendly British English (colour, favourite, maths, rubbish, sweets, crisps, biscuits, centre, British 'and' in numbers 100-1,000) suitable for 8-10 year olds. Keep prompts short and clear. Praise effort and progress without comparing learners. Never mention learning bands or internal labels. Never use free-chat prompts; strictly use the 6 closed archetypes."
+  },
+  "units": [
+    {
+      "code": "GET3-U1",
+      "title": "Unit 1: New School",
+      "unit_type": "book",
+      "term": 1,
+      "sort_order": 1,
+      "paired_unit_code": null,
+      "items": [
+        {
+          "code": "GET3-U1-VOCAB-SUBJECTS",
+          "title": "School subjects, days of the week & timetables",
+          "item_type": "vocabulary",
+          "target_content": {
+            "vocabulary": [
+              "Maths",
+              "Science",
+              "English",
+              "Spanish",
+              "Art",
+              "Music",
+              "P.E.",
+              "ICT",
+              "school canteen",
+              "timetable",
+              "Monday",
+              "Tuesday",
+              "Wednesday",
+              "Thursday",
+              "Friday",
+              "Saturday",
+              "Sunday"
+            ],
+            "structures": [
+              "What's your favourite subject?",
+              "I have P.E. on Wednesday.",
+              "I love it / I like it / I don't like it / I hate it."
+            ],
+            "booklet_pages": "Booklet pp. 5-7; SB pp. 9, 13"
+          },
+          "common_traps": [
+            "Using 'in' instead of 'on' before days of the week ('in Monday' -> 'on Monday').",
+            "Writing days of the week with lowercase initial letters ('wednesday' -> 'Wednesday').",
+            "Using American 'Math' instead of British 'Maths'."
+          ],
+          "scaffolding_rules": {
+            "support": "Provide a visible word bank of 4 school subjects and highlight 'on + day of the week' in the hint.",
+            "core": "Standard recognition and matching of subjects, days of the week, and timetable questions.",
+            "plus": "Ask full timetable comparison questions combining subjects, days, and likes/dislikes."
+          },
+          "few_shot_examples": [
+            {
+              "archetype": "multiple_choice",
+              "band": "core",
+              "prompt": "We do experiments and learn about plants in ___.",
+              "options": ["Science", "Music", "P.E."],
+              "correct_option_index": 0,
+              "hint": "Think about the class where you do experiments!"
+            },
+            {
+              "archetype": "fill_blank_bank",
+              "band": "support",
+              "prompt": "Complete the timetable sentence.",
+              "sentence_template": "I have P.E. ___ Wednesday.",
+              "word_bank": ["on", "in", "at"],
+              "accepted_answers": ["on"],
+              "allow_free_typing": false
+            }
+          ],
+          "recycles_item_codes": [],
+          "sort_order": 1
+        },
+        {
+          "code": "GET3-U1-GRAM-FREQ",
+          "title": "Adverbs of frequency & Present Simple routines",
+          "item_type": "grammar",
+          "target_content": {
+            "vocabulary": [
+              "always",
+              "often",
+              "sometimes",
+              "never",
+              "every day",
+              "once a week",
+              "twice a week"
+            ],
+            "structures": [
+              "Dad sometimes makes the bed.",
+              "They always go swimming.",
+              "She plays computer games twice a week.",
+              "I wash up every day.",
+              "We never play video games during the week."
+            ],
+            "booklet_pages": "Booklet pp. 6-7 (ex. 2-4); SB p. 12"
+          },
+          "common_traps": [
+            "Putting the adverb of frequency after the main verb ('She listens always to music' -> 'She always listens to music').",
+            "Putting 'twice a week' or 'every day' before the verb instead of at the end of the sentence.",
+            "Forgetting third-person '-s / -es' with he/she/it ('My sister always go' -> 'My sister always goes').",
+            "Double negative with 'never' ('They don't never clean' -> 'They never clean')."
+          ],
+          "scaffolding_rules": {
+            "support": "Show tick scale (always = 5 ticks, often = 4, sometimes = 2, never = cross) and keep word-unscramble to 5-6 tokens with the first word capitalised.",
+            "core": "Standard tick-to-adverb fill-in-the-blank and 6-7 token word-unscramble sentences matching Booklet p. 6.",
+            "plus": "Include 'once a week / twice a week / every day' end-position phrases and third-person singular agreement traps."
+          },
+          "few_shot_examples": [
+            {
+              "archetype": "word_unscramble",
+              "band": "core",
+              "prompt": "Put the words in the right order.",
+              "scrambled_tokens": ["never", "clean", "the kitchen.", "They"],
+              "accepted_sentences": ["They never clean the kitchen."]
+            },
+            {
+              "archetype": "fill_blank_bank",
+              "band": "support",
+              "prompt": "Look at the ticks and choose the right word: (✗)",
+              "sentence_template": "We ___ play video games during the week.",
+              "word_bank": ["always", "often", "sometimes", "never"],
+              "accepted_answers": ["never"],
+              "allow_free_typing": false
+            }
+          ],
+          "recycles_item_codes": ["GET3-U1-VOCAB-SUBJECTS"],
+          "sort_order": 2
+        },
+        {
+          "code": "GET3-U1-RW-FIRST-DAY",
+          "title": "New school reading & A1 Reading and Writing Part 4",
+          "item_type": "reading_writing",
+          "target_content": {
+            "topics": [
+              "First day at a new school",
+              "School rooms and feelings (scared, sad, excited, great Art room, wall, timetable)"
+            ],
+            "exam_format": "A1 Reading & Writing Part 4 short text with multiple-choice word gaps",
+            "booklet_pages": "Booklet pp. 7-8; SB p. 16"
+          },
+          "common_traps": [
+            "Picking a familiar word without checking if it fits the sentence grammar (e.g., 'on the wall' vs 'in the table').",
+            "Confusing feelings adjectives ('scared' vs 'sad')."
+          ],
+          "scaffolding_rules": {
+            "support": "Use a 3-sentence text with 3 gaps and bold clue words around each gap.",
+            "core": "4-5 sentence school text with 4 multiple-choice gaps (3 options per gap).",
+            "plus": "5-sentence text combining school subjects, frequency adverbs, and prepositions with closer grammatical distractors."
+          },
+          "few_shot_examples": [
+            {
+              "archetype": "short_text_cloze",
+              "band": "core",
+              "prompt": "Read about Grace's new school and choose the right words.",
+              "text": "Grace starts her new school [1] September. The school has got a great Art room. Grace [2] draws pictures in Art class, and her favourite picture is [3] the wall.",
+              "gaps": [
+                {
+                  "gap_number": 1,
+                  "options": ["in", "on", "at"],
+                  "accepted_answers": ["in"]
+                },
+                {
+                  "gap_number": 2,
+                  "options": ["always", "never", "twice"],
+                  "accepted_answers": ["always"]
+                },
+                {
+                  "gap_number": 3,
+                  "options": ["on", "under", "between"],
+                  "accepted_answers": ["on"]
+                }
+              ]
+            }
+          ],
+          "recycles_item_codes": [
+            "GET3-U1-VOCAB-SUBJECTS",
+            "GET3-U1-GRAM-FREQ"
+          ],
+          "sort_order": 3
+        }
+      ]
+    },
+    {
+      "code": "GET3-U5",
+      "title": "Unit 5: Hobbies",
+      "unit_type": "book",
+      "term": 1,
+      "sort_order": 2,
+      "paired_unit_code": null,
+      "items": [
+        {
+          "code": "GET3-U5-VOCAB-HOBBIES",
+          "title": "Hobbies & free-time activities vocabulary",
+          "item_type": "vocabulary",
+          "target_content": {
+            "vocabulary": [
+              "swim",
+              "dance",
+              "read",
+              "sing",
+              "draw",
+              "play video games",
+              "listen to music",
+              "watch TV",
+              "play tennis",
+              "cook",
+              "play chess",
+              "go swimming",
+              "read comics"
+            ],
+            "structures": [
+              "What do you like doing?",
+              "Do you play any sports?"
+            ],
+            "booklet_pages": "Booklet pp. 19-20; SB p. 59"
+          },
+          "common_traps": [
+            "Dropping 'to' in 'listen to music' ('listen music' -> 'listen to music').",
+            "Using 'do' instead of 'play' with sports/games ('do tennis' -> 'play tennis').",
+            "Confusing 'watch TV' with 'look TV'."
+          ],
+          "scaffolding_rules": {
+            "support": "Use familiar action-verb pairs and provide clear verb+noun collocations in the word bank.",
+            "core": "Test collocations (play tennis, listen to music, watch TV, read comics) in context.",
+            "plus": "Contrast collocation verbs (play / go / watch / listen to) with plausible distractors."
+          },
+          "few_shot_examples": [
+            {
+              "archetype": "multiple_choice",
+              "band": "core",
+              "prompt": "After school, I put on my headphones and ___.",
+              "options": ["listen to music", "listen music", "watch music"],
+              "correct_option_index": 0,
+              "hint": "Remember the little word that goes after 'listen'!"
+            }
+          ],
+          "recycles_item_codes": ["GET3-U1-VOCAB-SUBJECTS"],
+          "sort_order": 1
+        },
+        {
+          "code": "GET3-U5-GRAM-CAN-ABILITY",
+          "title": "Can / can't for ability, questions & short answers",
+          "item_type": "grammar",
+          "target_content": {
+            "structures": [
+              "I can swim, but I can't cook.",
+              "Can you play tennis? Yes, I can. / No, I can't.",
+              "Can she draw? Yes, she can. / No, she can't."
+            ],
+            "booklet_pages": "Booklet p. 19 (ex. 2-3); SB p. 59"
+          },
+          "common_traps": [
+            "Adding 'to' after 'can' ('I can to swim' -> 'I can swim').",
+            "Adding '-s' after 'can' for he/she ('She cans dance' or 'She can dances' -> 'She can dance').",
+            "Answering 'Can you...?' with 'Yes, I do' instead of 'Yes, I can'."
+          ],
+          "scaffolding_rules": {
+            "support": "Provide a clear model ('Can he swim? Yes, he can.') and highlight that the verb after 'can' stays in its base form.",
+            "core": "Form questions, short answers, and affirmative/negative ability sentences with he/she/they.",
+            "plus": "Combine 'can / can't' ability with 'but' contrast and frequency expressions."
+          },
+          "few_shot_examples": [
+            {
+              "archetype": "word_unscramble",
+              "band": "core",
+              "prompt": "Make a question about a hobby.",
+              "scrambled_tokens": ["play", "she", "Can", "chess?"],
+              "accepted_sentences": ["Can she play chess?"]
+            },
+            {
+              "archetype": "multiple_choice",
+              "band": "support",
+              "prompt": "Choose the right sentence.",
+              "options": [
+                "My brother can sing well.",
+                "My brother can to sing well.",
+                "My brother cans sing well."
+              ],
+              "correct_option_index": 0,
+              "hint": "After 'can', we never add 'to' or '-s'!"
+            }
+          ],
+          "recycles_item_codes": ["GET3-U5-VOCAB-HOBBIES"],
+          "sort_order": 2
+        },
+        {
+          "code": "GET3-U5-RW-PART6",
+          "title": "Hobbies reading, matching & A1 R&W Part 6",
+          "item_type": "reading_writing",
+          "target_content": {
+            "exam_format": "A1 Reading & Writing Part 6: read short descriptions, answer questions, and complete sentences about a scene",
+            "booklet_pages": "Booklet pp. 20-21"
+          },
+          "common_traps": [
+            "Misreading affirmative vs negative clues ('can' vs 'can't') in short profile texts.",
+            "Forgetting capital letter or pronoun agreement in short answers."
+          ],
+          "scaffolding_rules": {
+            "support": "Provide a word bank of 4 hobby phrases for sentence completion.",
+            "core": "Read a short hobby profile and complete gap sentences accurately.",
+            "plus": "Allow free typing of 1-3 word answers without a word bank, combining ability and frequency."
+          },
+          "few_shot_examples": [
+            {
+              "archetype": "fill_blank_bank",
+              "band": "core",
+              "prompt": "Read: 'Ben often plays tennis, but he can't swim.' Complete the sentence.",
+              "sentence_template": "Ben can play tennis, but he ___ swim.",
+              "word_bank": ["can't", "can", "doesn't"],
+              "accepted_answers": ["can't"],
+              "allow_free_typing": false
+            }
+          ],
+          "recycles_item_codes": [
+            "GET3-U5-VOCAB-HOBBIES",
+            "GET3-U5-GRAM-CAN-ABILITY",
+            "GET3-U1-GRAM-FREQ"
+          ],
+          "sort_order": 3
+        }
+      ]
+    },
+    {
+      "code": "GET3-U2",
+      "title": "Unit 2: Picnic Time!",
+      "unit_type": "book",
+      "term": 1,
+      "sort_order": 3,
+      "paired_unit_code": "GET3-BM1",
+      "items": [
+        {
+          "code": "GET3-U2-VOCAB-FOOD-CONTAINERS",
+          "title": "Picnic food, sweet vs savoury & containers",
+          "item_type": "vocabulary",
+          "target_content": {
+            "food_vocabulary": [
+              "apple",
+              "sandwich",
+              "cheese",
+              "crisps",
+              "grapes",
+              "noodles",
+              "tomatoes",
+              "cupcakes",
+              "cereal",
+              "lemonade",
+              "biscuits",
+              "salad",
+              "jam",
+              "milk",
+              "water",
+              "juice",
+              "chips",
+              "banana"
+            ],
+            "taste_categories": {
+              "sweet": ["cupcakes", "biscuits", "jam", "grapes", "lemonade", "apple", "banana"],
+              "savoury": ["sandwich", "cheese", "crisps", "noodles", "salad", "chips"]
+            },
+            "containers": [
+              "a bottle of water",
+              "a bottle of juice",
+              "a packet of crisps",
+              "a box of biscuits",
+              "a bowl of salad",
+              "a jar of jam",
+              "a carton of milk",
+              "a can of lemonade",
+              "a glass of milk"
+            ],
+            "booklet_pages": "Booklet pp. 8-9, 38; SB pp. 21, 24"
+          },
+          "common_traps": [
+            "Dropping 'of' in container phrases ('a bottle water' -> 'a bottle of water').",
+            "Mismatching containers and food ('a jar of crisps' -> 'a packet of crisps', 'a bottle of jam' -> 'a jar of jam').",
+            "Using American 'chips' for 'crisps' or 'cookies' for 'biscuits'."
+          ],
+          "scaffolding_rules": {
+            "support": "Use bucket_sort for Sweet vs Savoury (4 clear items) and provide full container phrases in word banks.",
+            "core": "Match all 8 containers to the right food/drink items and classify 6 sweet/savoury items.",
+            "plus": "Require selecting the exact container + 'of' + uncountable/plural noun with plausible container distractors."
+          },
+          "few_shot_examples": [
+            {
+              "archetype": "bucket_sort",
+              "band": "support",
+              "prompt": "Sort the picnic food into Sweet or Savoury!",
+              "bucket_a_label": "Sweet (tastes like sugar)",
+              "bucket_b_label": "Savoury (tastes like salt)",
+              "items": [
+                {"text": "cupcakes", "correct_bucket": "A"},
+                {"text": "crisps", "correct_bucket": "B"},
+                {"text": "jam", "correct_bucket": "A"},
+                {"text": "cheese", "correct_bucket": "B"}
+              ]
+            },
+            {
+              "archetype": "multiple_choice",
+              "band": "core",
+              "prompt": "Choose the best phrase for the picnic basket.",
+              "options": [
+                "a packet of crisps",
+                "a bottle of crisps",
+                "a glass of crisps"
+              ],
+              "correct_option_index": 0,
+              "hint": "Crisps come in a bag or a ___!"
+            }
+          ],
+          "recycles_item_codes": [],
+          "sort_order": 1
+        },
+        {
+          "code": "GET3-U2-GRAM-THERE-SOME-ANY",
+          "title": "There is / There are, countable vs uncountable & some / any",
+          "item_type": "grammar",
+          "target_content": {
+            "structures": [
+              "There is some milk / a little cheese.",
+              "There are some sandwiches / apples.",
+              "There isn't any juice.",
+              "There aren't any tomatoes.",
+              "Is there any milk? Yes, there is. / No, there isn't.",
+              "Are there any apples? Yes, there are. / No, there aren't."
+            ],
+            "countable_nouns": ["apple", "sandwich", "tomato", "cupcake", "biscuit", "grape"],
+            "uncountable_nouns": ["milk", "water", "juice", "lemonade", "cheese", "jam", "cereal", "salad"],
+            "booklet_pages": "Booklet pp. 9-10 (ex. 3, 5, 6); SB pp. 24, 30"
+          },
+          "common_traps": [
+            "Using 'a' directly with uncountable nouns ('a water', 'a milk' -> 'some water' or 'a bottle of water').",
+            "Using 'There are' with uncountable nouns ('There are some milk' -> 'There is some milk').",
+            "Using 'some' in negative sentences or standard yes/no questions ('Is there some milk?' -> 'Is there any milk?').",
+            "Using 'a few' vs 'a little' on a plate ('a little' with uncountable food)."
+          ],
+          "scaffolding_rules": {
+            "support": "Cue '1 / uncountable -> There is', '2+ countable -> There are', and '? / not -> any'. Use bucket_sort for Countable vs Uncountable.",
+            "core": "Complete fridge/picnic questions and sentences choosing between 'is/are' and 'some/any'.",
+            "plus": "Unscramble 'Is there any...?' / 'Are there any...?' questions and fix countable/uncountable errors."
+          },
+          "few_shot_examples": [
+            {
+              "archetype": "bucket_sort",
+              "band": "core",
+              "prompt": "Sort these picnic foods into Countable (we can count 1, 2, 3) or Uncountable.",
+              "bucket_a_label": "Countable (apples, sandwiches)",
+              "bucket_b_label": "Uncountable (milk, cheese)",
+              "items": [
+                {"text": "sandwich", "correct_bucket": "A"},
+                {"text": "juice", "correct_bucket": "B"},
+                {"text": "tomatoes", "correct_bucket": "A"},
+                {"text": "jam", "correct_bucket": "B"}
+              ]
+            },
+            {
+              "archetype": "fill_blank_bank",
+              "band": "core",
+              "prompt": "Ask about the fridge.",
+              "sentence_template": "Is there ___ milk in the fridge?",
+              "word_bank": ["any", "some", "a"],
+              "accepted_answers": ["any"],
+              "allow_free_typing": false
+            }
+          ],
+          "recycles_item_codes": ["GET3-U2-VOCAB-FOOD-CONTAINERS"],
+          "sort_order": 2
+        },
+        {
+          "code": "GET3-U2-RW-SHOPPING-PICNIC",
+          "title": "Picnic reading, correcting mistakes & food shopping",
+          "item_type": "reading_writing",
+          "target_content": {
+            "structures": [
+              "On my plate, there's a little cheese and some grapes.",
+              "Can I have two apples, please?"
+            ],
+            "booklet_pages": "Booklet pp. 10-11; SB pp. 27-29"
+          },
+          "common_traps": [
+            "Missing singular/plural verb agreement in reading-and-correcting tasks.",
+            "Forgetting 'please' in polite food-shopping requests."
+          ],
+          "scaffolding_rules": {
+            "support": "Short 3-sentence picnic text with clear picture/quantity clues and 3 options.",
+            "core": "Short picnic shopping cloze combining containers, 'there is/are', and 'some/any'.",
+            "plus": "Spot and fix grammatical mistakes in a short picnic market dialogue."
+          },
+          "few_shot_examples": [
+            {
+              "archetype": "short_text_cloze",
+              "band": "core",
+              "prompt": "Complete the picnic basket note.",
+              "text": "In our picnic basket, there is a [1] of jam and there [2] four sandwiches. Sorry, there isn't [3] lemonade today!",
+              "gaps": [
+                {
+                  "gap_number": 1,
+                  "options": ["jar", "packet", "can"],
+                  "accepted_answers": ["jar"]
+                },
+                {
+                  "gap_number": 2,
+                  "options": ["are", "is", "isn't"],
+                  "accepted_answers": ["are"]
+                },
+                {
+                  "gap_number": 3,
+                  "options": ["any", "some", "a"],
+                  "accepted_answers": ["any"]
+                }
+              ]
+            }
+          ],
+          "recycles_item_codes": [
+            "GET3-U2-VOCAB-FOOD-CONTAINERS",
+            "GET3-U2-GRAM-THERE-SOME-ANY"
+          ],
+          "sort_order": 3
+        }
+      ]
+    },
+    {
+      "code": "GET3-BM1",
+      "title": "Bridging Module 1: Shop Talk",
+      "unit_type": "bridging",
+      "term": 1,
+      "sort_order": 4,
+      "paired_unit_code": "GET3-U2",
+      "items": [
+        {
+          "code": "GET3-BM1-REQUESTS-OFFERS",
+          "title": "Polite requests & offers with Can I / Can you...?",
+          "item_type": "bridging",
+          "target_content": {
+            "requests": [
+              "Can I have a bottle of water, please?",
+              "Can I have a packet of crisps, please?",
+              "Can you pass me the sandwiches?",
+              "Can you help me?"
+            ],
+            "offers": [
+              "Can I help you?",
+              "Can I carry that for you?",
+              "Can I get you a drink?",
+              "Can I open it for you?",
+              "Can I give you some water?"
+            ],
+            "responses": [
+              "Here you are.",
+              "Yes, of course.",
+              "Yes, please.",
+              "No, thanks. I'm OK.",
+              "Sorry, I can't.",
+              "Sorry, there isn't any juice."
+            ],
+            "contrast": "can for ability (I can swim) vs can for asking (Can I have...?) vs can for offering (Can I help you?)",
+            "module_segments": "Bridging Module 1 Segments 1-2"
+          },
+          "common_traps": [
+            "Saying 'Can I have a water?' (uncountable without container) instead of 'Can I have a bottle of water, please?'.",
+            "Using 'I want...' or dropping 'please' in polite requests.",
+            "Confusing a request ('I want something': Can I have...?) with an offer ('I give help': Can I help you?)."
+          ],
+          "scaffolding_rules": {
+            "support": "Provide visible sentence frames ('Can I have a ___ of ___, please?' / 'Can I ___ for you?') and sort clear Request vs Offer sentences.",
+            "core": "Build full polite requests with containers and distinguish requests, offers, and ability.",
+            "plus": "Unscramble longer polite offers/requests and write/select natural polite refusals with reasons."
+          },
+          "few_shot_examples": [
+            {
+              "archetype": "bucket_sort",
+              "band": "support",
+              "prompt": "Is the speaker ASKING for something (Request) or GIVING help (Offer)?",
+              "bucket_a_label": "Request (I want something)",
+              "bucket_b_label": "Offer (I give help)",
+              "items": [
+                {"text": "Can I have a bottle of water, please?", "correct_bucket": "A"},
+                {"text": "Can I carry that heavy box for you?", "correct_bucket": "B"},
+                {"text": "Can you pass me the juice, please?", "correct_bucket": "A"},
+                {"text": "Can I get you a drink?", "correct_bucket": "B"}
+              ]
+            },
+            {
+              "archetype": "word_unscramble",
+              "band": "core",
+              "prompt": "Ask politely for crisps at the picnic stall.",
+              "scrambled_tokens": ["a packet of", "have", "please?", "Can I", "crisps,"],
+              "accepted_sentences": ["Can I have a packet of crisps, please?"]
+            }
+          ],
+          "recycles_item_codes": [
+            "GET3-U5-GRAM-CAN-ABILITY",
+            "GET3-U2-VOCAB-FOOD-CONTAINERS"
+          ],
+          "sort_order": 1
+        },
+        {
+          "code": "GET3-BM1-MOVERS-DIALOGUE",
+          "title": "Movers Part 2 dialogue responses (At the picnic stall)",
+          "item_type": "reading_writing",
+          "target_content": {
+            "exam_format": "Cambridge A1 Movers Reading & Writing Part 2: choose the best response in a dialogue with grammatical distractors",
+            "key_exchanges": [
+              "Shopkeeper: Hello! Can I help you? -> Yes, please.",
+              "Shopkeeper: What would you like? -> Can I have two bottles of water, please?",
+              "Shopkeeper: Here you are. -> Thank you.",
+              "Shopkeeper: Can I get you anything else? -> No, thanks.",
+              "Customer: Can you pass me that bag? -> Yes, of course.",
+              "Shopkeeper: That bag is heavy. Can I carry it for you? -> It's OK, my dad can help me."
+            ],
+            "module_segments": "Bridging Module 1 Segments 2 & 4"
+          },
+          "common_traps": [
+            "Choosing a grammatically echoed distractor ('Can I help you?' -> 'Yes, I can.' instead of 'Yes, please.').",
+            "Answering 'Can I get you anything else?' with 'No, I can't.' instead of 'No, thanks.'.",
+            "Answering 'Here you are.' with 'You're welcome.' instead of 'Thank you.'."
+          ],
+          "scaffolding_rules": {
+            "support": "Include a gentle hint reminding the learner to think about what the speaker wants/offers, not just the first word (can/do/is); keep to 2-3 clear options.",
+            "core": "Exact Movers Part 2 3-option dialogue_response with grammatical distractors (Yes, I can / Yes, I do).",
+            "plus": "Include tricky indirect polite refusals ('It's OK, my dad can help me.') and catering/birthday-party contexts."
+          },
+          "few_shot_examples": [
+            {
+              "archetype": "dialogue_response",
+              "band": "core",
+              "prompt": "Read what the shopkeeper says and choose the best answer.",
+              "speaker_name": "Shopkeeper",
+              "speaker_line": "Hello! Can I help you?",
+              "options": ["Yes, I can.", "Yes, please.", "Yes, I do."],
+              "correct_option_index": 1,
+              "hint": "The shopkeeper is offering to help you!"
+            },
+            {
+              "archetype": "dialogue_response",
+              "band": "plus",
+              "prompt": "Choose the best response at the picnic stall.",
+              "speaker_name": "Shopkeeper",
+              "speaker_line": "That bag is heavy. Can I carry it for you?",
+              "options": [
+                "Sorry, I can't.",
+                "It's OK, my dad can help me.",
+                "Yes, you have."
+              ],
+              "correct_option_index": 1,
+              "hint": "Which reply answers an offer of help politely?"
+            }
+          ],
+          "recycles_item_codes": ["GET3-BM1-REQUESTS-OFFERS"],
+          "sort_order": 2
+        },
+        {
+          "code": "GET3-BM1-BIG-NUMBERS",
+          "title": "Numbers 100-1,000 (British 'and'), quantities & catering prices",
+          "item_type": "bridging",
+          "target_content": {
+            "number_range": "100 to 1,000",
+            "examples": [
+              "115 = one hundred and fifteen",
+              "120 = one hundred and twenty",
+              "280 = two hundred and eighty",
+              "305 = three hundred and five",
+              "432 = four hundred and thirty-two",
+              "707 = seven hundred and seven",
+              "1,000 = a thousand / one thousand"
+            ],
+            "structures": [
+              "How many sandwiches do we need? We need four hundred and thirty-two.",
+              "How much is it? It's two hundred and fifty euros."
+            ],
+            "exam_format": "Movers Listening Part 2 note-taking with self-corrections (e.g., 260 -> 280, Thursday -> Friday)",
+            "module_segments": "Bridging Module 1 Segments 3 & 4"
+          },
+          "common_traps": [
+            "Adding plural '-s' to hundred ('two hundreds' -> 'two hundred', 'five hundreds' -> 'five hundred').",
+            "Omitting British 'and' between hundreds and tens/ones ('three hundred five' -> 'three hundred and five').",
+            "Confusing '-teen' and '-ty' numbers (115 vs 150, 140 vs 114).",
+            "Falling for the first number before a speaker's self-correction ('Two hundred and sixty. Oh, no — sorry, two hundred and eighty.')."
+          ],
+          "scaffolding_rules": {
+            "support": "Provide a number-strip hint ('100 = one hundred + and + tens/ones, NO -s on hundred') and use clean round numbers first (120, 350, 400).",
+            "core": "Read, match, and write numbers 100-1,000 including zeros in tens place (305, 707) and self-correction reading notes.",
+            "plus": "Include tricky numbers (418, 777, 813, 999), 'How many' vs 'How much', and free-typed digit/word conversions."
+          },
+          "few_shot_examples": [
+            {
+              "archetype": "multiple_choice",
+              "band": "core",
+              "prompt": "How do we say 305 in British English?",
+              "options": [
+                "three hundred and five",
+                "three hundreds and five",
+                "three hundred fifty"
+              ],
+              "correct_option_index": 0,
+              "hint": "Remember: never put '-s' on 'hundred', and use 'and'!"
+            },
+            {
+              "archetype": "fill_blank_bank",
+              "band": "plus",
+              "prompt": "Read Mrs Booth's order: 'Two hundred and sixty children... Oh, no — sorry, two hundred and eighty!' Write the real number of children.",
+              "sentence_template": "Number of children: ___",
+              "word_bank": ["260", "280", "218"],
+              "accepted_answers": ["280", "two hundred and eighty"],
+              "allow_free_typing": true
+            }
+          ],
+          "recycles_item_codes": [
+            "GET3-U2-VOCAB-FOOD-CONTAINERS",
+            "GET3-BM1-REQUESTS-OFFERS"
+          ],
+          "sort_order": 3
+        }
+      ]
+    },
+    {
+      "code": "GET3-U4",
+      "title": "Unit 4: All About Jobs",
+      "unit_type": "book",
+      "term": 1,
+      "sort_order": 5,
+      "paired_unit_code": "GET3-BM2",
+      "items": [
+        {
+          "code": "GET3-U4-VOCAB-JOBS",
+          "title": "Jobs & community helpers vocabulary",
+          "item_type": "vocabulary",
+          "target_content": {
+            "vocabulary": [
+              "dentist",
+              "doctor",
+              "nurse",
+              "police officer",
+              "firefighter",
+              "waiter",
+              "singer",
+              "clown",
+              "pilot",
+              "astronaut",
+              "teacher",
+              "farmer",
+              "vet",
+              "chef",
+              "cook",
+              "bus driver"
+            ],
+            "structures": [
+              "What do you want to be when you grow up?",
+              "In this job you cook delicious meals."
+            ],
+            "booklet_pages": "Booklet pp. 15, 39; SB p. 47"
+          },
+          "common_traps": [
+            "Dropping the indefinite article before a job ('She is vet' -> 'She is a vet').",
+            "Confusing 'doctor' (people) vs 'vet' (animals) vs 'dentist' (teeth).",
+            "Spelling traps: 'firefighter', 'police officer', 'astronaut'."
+          ],
+          "scaffolding_rules": {
+            "support": "Use clear action clues ('helps sick animals' -> 'a vet') with a 3-word bank.",
+            "core": "Match all core GET 3 jobs to definitions and workplaces.",
+            "plus": "Write job words with the article ('a vet', 'an astronaut') and contrast similar jobs (chef/waiter, doctor/nurse)."
+          },
+          "few_shot_examples": [
+            {
+              "archetype": "multiple_choice",
+              "band": "support",
+              "prompt": "This person helps animals when they are ill. Who is it?",
+              "options": ["a vet", "a dentist", "a pilot"],
+              "correct_option_index": 0,
+              "hint": "Think of an animal doctor!"
+            }
+          ],
+          "recycles_item_codes": [],
+          "sort_order": 1
+        },
+        {
+          "code": "GET3-U4-GRAM-NOW-OR-ALWAYS",
+          "title": "Now or Always? Present Continuous vs Present Simple",
+          "item_type": "grammar",
+          "target_content": {
+            "structures": [
+              "What are they doing now? He is drinking water.",
+              "Every day / always / often -> Present Simple (She wears a uniform every day).",
+              "Now / at the moment / today -> Present Continuous (She is wearing a helmet now)."
+            ],
+            "booklet_pages": "Booklet pp. 15-16 (ex. 2-5)"
+          },
+          "common_traps": [
+            "Omitting 'am / is / are' in Present Continuous ('He drinking water' -> 'He is drinking water').",
+            "Using Present Simple for an action happening right now ('Look! The chef cooks now' -> 'Look! The chef is cooking now').",
+            "Using Present Continuous with 'always / every day' ('I am always brushing my teeth' -> 'I always brush my teeth')."
+          ],
+          "scaffolding_rules": {
+            "support": "Use bucket_sort ('NOW' vs 'ALWAYS') with bold time clues ('now', 'every day', 'always', 'Look!').",
+            "core": "Choose between Present Simple and Present Continuous verbs in job/activity sentences.",
+            "plus": "Form 'What is he/she doing?' questions and contrast what a worker usually does vs what they are doing today."
+          },
+          "few_shot_examples": [
+            {
+              "archetype": "bucket_sort",
+              "band": "support",
+              "prompt": "Is the sentence about NOW or ALWAYS?",
+              "bucket_a_label": "NOW (happening right now)",
+              "bucket_b_label": "ALWAYS (a routine)",
+              "items": [
+                {"text": "The firefighter is climbing a ladder now.", "correct_bucket": "A"},
+                {"text": "She always wears a uniform at work.", "correct_bucket": "B"},
+                {"text": "Look! The chef is making pizza.", "correct_bucket": "A"},
+                {"text": "We have Science twice a week.", "correct_bucket": "B"}
+              ]
+            },
+            {
+              "archetype": "fill_blank_bank",
+              "band": "core",
+              "prompt": "Look at the clue word 'now' and complete the sentence.",
+              "sentence_template": "Look! The vet ___ a little puppy now.",
+              "word_bank": ["is helping", "helps", "helping"],
+              "accepted_answers": ["is helping"],
+              "allow_free_typing": false
+            }
+          ],
+          "recycles_item_codes": [
+            "GET3-U1-GRAM-FREQ",
+            "GET3-U4-VOCAB-JOBS"
+          ],
+          "sort_order": 2
+        },
+        {
+          "code": "GET3-U4-GRAM-MUST-RULES",
+          "title": "Must / mustn't for classroom & safety rules",
+          "item_type": "grammar",
+          "target_content": {
+            "rules_positive": [
+              "be quiet",
+              "participate",
+              "do your homework",
+              "listen to the teacher",
+              "pay attention",
+              "raise your hand",
+              "wear your seatbelt"
+            ],
+            "rules_prohibited": [
+              "shout loudly",
+              "talk to your friends during a test",
+              "play with your toys in class",
+              "run around",
+              "eat your food in the library",
+              "ignore the teacher"
+            ],
+            "structures": [
+              "You must listen to the teacher.",
+              "You mustn't shout loudly in class."
+            ],
+            "booklet_pages": "Booklet pp. 17-18 (ex. 6-7, A1 R&W Part 3); SB p. 51"
+          },
+          "common_traps": [
+            "Confusing 'must' and 'mustn't' on positive rules (e.g., answering 'mustn't' to 'follow the rules').",
+            "Adding 'to' after 'must / mustn't' ('You must to be quiet' -> 'You must be quiet').",
+            "Spelling 'mustn't' incorrectly ('musn't' or 'mustnt')."
+          ],
+          "scaffolding_rules": {
+            "support": "Use bucket_sort ('MUST - OK / Rule' vs 'MUSTN'T - NOT OK / Prohibited') with familiar Booklet p. 17 classroom rules.",
+            "core": "Complete classroom and safety rule sentences with 'must' or 'mustn't'.",
+            "plus": "Combine 'must / mustn't' in job safety contexts and unscramble full rule sentences."
+          },
+          "few_shot_examples": [
+            {
+              "archetype": "bucket_sort",
+              "band": "support",
+              "prompt": "Classroom rules! Sort each action into MUST or MUSTN'T.",
+              "bucket_a_label": "You MUST...",
+              "bucket_b_label": "You MUSTN'T...",
+              "items": [
+                {"text": "raise your hand", "correct_bucket": "A"},
+                {"text": "shout loudly", "correct_bucket": "B"},
+                {"text": "listen to the teacher", "correct_bucket": "A"},
+                {"text": "ignore the teacher", "correct_bucket": "B"}
+              ]
+            }
+          ],
+          "recycles_item_codes": ["GET3-U4-VOCAB-JOBS"],
+          "sort_order": 3
+        }
+      ]
+    },
+    {
+      "code": "GET3-BM2",
+      "title": "Bridging Module 2: Jobs and Duties",
+      "unit_type": "bridging",
+      "term": 1,
+      "sort_order": 6,
+      "paired_unit_code": "GET3-U4",
+      "items": [
+        {
+          "code": "GET3-BM2-HAVE-TO-DUTIES",
+          "title": "Job duties & home chores with have to / has to",
+          "item_type": "bridging",
+          "target_content": {
+            "job_duties": [
+              "put out fires",
+              "wear a uniform",
+              "look after sick animals",
+              "fly a plane",
+              "work at night",
+              "cook food",
+              "get up early",
+              "help people who are hurt"
+            ],
+            "home_chores": [
+              "make my bed",
+              "tidy my room",
+              "wash the dishes",
+              "take out the rubbish",
+              "feed the dog"
+            ],
+            "structures": [
+              "A vet has to look after sick animals.",
+              "A firefighter has to put out fires.",
+              "Does a pilot have to wear a uniform? Yes, she does. / No, she doesn't.",
+              "Do you have to make your bed? Yes, I do. / No, I don't."
+            ],
+            "module_segments": "Bridging Module 2 Segments 1 & 2"
+          },
+          "common_traps": [
+            "Using 'have to' with third-person singular positive ('She have to work at night' -> 'She has to work at night').",
+            "Keeping 'has' in questions and negatives ('Does she has to wear a uniform?' -> 'Does she have to wear a uniform?'; 'He doesn't has to' -> 'He doesn't have to').",
+            "Confusing 'must' (a rule someone gives you) with 'have to' (part of your job or daily life)."
+          ],
+          "scaffolding_rules": {
+            "support": "Show the colour-code rule hint: 'HAS only in positive he/she sentences; questions & negatives go back to HAVE'. Provide sentence starters ('A ___ has to...').",
+            "core": "Complete affirmative, negative, and question forms with 'have to / has to / Does ... have to?'.",
+            "plus": "Contrast duties of two jobs or home chores in full sentences and include third-person question/short-answer traps."
+          },
+          "few_shot_examples": [
+            {
+              "archetype": "fill_blank_bank",
+              "band": "support",
+              "prompt": "Remember: positive 'he/she' uses HAS to!",
+              "sentence_template": "A firefighter ___ put out fires.",
+              "word_bank": ["has to", "have to", "having to"],
+              "accepted_answers": ["has to"],
+              "allow_free_typing": false
+            },
+            {
+              "archetype": "multiple_choice",
+              "band": "core",
+              "prompt": "Choose the correct question.",
+              "options": [
+                "Does a pilot have to wear a uniform?",
+                "Does a pilot has to wear a uniform?",
+                "Do a pilot have to wear a uniform?"
+              ],
+              "correct_option_index": 0,
+              "hint": "In questions with 'Does', the verb goes back to 'have'!"
+            }
+          ],
+          "recycles_item_codes": [
+            "GET3-U4-VOCAB-JOBS",
+            "GET3-BM1-REQUESTS-OFFERS"
+          ],
+          "sort_order": 1
+        },
+        {
+          "code": "GET3-BM2-MUSTNT-VS-DONT-HAVE-TO",
+          "title": "Two different 'no's: mustn't (not allowed) vs don't have to (not necessary)",
+          "item_type": "bridging",
+          "target_content": {
+            "core_contrast": {
+              "mustn't": "NOT ALLOWED (prohibited / against the rules). Test question 'Can I do it if I want?' -> NO.",
+              "don't have to / doesn't have to": "NOT NECESSARY (optional / you can if you want). Test question 'Can I do it if I want?' -> YES."
+            },
+            "benchmark_sentences": [
+              "You mustn't eat in the swimming pool.",
+              "On Saturday, you don't have to go to school.",
+              "You mustn't touch the fire.",
+              "Doctors don't have to wear a hat.",
+              "You mustn't use your phone in class.",
+              "In summer, children don't have to do homework.",
+              "You mustn't shout in the hospital.",
+              "A cook doesn't have to fly a plane.",
+              "You mustn't feed the animals at the zoo.",
+              "You don't have to bring a pen. I've got lots!"
+            ],
+            "module_segments": "Bridging Module 2 Segments 2 & 5"
+          },
+          "common_traps": [
+            "CRITICAL TRAP: Explaining or using 'mustn't' to mean 'don't have to' (e.g., 'On Saturday you mustn't go to school' or 'You don't have to run in the corridor' when meaning prohibited). NEVER confuse these two meanings.",
+            "Using 'don't have to' instead of 'doesn't have to' with singular third-person ('A cook don't have to fly a plane' -> 'A cook doesn't have to fly a plane')."
+          ],
+          "scaffolding_rules": {
+            "support": "Always show the wall test question in the hint: 'Ask yourself: Can I do it if I want? YES = don't have to (not necessary). NO = mustn't (not allowed).' Use bucket_sort ('NOT ALLOWED' vs 'NOT NECESSARY').",
+            "core": "Select accurately between 'mustn't', 'don't have to', and 'doesn't have to' across school, job, and weekend contexts.",
+            "plus": "Mix 'must', 'mustn't', 'have to', 'don't have to', and 'doesn't have to' in new contexts (cinema, beach, birthday party) with reason follow-ups."
+          },
+          "few_shot_examples": [
+            {
+              "archetype": "bucket_sort",
+              "band": "support",
+              "prompt": "Use the test question: 'Can I do it if I want?' Sort into NOT ALLOWED (mustn't) or NOT NECESSARY (don't have to).",
+              "bucket_a_label": "NOT ALLOWED (mustn't)",
+              "bucket_b_label": "NOT NECESSARY (don't have to)",
+              "items": [
+                {"text": "eat in the swimming pool", "correct_bucket": "A"},
+                {"text": "go to school on Saturday", "correct_bucket": "B"},
+                {"text": "shout in the hospital", "correct_bucket": "A"},
+                {"text": "bring a pen (I've got lots!)", "correct_bucket": "B"}
+              ]
+            },
+            {
+              "archetype": "multiple_choice",
+              "band": "core",
+              "prompt": "Choose the right words: 'A cook ___ fly a plane.'",
+              "options": ["doesn't have to", "mustn't", "don't have to"],
+              "correct_option_index": 0,
+              "hint": "It isn't forbidden — it's just not part of a cook's job! And 'a cook' is he/she."
+            }
+          ],
+          "recycles_item_codes": [
+            "GET3-U4-GRAM-MUST-RULES",
+            "GET3-BM2-HAVE-TO-DUTIES"
+          ],
+          "sort_order": 2
+        },
+        {
+          "code": "GET3-BM2-WHY-BECAUSE-DEFS",
+          "title": "Why...? / Because... reason chains & Movers Part 1 job definitions",
+          "item_type": "reading_writing",
+          "target_content": {
+            "structures": [
+              "Why does a firefighter have to wear a helmet? Because things can fall on his head.",
+              "Why does a nurse have to wash her hands? Because she mustn't spread germs.",
+              "Why do you have to feed the dog? Because it gets hungry."
+            ],
+            "movers_part1_definitions": [
+              "This person helps animals when they are ill. -> a vet",
+              "You visit this person when you have toothache. -> a dentist",
+              "This person has to fly a plane. -> a pilot",
+              "This person has to put out fires. -> a firefighter",
+              "This person works in a hospital and helps the doctor. -> a nurse",
+              "This person has to make food in a restaurant kitchen. -> a cook"
+            ],
+            "exam_format": "Cambridge A1 Movers Reading & Writing Part 1: read a defining sentence and choose/write the job word with its article",
+            "module_segments": "Bridging Module 2 Segments 3 & 5"
+          },
+          "common_traps": [
+            "Writing a fragment after 'Because' without a subject and verb ('Because fall' -> 'Because things can fall on his head').",
+            "Omitting the article 'a / an' in Movers Part 1 answers ('vet' -> 'a vet').",
+            "Confusing 'Why' (question) and 'Because' (answer)."
+          ],
+          "scaffolding_rules": {
+            "support": "Provide because-starter cues ('Because it's...', 'Because she mustn't...') and include articles in the Movers Part 1 word bank.",
+            "core": "Match full-sentence 'Because...' reasons to 'Why...?' questions and complete Movers Part 1 definitions with 2 extra distractor words.",
+            "plus": "Unscramble 'Why does...?' / 'Because...' full sentences and allow free typing of Movers Part 1 job definitions including the article."
+          },
+          "few_shot_examples": [
+            {
+              "archetype": "dialogue_response",
+              "band": "core",
+              "prompt": "Choose the best full-sentence answer.",
+              "speaker_name": "Reporter",
+              "speaker_line": "Why does a doctor have to wash her hands?",
+              "options": [
+                "Because she mustn't spread germs.",
+                "Because wash germs.",
+                "Yes, she does."
+              ],
+              "correct_option_index": 0,
+              "hint": "After 'Because', we always need a full sentence with a person/thing and a verb!"
+            },
+            {
+              "archetype": "fill_blank_bank",
+              "band": "core",
+              "prompt": "Read the definition and choose the right job word (with 'a').",
+              "sentence_template": "This person works in a hospital and helps the doctor: ___",
+              "word_bank": ["a nurse", "a vet", "a pilot", "a farmer"],
+              "accepted_answers": ["a nurse"],
+              "allow_free_typing": false
+            }
+          ],
+          "recycles_item_codes": [
+            "GET3-U4-VOCAB-JOBS",
+            "GET3-BM2-HAVE-TO-DUTIES"
+          ],
+          "sort_order": 3
+        },
+        {
+          "code": "GET3-BM2-AT-THE-DOCTOR",
+          "title": "At the doctor's: illnesses, What's the matter? & modal advice",
+          "item_type": "bridging",
+          "target_content": {
+            "vocabulary": [
+              "a headache",
+              "earache",
+              "toothache",
+              "stomach-ache",
+              "a cold",
+              "a cough",
+              "a temperature",
+              "My arm hurts.",
+              "stay in bed",
+              "go to the dentist",
+              "take some medicine"
+            ],
+            "structures": [
+              "What's the matter?",
+              "I've got a temperature and a cough.",
+              "You have to stay in bed.",
+              "You don't have to go to hospital, but you mustn't go to school.",
+              "You mustn't eat any sweets today!"
+            ],
+            "exam_format": "Movers Listening/Reading Part 4 comprehension with distractors mentioned in the dialogue",
+            "module_segments": "Bridging Module 2 Segments 4 & 5"
+          },
+          "common_traps": [
+            "Saying 'I have headache' without 'a' ('I've got a headache / a cold / a cough / a temperature'; note 'toothache' and 'earache' work with or without 'a').",
+            "Saying 'I am cold' when meaning 'I've got a cold'.",
+            "Picking a distractor illness or advice word merely because it appeared in the dialogue (e.g., Mum asks 'Have you got a headache?' -> Tom says 'No, it's my tooth.')."
+          ],
+          "scaffolding_rules": {
+            "support": "Start with patient-side comprehension ('What's the matter?' -> illness) before giving advice with a visible 2-modal word bank.",
+            "core": "Complete doctor-patient exchanges combining an illness with 'have to / don't have to / mustn't' advice.",
+            "plus": "Short doctor-patient cloze with Movers-style distractors (rejected options mentioned in the text)."
+          },
+          "few_shot_examples": [
+            {
+              "archetype": "dialogue_response",
+              "band": "core",
+              "prompt": "At the doctor's! Choose the best reply.",
+              "speaker_name": "Doctor",
+              "speaker_line": "Hello! What's the matter?",
+              "options": [
+                "I've got a temperature and a cough.",
+                "Yes, I have to.",
+                "I am a dentist."
+              ],
+              "correct_option_index": 0,
+              "hint": "'What's the matter?' asks how you feel or what hurts."
+            },
+            {
+              "archetype": "multiple_choice",
+              "band": "plus",
+              "prompt": "Read: 'Mum: Have you got a headache? Tom: No, my head is fine. It's my tooth! Mum: You don't have to stay in bed, but you mustn't eat any sweets today.' What mustn't Tom do?",
+              "options": ["eat sweets", "stay in bed", "brush his teeth"],
+              "correct_option_index": 0,
+              "hint": "Check carefully what Mum says Tom MUSTN'T do!"
+            }
+          ],
+          "recycles_item_codes": [
+            "GET3-BM2-HAVE-TO-DUTIES",
+            "GET3-BM2-MUSTNT-VS-DONT-HAVE-TO"
+          ],
+          "sort_order": 4
+        }
+      ]
+    },
+    {
+      "code": "GET3-U3",
+      "title": "Unit 3: Along the River",
+      "unit_type": "book",
+      "term": 2,
+      "sort_order": 1,
+      "paired_unit_code": "GET3-BM3",
+      "items": [
+        {
+          "code": "GET3-U3-VOCAB-LANDSCAPES",
+          "title": "Landscapes, habitats & asking the way",
+          "item_type": "vocabulary",
+          "target_content": {
+            "vocabulary": [
+              "river",
+              "jungle",
+              "savannah",
+              "sea",
+              "mountains",
+              "forest",
+              "desert",
+              "lake",
+              "waterfall"
+            ],
+            "structures": [
+              "Can you tell me the way to the river?",
+              "Where does a shark live? In the sea."
+            ],
+            "booklet_pages": "Booklet pp. 12-14; SB p. 40"
+          },
+          "common_traps": [
+            "Dropping 'the' in 'Can you tell me the way to the...?' ('way to park' -> 'the way to the park').",
+            "Confusing landscape nouns ('river' vs 'sea' vs 'lake')."
+          ],
+          "scaffolding_rules": {
+            "support": "Pair each landscape word with a vivid clue (salt water -> the sea; lots of trees -> a forest).",
+            "core": "Match landscapes/habitats and unscramble 'Can you tell me the way to...?' questions.",
+            "plus": "Combine landscapes with prepositions and comparatives ('wider than', 'deeper than')."
+          },
+          "few_shot_examples": [
+            {
+              "archetype": "word_unscramble",
+              "band": "core",
+              "prompt": "Put the words in order to ask for directions.",
+              "scrambled_tokens": ["the way", "Can you", "to the river?", "tell me"],
+              "accepted_sentences": ["Can you tell me the way to the river?"]
+            }
+          ],
+          "recycles_item_codes": ["GET3-BM1-REQUESTS-OFFERS"],
+          "sort_order": 1
+        },
+        {
+          "code": "GET3-U3-GRAM-COMP-SUPER",
+          "title": "Comparatives & superlatives (short adjectives & spelling rules)",
+          "item_type": "grammar",
+          "target_content": {
+            "adjectives": [
+              "fat -> fatter / the fattest",
+              "big -> bigger / the biggest",
+              "small -> smaller / the smallest",
+              "young -> younger / the youngest",
+              "dirty -> dirtier / the dirtiest",
+              "happy -> happier / the happiest",
+              "old -> older / the oldest",
+              "sad -> sadder / the saddest",
+              "good -> better / the best"
+            ],
+            "structures": [
+              "He's the fattest panda, but he isn't the biggest.",
+              "This panda is the smallest and the youngest of the four pandas.",
+              "A whale is bigger than a shark."
+            ],
+            "booklet_pages": "Booklet pp. 12-13 (ex. 1-5)"
+          },
+          "common_traps": [
+            "Forgetting to double the final consonant in CVC adjectives ('bigest', 'fatest', 'sadest' -> 'biggest', 'fattest', 'saddest').",
+            "Forgetting '-y -> -ier / -iest' ('dirtyest', 'happyest' -> 'dirtiest', 'happiest').",
+            "Forgetting 'the' before a superlative ('He is oldest panda' -> 'He is the oldest panda').",
+            "Using 'that' or 'then' instead of 'than' in comparatives."
+          ],
+          "scaffolding_rules": {
+            "support": "Display the spelling cue ('big -> biggest', 'happy -> happiest', 'the + -est') and offer 3 clear choices.",
+            "core": "Complete panda/river comparative and superlative sentences matching Booklet p. 12.",
+            "plus": "Enable free typing on spelling-rule superlatives (dirtiest, happiest, saddest, biggest) and irregular 'better/best'."
+          },
+          "few_shot_examples": [
+            {
+              "archetype": "fill_blank_bank",
+              "band": "core",
+              "prompt": "Complete the sentence about the mud-loving panda (dirty).",
+              "sentence_template": "He loves playing in the mud. He's the ___ panda!",
+              "word_bank": ["dirtiest", "dirtyest", "dirtier"],
+              "accepted_answers": ["dirtiest"],
+              "allow_free_typing": false
+            }
+          ],
+          "recycles_item_codes": ["GET3-U3-VOCAB-LANDSCAPES"],
+          "sort_order": 2
+        },
+        {
+          "code": "GET3-U3-RW-ODD-ONE-OUT",
+          "title": "River & nature reading (true/false & odd-one-out reasoning)",
+          "item_type": "reading_writing",
+          "target_content": {
+            "skills": [
+              "Read short factual descriptions and identify true/false statements",
+              "Spot the odd one out and justify with 'because'"
+            ],
+            "booklet_pages": "Booklet pp. 12, 14; SB p. 40"
+          },
+          "common_traps": [
+            "Ignoring negation ('isn't the biggest') in True/False reading comprehension."
+          ],
+          "scaffolding_rules": {
+            "support": "Short 2-sentence reading with highlighted comparison words.",
+            "core": "Multiple-choice odd-one-out and true/false checks on river descriptions.",
+            "plus": "Match odd-one-out choice with a full 'because' explanation."
+          },
+          "few_shot_examples": [
+            {
+              "archetype": "multiple_choice",
+              "band": "core",
+              "prompt": "Which word is the odd one out? (river, lake, sea, mountain)",
+              "options": ["mountain", "river", "lake", "sea"],
+              "correct_option_index": 0,
+              "hint": "Three of them are made of water!"
+            }
+          ],
+          "recycles_item_codes": [
+            "GET3-U3-VOCAB-LANDSCAPES",
+            "GET3-U3-GRAM-COMP-SUPER"
+          ],
+          "sort_order": 3
+        }
+      ]
+    },
+    {
+      "code": "GET3-U6",
+      "title": "Unit 6: Our Town",
+      "unit_type": "book",
+      "term": 2,
+      "sort_order": 2,
+      "paired_unit_code": "GET3-BM3",
+      "items": [
+        {
+          "code": "GET3-U6-VOCAB-TOWN",
+          "title": "Places in town vocabulary",
+          "item_type": "vocabulary",
+          "target_content": {
+            "vocabulary": [
+              "bus station",
+              "café",
+              "school",
+              "park",
+              "pet shop",
+              "hospital",
+              "library",
+              "cinema",
+              "zoo",
+              "supermarket",
+              "train station",
+              "city centre",
+              "flat"
+            ],
+            "booklet_pages": "Booklet pp. 22-23"
+          },
+          "common_traps": [
+            "Confusing 'library' (borrow books, quiet!) with 'bookshop' (false friend Spanish 'librería').",
+            "Using American 'center' instead of British 'centre' or 'apartment' instead of 'flat'."
+          ],
+          "scaffolding_rules": {
+            "support": "Match town places to everyday clues ('You watch films here' -> 'cinema') with 3 choices.",
+            "core": "Complete town sentences and distinguish 'library' vs 'shop' vs 'hospital'.",
+            "plus": "Combine town places with job vocabulary from Unit 4 (nurse -> hospital, teacher -> school)."
+          },
+          "few_shot_examples": [
+            {
+              "archetype": "multiple_choice",
+              "band": "core",
+              "prompt": "Shh! Please stop talking and read quietly. Where are we?",
+              "options": ["at the library", "at the bus station", "at the supermarket"],
+              "correct_option_index": 0,
+              "hint": "Remember: a 'library' is the quiet place where you borrow books!"
+            }
+          ],
+          "recycles_item_codes": ["GET3-U4-VOCAB-JOBS"],
+          "sort_order": 1
+        },
+        {
+          "code": "GET3-U6-GRAM-WAS-WERE",
+          "title": "Past Simple of 'be': was / were, wasn't / weren't & questions",
+          "item_type": "grammar",
+          "target_content": {
+            "structures": [
+              "I / he / she / it was — wasn't",
+              "you / we / they were — weren't",
+              "Was there a cinema in our town? Yes, there was. / No, there wasn't.",
+              "Were you at the park yesterday? Yes, I was. / No, I wasn't."
+            ],
+            "booklet_pages": "Booklet pp. 22-24 (ex. 3-6)"
+          },
+          "common_traps": [
+            "Using 'was' with 'you / we / they' ('We was at the zoo' -> 'We were at the zoo').",
+            "Using 'did' with 'be' ('Did you was at school?' -> 'Were you at school?').",
+            "Answering 'Were you...?' with 'Yes, I were' instead of 'Yes, I was'."
+          ],
+          "scaffolding_rules": {
+            "support": "Show cue 'I/he/she/it -> WAS | you/we/they -> WERE' and use bucket_sort for WAS vs WERE subjects.",
+            "core": "Complete 'was/were' questions, negatives, and short answers about places in town yesterday.",
+            "plus": "Unscramble 'Was there / Were there...?' questions and contrast present 'is/are' vs past 'was/were'."
+          },
+          "few_shot_examples": [
+            {
+              "archetype": "bucket_sort",
+              "band": "support",
+              "prompt": "Sort each sentence starter into WAS or WERE!",
+              "bucket_a_label": "WAS (I, he, she, it)",
+              "bucket_b_label": "WERE (you, we, they)",
+              "items": [
+                {"text": "The library ___ very quiet.", "correct_bucket": "A"},
+                {"text": "My friends ___ at the cinema.", "correct_bucket": "B"},
+                {"text": "It ___ sunny yesterday.", "correct_bucket": "A"},
+                {"text": "We ___ at the park.", "correct_bucket": "B"}
+              ]
+            },
+            {
+              "archetype": "fill_blank_bank",
+              "band": "core",
+              "prompt": "Ask your friend about yesterday.",
+              "sentence_template": "___ you at the zoo yesterday? — Yes, I ___!",
+              "word_bank": ["Were", "was", "Was", "were"],
+              "accepted_answers": ["Were ... was"],
+              "allow_free_typing": false
+            }
+          ],
+          "recycles_item_codes": ["GET3-U6-VOCAB-TOWN"],
+          "sort_order": 2
+        }
+      ]
+    },
+    {
+      "code": "GET3-BM3",
+      "title": "Bridging Module 3: Wild World",
+      "unit_type": "bridging",
+      "term": 2,
+      "sort_order": 3,
+      "paired_unit_code": "GET3-U3",
+      "items": [
+        {
+          "code": "GET3-BM3-ANIMALS-HABITATS",
+          "title": "18 wild animals, habitats & 'It's got' body parts",
+          "item_type": "bridging",
+          "target_content": {
+            "animals_by_habitat": {
+              "sea": ["dolphin", "shark", "whale", "penguin"],
+              "safari": ["lion", "zebra", "giraffe", "hippo", "elephant"],
+              "jungle_and_river": ["monkey", "parrot", "snake", "crocodile", "bat"],
+              "zoo_and_forest": ["kangaroo", "panda", "bear", "tiger"]
+            },
+            "body_parts": ["fur", "tail", "wing", "neck", "teeth"],
+            "structures": [
+              "A parrot has got wings.",
+              "A giraffe has got a long neck.",
+              "A lion has got fur and a tail.",
+              "It's got sharp teeth and lives in the sea."
+            ],
+            "module_segments": "Bridging Module 3 Segments 1, 4 & 6"
+          },
+          "common_traps": [
+            "Saying 'It have got' instead of 'It's got / It has got'.",
+            "Using 'tooths' instead of irregular plural 'teeth'.",
+            "Forgetting 'a' with singular body parts ('It's got long tail' -> 'It's got a long tail', whereas 'fur' is uncountable and 'wings/teeth' are plural)."
+          ],
+          "scaffolding_rules": {
+            "support": "Use bucket_sort by habitat (e.g., Sea vs Safari) and highlight 'It's got / has got' in riddles.",
+            "core": "Solve 3-clue 'What am I?' animal riddles combining habitat, body parts, and 'It's got'.",
+            "plus": "Include Movers Speaking Part 1 scene-contrast sentences ('In picture A the giraffe is eating leaves, but in picture B...')."
+          },
+          "few_shot_examples": [
+            {
+              "archetype": "bucket_sort",
+              "band": "support",
+              "prompt": "Where do they live? Sort the animals into The Sea or The Safari!",
+              "bucket_a_label": "The Sea",
+              "bucket_b_label": "The Safari",
+              "items": [
+                {"text": "dolphin", "correct_bucket": "A"},
+                {"text": "giraffe", "correct_bucket": "B"},
+                {"text": "shark", "correct_bucket": "A"},
+                {"text": "zebra", "correct_bucket": "B"}
+              ]
+            },
+            {
+              "archetype": "multiple_choice",
+              "band": "core",
+              "prompt": "What am I? 'I've got wings. I'm clever. I can talk!'",
+              "options": ["a parrot", "a penguin", "a bat"],
+              "correct_option_index": 0,
+              "hint": "Which colourful jungle bird can talk?"
+            }
+          ],
+          "recycles_item_codes": [
+            "GET3-U3-VOCAB-LANDSCAPES",
+            "GET3-BM2-AT-THE-DOCTOR"
+          ],
+          "sort_order": 1
+        },
+        {
+          "code": "GET3-BM3-ADJ-COMP-CLOZE",
+          "title": "13 adjectives, long vs short comparisons & Movers Part 4 factual cloze",
+          "item_type": "reading_writing",
+          "target_content": {
+            "adjectives": [
+              "brave",
+              "clever",
+              "strong",
+              "weak",
+              "fast",
+              "slow",
+              "heavy",
+              "light",
+              "dangerous",
+              "beautiful",
+              "quiet",
+              "loud",
+              "careful"
+            ],
+            "opposites": [
+              "strong / weak",
+              "fast / slow",
+              "heavy / light",
+              "quiet / loud"
+            ],
+            "grammar_rules": [
+              "Short adjectives (1 syllable / -y): -er / the -est (stronger, the fastest, heavier)",
+              "Long adjectives (2+ syllables): more / the most (more dangerous, the most beautiful)",
+              "Irregular: good -> better / the best"
+            ],
+            "animal_facts": [
+              "Cheetah: runs up to 110 km an hour",
+              "Ostrich: runs up to 70 km an hour",
+              "Elephant: drinks up to 200 litres of water a day; about 3 metres tall",
+              "Giraffe: about 5 metres tall",
+              "Giant tortoise: can live more than 100 years",
+              "Blue whale: up to 30 metres long; biggest animal in the world"
+            ],
+            "exam_format": "Cambridge A1 Movers Reading & Writing Part 4: connected factual text with 3-option grammatical gaps (recycling 'have to' and numbers > 100)",
+            "module_segments": "Bridging Module 3 Segments 2, 3 & 6"
+          },
+          "common_traps": [
+            "Using 'more' or 'the most' with short adjectives ('more strong' -> 'stronger', 'the most fast' -> 'the fastest').",
+            "Adding '-er/-est' to long adjectives ('dangerouser' -> 'more dangerous', 'beautifulest' -> 'the most beautiful').",
+            "Confusing 'than' with 'that' or 'then' ('bigger that' -> 'bigger than').",
+            "Forgetting '-y -> -ier' on 'heavy' ('heavyer' -> 'heavier') or using adjective 'quick' instead of adverb 'quickly'."
+          ],
+          "scaffolding_rules": {
+            "support": "Show the Adjective Rule Card in the hint ('Short word -> -er / -est; Long word -> more / the most; good -> better / the best') and test 3 gaps in a factual cloze.",
+            "core": "Complete a 5-gap Movers Part 4 factual text ('The blue whale' / penguins / elephants) recycling 'have to' and comparisons.",
+            "plus": "Include animal record facts with numbers above 100 (110, 200) and 'because' justification questions."
+          },
+          "few_shot_examples": [
+            {
+              "archetype": "short_text_cloze",
+              "band": "core",
+              "prompt": "Read the text about the blue whale and choose the right words.",
+              "text": "The blue whale is the [1] animal in the world. It is even bigger [2] the biggest dinosaurs! A blue whale can be thirty metres long, so it is [3] than two buses. Blue whales live in the sea, but they aren't fish. They [4] to swim to the top of the water to breathe. Baby whales drink their mother's milk and they grow very [5].",
+              "gaps": [
+                {
+                  "gap_number": 1,
+                  "options": ["big", "bigger", "biggest"],
+                  "accepted_answers": ["biggest"]
+                },
+                {
+                  "gap_number": 2,
+                  "options": ["than", "that", "then"],
+                  "accepted_answers": ["than"]
+                },
+                {
+                  "gap_number": 3,
+                  "options": ["long", "longer", "longest"],
+                  "accepted_answers": ["longer"]
+                },
+                {
+                  "gap_number": 4,
+                  "options": ["has", "have", "having"],
+                  "accepted_answers": ["have"]
+                },
+                {
+                  "gap_number": 5,
+                  "options": ["quick", "quicker", "quickly"],
+                  "accepted_answers": ["quickly"]
+                }
+              ]
+            },
+            {
+              "archetype": "multiple_choice",
+              "band": "support",
+              "prompt": "Fix the mistake! Which sentence is right?",
+              "options": [
+                "A shark is more dangerous than a dolphin.",
+                "A shark is dangerouser than a dolphin.",
+                "A lion is more strong than a monkey."
+              ],
+              "correct_option_index": 0,
+              "hint": "Long word (dangerous) -> 'more dangerous'. Short word (strong) -> 'stronger'!"
+            }
+          ],
+          "recycles_item_codes": [
+            "GET3-U3-GRAM-COMP-SUPER",
+            "GET3-BM1-BIG-NUMBERS",
+            "GET3-BM2-HAVE-TO-DUTIES",
+            "GET3-BM2-WHY-BECAUSE-DEFS"
+          ],
+          "sort_order": 2
+        },
+        {
+          "code": "GET3-BM3-DIRECTIONS",
+          "title": "Giving directions & town prepositions",
+          "item_type": "bridging",
+          "target_content": {
+            "direction_imperatives": [
+              "Go straight on.",
+              "Turn left.",
+              "Turn right.",
+              "Take the first street on the left.",
+              "Take the second street on the right."
+            ],
+            "prepositions": [
+              "next to",
+              "opposite",
+              "between",
+              "behind",
+              "in front of",
+              "on your left",
+              "on your right"
+            ],
+            "structures": [
+              "Can you tell me the way to the park?",
+              "Go straight on. Take the second street on the left. The cinema is opposite the park."
+            ],
+            "module_segments": "Bridging Module 3 Segments 5 & 6"
+          },
+          "common_traps": [
+            "Confusing 'opposite' (facing across the street) with 'next to' (side by side).",
+            "Saying 'Go straight' without 'on' or 'Turn to the left' instead of 'Turn left'.",
+            "Using 'one / two street' instead of ordinal 'first / second street'."
+          ],
+          "scaffolding_rules": {
+            "support": "Include arrow symbols (↑ Go straight on, ← Turn left, → Turn right) in the hint and keep route instructions to 2 steps.",
+            "core": "Follow a 3-step town or zoo map direction dialogue and choose the matching place or preposition.",
+            "plus": "Unscramble full multi-step directions ('Take the second street on the left...') and spot preposition traps."
+          },
+          "few_shot_examples": [
+            {
+              "archetype": "dialogue_response",
+              "band": "core",
+              "prompt": "Help the visitor find the cinema on Main Street!",
+              "speaker_name": "Visitor",
+              "speaker_line": "Excuse me. Can you tell me the way to the cinema?",
+              "options": [
+                "Take the second street on the left. It's opposite the park.",
+                "Yes, I can see a film.",
+                "The cinema was big yesterday."
+              ],
+              "correct_option_index": 0,
+              "hint": "Give clear directions with imperatives and a place preposition!"
+            },
+            {
+              "archetype": "fill_blank_bank",
+              "band": "support",
+              "prompt": "Complete the directions (↑ = straight on).",
+              "sentence_template": "Go ___ on. The pet shop is ___ the café.",
+              "word_bank": ["straight", "opposite", "left"],
+              "accepted_answers": ["straight ... opposite"],
+              "allow_free_typing": false
+            }
+          ],
+          "recycles_item_codes": [
+            "GET3-U6-VOCAB-TOWN",
+            "GET3-U3-VOCAB-LANDSCAPES"
+          ],
+          "sort_order": 3
+        }
+      ]
+    },
+    {
+      "code": "GET3-U7",
+      "title": "Unit 7: In Roman Times",
+      "unit_type": "book",
+      "term": 3,
+      "sort_order": 1,
+      "paired_unit_code": "GET3-BM4",
+      "items": [
+        {
+          "code": "GET3-U7-VOCAB-REGULAR-VERBS",
+          "title": "Core regular verbs & Roman life vocabulary",
+          "item_type": "vocabulary",
+          "target_content": {
+            "verbs": [
+              "live",
+              "work",
+              "visit",
+              "arrive",
+              "start",
+              "stop",
+              "need",
+              "use"
+            ],
+            "roman_vocabulary": [
+              "Roman town",
+              "gold coin",
+              "stone wall",
+              "clay",
+              "helmet",
+              "museum",
+              "treasure"
+            ],
+            "booklet_pages": "Booklet pp. 24-25 (ex. 1, 4)"
+          },
+          "common_traps": [
+            "Confusing verb meanings in context ('arrive' vs 'visit', 'need' vs 'use')."
+          ],
+          "scaffolding_rules": {
+            "support": "Provide a 4-verb word bank matching the exact Booklet p. 25 everyday contexts.",
+            "core": "Complete sentences choosing from all 8 Booklet p. 25 regular verbs.",
+            "plus": "Apply the 8 verbs in Roman history contexts in both present and past."
+          },
+          "few_shot_examples": [
+            {
+              "archetype": "fill_blank_bank",
+              "band": "core",
+              "prompt": "Choose the right verb from the box.",
+              "sentence_template": "Trains often ___ on time at the train station.",
+              "word_bank": ["arrive", "live", "use", "stop"],
+              "accepted_answers": ["arrive"],
+              "allow_free_typing": false
+            }
+          ],
+          "recycles_item_codes": ["GET3-U6-VOCAB-TOWN"],
+          "sort_order": 1
+        },
+        {
+          "code": "GET3-U7-GRAM-PAST-REGULAR",
+          "title": "Regular Past Simple: affirmative, negative & questions",
+          "item_type": "grammar",
+          "target_content": {
+            "past_forms": [
+              "live -> lived",
+              "work -> worked",
+              "visit -> visited",
+              "arrive -> arrived",
+              "start -> started",
+              "stop -> stopped",
+              "need -> needed",
+              "use -> used"
+            ],
+            "structures": [
+              "Marcus lived in a Roman town.",
+              "They didn't use mobile phones.",
+              "Did the Romans visit the museum? Yes, they did. / No, they didn't."
+            ],
+            "booklet_pages": "Booklet pp. 25-27 (ex. 5-7)"
+          },
+          "common_traps": [
+            "Keeping '-ed' after 'didn't' or 'Did' ('I didn't played', 'Did you visited?' -> 'I didn't play', 'Did you visit?').",
+            "Writing 'stoped' instead of 'stopped' (forgetting double 'p').",
+            "Writing 'liveed' or 'useed' instead of 'lived / used'."
+          ],
+          "scaffolding_rules": {
+            "support": "Remind in the hint: 'After did / didn't, the verb goes back to its base form!' Keep affirmative and negative separate first.",
+            "core": "Form regular past affirmatives, negatives ('didn't + base'), and questions ('Did ... + base?').",
+            "plus": "Unscramble Past Simple questions and spot '-ed after didn't' errors."
+          },
+          "few_shot_examples": [
+            {
+              "archetype": "multiple_choice",
+              "band": "core",
+              "prompt": "Choose the correct negative sentence in the past.",
+              "options": [
+                "She didn't visit the museum yesterday.",
+                "She didn't visited the museum yesterday.",
+                "She not visited the museum yesterday."
+              ],
+              "correct_option_index": 0,
+              "hint": "After 'didn't', drop the '-ed'!"
+            }
+          ],
+          "recycles_item_codes": [
+            "GET3-U6-GRAM-WAS-WERE",
+            "GET3-U7-VOCAB-REGULAR-VERBS"
+          ],
+          "sort_order": 2
+        }
+      ]
+    },
+    {
+      "code": "GET3-U8",
+      "title": "Unit 8: Let's Celebrate!",
+      "unit_type": "book",
+      "term": 3,
+      "sort_order": 2,
+      "paired_unit_code": "GET3-BM4",
+      "items": [
+        {
+          "code": "GET3-U8-GRAM-PAST-IRREGULAR",
+          "title": "Core irregular Past Simple verbs (do, go, eat, drink, wear, see, give)",
+          "item_type": "grammar",
+          "target_content": {
+            "verb_pairs": {
+              "do": "did",
+              "go": "went",
+              "eat": "ate",
+              "drink": "drank",
+              "wear": "wore",
+              "see": "saw",
+              "give": "gave"
+            },
+            "structures": [
+              "We went to the big park down the street.",
+              "My brother didn't eat a slice of pizza.",
+              "Did she wear a bright yellow raincoat? Yes, she did. / No, she didn't."
+            ],
+            "booklet_pages": "Booklet pp. 28-29 (ex. 1-5)"
+          },
+          "common_traps": [
+            "Adding '-ed' to irregular verbs ('goed', 'eated', 'drinked', 'gived').",
+            "Using the past form after 'did / didn't' ('Did you went?', 'didn't ate' -> 'Did you go?', 'didn't eat').",
+            "Using American 'favorite' instead of British 'favourite'."
+          ],
+          "scaffolding_rules": {
+            "support": "Provide a mini irregular verb bank for affirmative sentences and explicitly remind 'didn't / Did + base verb'.",
+            "core": "Complete affirmative (+), negative (-), and question (?) sentences matching Booklet p. 29.",
+            "plus": "Allow free typing of irregular past forms and transform affirmative sentences into questions/negatives."
+          },
+          "few_shot_examples": [
+            {
+              "archetype": "fill_blank_bank",
+              "band": "core",
+              "prompt": "Complete the affirmative (+) Past Simple sentence (DRINK).",
+              "sentence_template": "I ___ a cold glass of sweet lemonade.",
+              "word_bank": ["drank", "drink", "drinked"],
+              "accepted_answers": ["drank"],
+              "allow_free_typing": false
+            },
+            {
+              "archetype": "multiple_choice",
+              "band": "core",
+              "prompt": "Choose the right Past Simple question.",
+              "options": [
+                "Did you see a fluffy squirrel in the tree?",
+                "Did you saw a fluffy squirrel in the tree?",
+                "Were you see a fluffy squirrel in the tree?"
+              ],
+              "correct_option_index": 0,
+              "hint": "After 'Did', use the base verb (see, not saw)!"
+            }
+          ],
+          "recycles_item_codes": ["GET3-U7-GRAM-PAST-REGULAR"],
+          "sort_order": 1
+        },
+        {
+          "code": "GET3-U8-VOCAB-CELEBRATIONS",
+          "title": "Celebrations, presents & regular vs irregular verb sorting",
+          "item_type": "vocabulary",
+          "target_content": {
+            "vocabulary": [
+              "birthday party",
+              "presents",
+              "flowers",
+              "cake",
+              "chocolates",
+              "scarf",
+              "kite",
+              "camera",
+              "clock",
+              "ice cream",
+              "picnic"
+            ],
+            "regular_vs_irregular_bank": {
+              "regular": ["play", "use", "work", "ask", "want", "look", "try", "love", "listen", "like", "watch", "study", "open", "close"],
+              "irregular": ["do", "make", "feel", "go", "give", "be", "eat", "get", "put", "think", "find", "take", "say", "swim", "sit", "see", "know", "write", "buy"]
+            },
+            "booklet_pages": "Booklet pp. 28-29, 37 (Regular or irregular leaves)"
+          },
+          "common_traps": [
+            "Classifying high-frequency irregular verbs ('buy', 'make', 'feel', 'think') as regular.",
+            "Confusing 'present' (gift) with 'present' (now)."
+          ],
+          "scaffolding_rules": {
+            "support": "Use bucket_sort with 4 very familiar regular vs irregular verbs (play, work vs go, eat).",
+            "core": "Sort 6 Booklet p. 37 verbs into Regular (+ed) vs Irregular and match party present vocabulary.",
+            "plus": "Sort trickier verbs (try, study, buy, feel, think, take) and use them in party sentences."
+          },
+          "few_shot_examples": [
+            {
+              "archetype": "bucket_sort",
+              "band": "core",
+              "prompt": "Green leaves = Regular verbs (+ed). Brown leaves = Irregular verbs. Sort them!",
+              "bucket_a_label": "Regular (+ed)",
+              "bucket_b_label": "Irregular (changes form)",
+              "items": [
+                {"text": "watch", "correct_bucket": "A"},
+                {"text": "buy", "correct_bucket": "B"},
+                {"text": "work", "correct_bucket": "A"},
+                {"text": "give", "correct_bucket": "B"}
+              ]
+            }
+          ],
+          "recycles_item_codes": [
+            "GET3-U2-VOCAB-FOOD-CONTAINERS",
+            "GET3-U8-GRAM-PAST-IRREGULAR"
+          ],
+          "sort_order": 2
+        }
+      ]
+    },
+    {
+      "code": "GET3-BM4",
+      "title": "Bridging Module 4: Story Time",
+      "unit_type": "bridging",
+      "term": 3,
+      "sort_order": 3,
+      "paired_unit_code": "GET3-U7",
+      "items": [
+        {
+          "code": "GET3-BM4-REGULAR-SPELLING",
+          "title": "20 regular verbs & Past Simple spelling rules",
+          "item_type": "bridging",
+          "target_content": {
+            "verbs": [
+              "climb",
+              "jump",
+              "shout",
+              "carry",
+              "drop",
+              "kick",
+              "laugh",
+              "cry",
+              "wash",
+              "clean",
+              "paint",
+              "dance",
+              "stop",
+              "try",
+              "hurry",
+              "chase",
+              "pick up",
+              "look for",
+              "tidy",
+              "visit"
+            ],
+            "spelling_boxes": {
+              "add_ed_or_d": ["climbed", "jumped", "shouted", "kicked", "laughed", "washed", "cleaned", "painted", "danced", "chased", "picked up", "looked for", "visited"],
+              "y_to_ied": ["carried", "cried", "tried", "hurried", "tidied"],
+              "double_consonant_ed": ["stopped", "dropped"]
+            },
+            "module_segments": "Bridging Module 4 Segment 1 & 7"
+          },
+          "common_traps": [
+            "Trap words ending in consonant + y: writing 'carryed', 'tryed', 'hurryed', 'tidyed' instead of 'carried', 'tried', 'hurried', 'tidied'.",
+            "Forgetting to double the consonant in 'stopped' and 'dropped' ('stoped', 'droped').",
+            "Writing 'I didn't played' instead of 'I didn't play'."
+          ],
+          "scaffolding_rules": {
+            "support": "Show the 3 spelling boxes in the hint (+ed/+d | y -> ied | double + ed) and use bucket_sort between two spelling rules.",
+            "core": "Spell and select past forms of the 20 Module 4 regular verbs in Roman and everyday story sentences.",
+            "plus": "Enable free typing for the trap verbs (carried, cried, tried, hurried, tidied, stopped, dropped)."
+          },
+          "few_shot_examples": [
+            {
+              "archetype": "bucket_sort",
+              "band": "support",
+              "prompt": "Sort each verb into its Past Simple spelling box!",
+              "bucket_a_label": "y -> ied (carried)",
+              "bucket_b_label": "double consonant + ed (stopped)",
+              "items": [
+                {"text": "cry -> cried", "correct_bucket": "A"},
+                {"text": "drop -> dropped", "correct_bucket": "B"},
+                {"text": "tidy -> tidied", "correct_bucket": "A"},
+                {"text": "stop -> stopped", "correct_bucket": "B"}
+              ]
+            },
+            {
+              "archetype": "fill_blank_bank",
+              "band": "plus",
+              "prompt": "Write the Past Simple of CARRY.",
+              "sentence_template": "A Roman boy ___ water from the river.",
+              "word_bank": ["carried", "carryed", "caried"],
+              "accepted_answers": ["carried"],
+              "allow_free_typing": true
+            }
+          ],
+          "recycles_item_codes": [
+            "GET3-U7-GRAM-PAST-REGULAR",
+            "GET3-BM3-ADJ-COMP-CLOZE"
+          ],
+          "sort_order": 1
+        },
+        {
+          "code": "GET3-BM4-CONNECTORS-HAD-TO",
+          "title": "Time connectors (before, after, then, after that, finally) & 'had to'",
+          "item_type": "bridging",
+          "target_content": {
+            "connectors": [
+              "before",
+              "after",
+              "then",
+              "after that",
+              "finally"
+            ],
+            "structures": [
+              "Before breakfast, I washed my face.",
+              "After lunch, we went to the park.",
+              "After I tidied my room, I watched TV.",
+              "I woke up. Then I washed my face. After that, I had breakfast. Finally, I went to school.",
+              "Yesterday I had to tidy my room.",
+              "The Romans had to carry water from the river."
+            ],
+            "module_segments": "Bridging Module 4 Segments 2, 3 & 6"
+          },
+          "common_traps": [
+            "Mixing tenses across a joined past sentence ('After I went home, I go to bed' -> 'After I went home, I went to bed').",
+            "Using present 'have to / has to' for a past obligation ('Yesterday I have to tidy my room' -> 'Yesterday I had to tidy my room').",
+            "Reversing the order of events with 'before' vs 'after'."
+          ],
+          "scaffolding_rules": {
+            "support": "Display the connector strip ('First -> Then -> After that -> Finally') in the hint and keep events to 2 clear actions.",
+            "core": "Join two past events accurately with 'before / after' and replace 'have to' with 'had to' in yesterday stories.",
+            "plus": "Unscramble two-clause 'Before / After...' past sentences and catch present-tense slip traps."
+          },
+          "few_shot_examples": [
+            {
+              "archetype": "multiple_choice",
+              "band": "core",
+              "prompt": "First, I tidied my room. Second, I watched TV. Which sentence is right?",
+              "options": [
+                "After I tidied my room, I watched TV.",
+                "After I tidied my room, I watch TV.",
+                "Before I tidied my room, I watched TV."
+              ],
+              "correct_option_index": 0,
+              "hint": "Check the order of events AND make sure BOTH verbs are in the past!"
+            },
+            {
+              "archetype": "fill_blank_bank",
+              "band": "support",
+              "prompt": "Talk about yesterday using the past of 'have to'.",
+              "sentence_template": "Yesterday, I ___ clean the kitchen after the party.",
+              "word_bank": ["had to", "have to", "has to"],
+              "accepted_answers": ["had to"],
+              "allow_free_typing": false
+            }
+          ],
+          "recycles_item_codes": [
+            "GET3-BM2-HAVE-TO-DUTIES",
+            "GET3-BM4-REGULAR-SPELLING"
+          ],
+          "sort_order": 2
+        },
+        {
+          "code": "GET3-BM4-IRREGULAR-HEROES",
+          "title": "24 key irregular verbs (sound families) & past party questions",
+          "item_type": "bridging",
+          "target_content": {
+            "sound_families": {
+              "ought_aught": ["buy -> bought", "bring -> brought", "catch -> caught"],
+              "vowel_to_a": ["drink -> drank", "swim -> swam", "sing -> sang", "sit -> sat", "run -> ran", "come -> came", "give -> gave", "eat -> ate"],
+              "o_oke": ["get -> got", "lose -> lost", "break -> broke", "wake -> woke"],
+              "core_irregulars": ["go -> went", "see -> saw", "have -> had", "take -> took", "make -> made", "find -> found", "fall -> fell", "say -> said", "put -> put"]
+            },
+            "structures": [
+              "Where did you go? Who came? What did you eat? What presents did you get?",
+              "Aunt Sue bought flowers at the market.",
+              "He fell and hurt his knee."
+            ],
+            "module_segments": "Bridging Module 4 Segments 4, 5 & 7"
+          },
+          "common_traps": [
+            "Over-regularising irregulars ('I goed', 'I wented', 'I buyed', 'I falled', 'I putted').",
+            "Mixing 'bought' (buy) and 'brought' (bring).",
+            "Using the past form after 'did' in party questions ('What did you ate?' -> 'What did you eat?')."
+          ],
+          "scaffolding_rules": {
+            "support": "Group options by sound family (-ought/-aught, vowel-to-a) and give a rhyme hint ('buy -> bought, bring -> brought').",
+            "core": "Recall all 24 Module 4 irregular past forms and build Past Simple party questions.",
+            "plus": "Contrast 'bought vs brought', allow free typing of past forms, and handle Movers Listening Part 3 distractor-matching questions (Grandma's birthday)."
+          },
+          "few_shot_examples": [
+            {
+              "archetype": "multiple_choice",
+              "band": "core",
+              "prompt": "Sam ran after Spot, but he ___ and hurt his knee.",
+              "options": ["fell", "falled", "fall"],
+              "correct_option_index": 0,
+              "hint": "'Fall' is an irregular verb!"
+            },
+            {
+              "archetype": "dialogue_response",
+              "band": "plus",
+              "prompt": "Read Grandma's answer carefully and pick the right question.",
+              "speaker_name": "Grandma",
+              "speaker_line": "Aunt Sue wanted to buy chocolates, but the shop was closed, so she bought flowers!",
+              "options": [
+                "What did Aunt Sue buy for you?",
+                "What did Aunt Sue bought for you?",
+                "Did Aunt Sue buyed chocolates?"
+              ],
+              "correct_option_index": 0,
+              "hint": "Remember: 'did' always takes the base verb!"
+            }
+          ],
+          "recycles_item_codes": [
+            "GET3-U8-GRAM-PAST-IRREGULAR",
+            "GET3-BM2-AT-THE-DOCTOR"
+          ],
+          "sort_order": 3
+        },
+        {
+          "code": "GET3-BM4-MOVERS-PART5-STORY",
+          "title": "Movers Part 5 story completion (1-3 words) & Past Simple narration",
+          "item_type": "reading_writing",
+          "target_content": {
+            "exam_format": "Cambridge A1 Movers Reading & Writing Part 5: read a Past Simple story and complete summary sentences in strictly 1, 2, or 3 words copied from the text",
+            "stories": [
+              "The Roman coin (Marcus, Rufus, gold coin, old stone wall, teacher, after lunch)",
+              "Spot and the birthday cake (picnic in the park, dog took cake, fell and hurt knee, ice cream)",
+              "Emma's day at the zoo (grandpa, monkey grabbed ice cream, zookeeper)"
+            ],
+            "module_segments": "Bridging Module 4 Segments 3, 6 & 7"
+          },
+          "common_traps": [
+            "CRITICAL EXAM TRAP: Writing 4 or more words in a Movers Part 5 gap (e.g., 'an old stone wall' = 4 words -> MUST be 'an old wall' or 'a stone wall', max 3 words!).",
+            "Slipping into the present tense when narrating a past picture story (restart with 'Yesterday...').",
+            "Failing to notice 'have to' in direct speech becoming 'had to' in the summary sentence."
+          ],
+          "scaffolding_rules": {
+            "support": "Use short_text_cloze with 3-word-max bank choices and highlight the key sentence in the story.",
+            "core": "Movers Part 5 short_text_cloze enforcing the strict 1-3 word rule (with clear word-count reminder).",
+            "plus": "Open 1-3 word short_text_cloze (no options) testing 'have to -> had to' paraphrasing and 'before / after' time expressions."
+          },
+          "few_shot_examples": [
+            {
+              "archetype": "short_text_cloze",
+              "band": "plus",
+              "prompt": "Read 'The Roman coin' and complete each gap with 1, 2, or 3 words ONLY.\n\nStory: Marcus lived in a Roman town near a big river. One morning, before breakfast, he walked to the river with his dog, Rufus. Rufus started to dig next to an old stone wall. Marcus looked in the hole and saw a gold coin! He picked it up and carried it home. 'You have to show it to the teacher,' his father said. After lunch, Marcus visited his teacher.",
+              "text": "1. Marcus walked to the river [1] breakfast. 2. The dog started to dig next to [2]. 3. Marcus had to show the coin to [3]. 4. Marcus visited his teacher [4].",
+              "gaps": [
+                {
+                  "gap_number": 1,
+                  "options": null,
+                  "accepted_answers": ["before"]
+                },
+                {
+                  "gap_number": 2,
+                  "options": null,
+                  "accepted_answers": ["an old wall", "a stone wall"]
+                },
+                {
+                  "gap_number": 3,
+                  "options": null,
+                  "accepted_answers": ["the teacher", "his teacher"]
+                },
+                {
+                  "gap_number": 4,
+                  "options": null,
+                  "accepted_answers": ["after lunch"]
+                }
+              ]
+            }
+          ],
+          "recycles_item_codes": [
+            "GET3-BM4-CONNECTORS-HAD-TO",
+            "GET3-BM4-IRREGULAR-HEROES",
+            "GET3-BM2-WHY-BECAUSE-DEFS"
+          ],
+          "sort_order": 4
+        }
+      ]
+    }
+  ]
+}

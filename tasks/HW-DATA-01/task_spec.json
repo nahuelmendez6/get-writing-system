@@ -10,7 +10,7 @@
     "HW-DATA-01"
   ],
   "summary": "Definición del contrato estándar multi-nivel CurriculumSeedSchema con validación cruzada de referencias internas (paired_unit_code, recycles_item_codes y arquetipos cerrados), creación del dataset inicial del Trimestre 1 de GET 3 (backend/app/homework/seeds/get3_curriculum.json con U1, U5, U2, U4 y BM1-BM4) e implementación del CLI idempotente python -m app.homework.seeds.loader --file <ruta.json> con upsert por code, versionado selectivo de ítems y preservación de referencias de WeeklyClassLog.",
-  "status": "WAITING_HUMAN_APPROVAL",
+  "status": "PLANNED",
   "database_changes": {
     "migration_required": false,
     "tables_affected": [

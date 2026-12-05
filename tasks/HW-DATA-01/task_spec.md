@@ -166,8 +166,8 @@ Modelos Pydantic v2:
 ---
 
 ## 7. Definition of Done Checklist
-- [ ] `CurriculumSeedSchema` implementado en `backend/app/homework/seeds/schema.py` con validadores cruzados.
-- [ ] `backend/app/homework/seeds/get3_curriculum.json` creado con perfil `GET_3`, unidades T1 (`U1, U5, U2, U4`) y `BM1–BM4`.
-- [ ] CLI idempotente `python -m app.homework.seeds.loader --file <ruta.json>` funcionando con upsert y versionado selectivo.
-- [ ] Tests unitarios de validación, carga inicial, idempotencia, preservación de `WeeklyClassLog` y CLI pasando en verde + 0 regresiones.
-- [ ] `ruff check .` y `mypy --strict` pasando con 0 errores.
+- [x] `CurriculumSeedSchema` implementado en `backend/app/homework/seeds/schema.py` con validadores cruzados.
+- [x] `backend/app/homework/seeds/get3_curriculum.json` creado con perfil `GET_3`, todas las unidades reales del booklet (`U1, U5, U2, U4, U3, U6, U7, U8`) y `BM1–BM4` (12 unidades, 35 ítems, cero PII).
+- [x] CLI idempotente `python -m app.homework.seeds.loader --file <ruta.json>` funcionando con upsert, `--dry-run` y versionado selectivo.
+- [x] Tests unitarios de validación, carga inicial, idempotencia, preservación de `WeeklyClassLog` y CLI pasando en verde (49/49, 99% cobertura en `app/homework/seeds/`) + 0 regresiones.
+- [x] `ruff check .` y `mypy --strict` pasando con 0 errores.

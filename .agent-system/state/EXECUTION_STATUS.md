@@ -3,7 +3,7 @@
 **Active Branch**: `homework_agent_branch`  
 **Active Priority Track**: Agente 3 — Deberes Inteligentes (`docs/backlog/homework-backlog.md`)  
 **Paused Track**: Writing Platform — Phases 3–7 (`backlog`)  
-**Last Updated**: 2026-12-03  
+**Last Updated**: 2026-12-05  
 
 ---
 
@@ -11,7 +11,7 @@
 
 **Source**: `docs/backlog/homework-backlog.md`  
 **Strategy**: Vertical Features + AI-First (Curriculum & Teacher Checklist → AI Engine & Pedagogical Benchmark → Student Player → SRS & Families → Privacy/Hetzner)  
-**Overall Completion**: 5% (1 / 19 tasks — 1 / 17 Must Have Pilot tasks)
+**Overall Completion**: 11% (2 / 19 tasks — 2 / 17 Must Have Pilot tasks)
 
 ---
 
@@ -21,7 +21,7 @@
 | ID | Tarea | Prioridad | Dependencias | Estado | Responsable |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `HW-BE-01` | Modelado Curricular, Bandas Privadas y Registro Semanal | Must Have | `BE-02`, `BE-05` | `COMPLETED` | Committer |
-| `HW-DATA-01` | Contrato JSON Curricular y Seed Idempotente de GET 3 | Must Have | `HW-BE-01` | `WAITING_HUMAN_APPROVAL` | Planner |
+| `HW-DATA-01` | Contrato JSON Curricular y Seed Idempotente de GET 3 | Must Have | `HW-BE-01` | `COMPLETED` | Committer |
 | `HW-BE-02` | API REST de Catálogo Curricular, Bandas Privadas y Parte Semanal | Must Have | `HW-BE-01` | `PENDING` | - |
 | `HW-FE-01` | Vista Docente: "Visto esta semana" y Gestión Privada de Bandas | Must Have | `HW-BE-02`, `FE-01` | `PENDING` | - |
 

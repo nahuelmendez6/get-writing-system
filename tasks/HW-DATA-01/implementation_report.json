@@ -1,0 +1,30 @@
+{
+  "$schema": "../../.agent-system/contracts/implementation_report.schema.json",
+  "task_id": "HW-DATA-01",
+  "implementer": "Implementer Agent",
+  "date": "2026-12-05",
+  "iteration": 1,
+  "status": "COMPLETED",
+  "created_files": [
+    "backend/app/homework/seeds/schema.py",
+    "backend/app/homework/seeds/loader.py",
+    "backend/app/homework/seeds/get3_curriculum.json"
+  ],
+  "modified_files": [
+    "backend/app/homework/seeds/__init__.py"
+  ],
+  "test_files": [
+    "backend/tests/unit/test_homework_seeds.py"
+  ],
+  "migrations_created": [],
+  "summary": "Implemented multi-level CurriculumSeedSchema with strict closed-archetype and cross-reference validation (paired_unit_code, recycles_item_codes, band keys), generated the full zero-PII GET 3 curriculum dataset (12 units across Terms 1-3: Booklet Units 1, 5, 2, 4, 3, 6, 7, 8 + Bridging Modules 1-4, 35 atomic items) directly from Get Idiomas' 7 local source documents, and built the idempotent async upsert loader & CLI (`python -m app.homework.seeds.loader --file <ruta.json> [--dry-run]`).",
+  "preflight_checks": {
+    "formatted": true,
+    "type_checked": true,
+    "lint_passed": true,
+    "tests_passed": true
+  },
+  "known_limitations": [
+    "Loader DB persistence and WeeklyClassLog preservation were verified against in-memory async SQLite via pytest; execute `python -m app.homework.seeds.loader --file app/homework/seeds/get3_curriculum.json` against PostgreSQL once the database container is running."
+  ]
+}
