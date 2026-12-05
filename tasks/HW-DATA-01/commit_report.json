@@ -1,0 +1,30 @@
+{
+  "$schema": "../../.agent-system/contracts/commit_report.schema.json",
+  "task_id": "HW-DATA-01",
+  "committer": "Committer Agent",
+  "date": "2026-12-05",
+  "commit_hash": "0a19f91",
+  "commit_type": "feat",
+  "scope": "homework",
+  "message": "feat(homework): add curriculum seed schema, GET 3 dataset, and idempotent CLI loader",
+  "files_committed": [
+    ".agent-system/state/AGENT_HANDOFF.md",
+    ".agent-system/state/CURRENT_TASK.md",
+    ".agent-system/state/EXECUTION_STATUS.md",
+    "CHANGELOG.md",
+    "backend/app/homework/seeds/__init__.py",
+    "backend/app/homework/seeds/get3_curriculum.json",
+    "backend/app/homework/seeds/loader.py",
+    "backend/app/homework/seeds/schema.py",
+    "backend/tests/unit/test_homework_seeds.py",
+    "tasks/HW-DATA-01/documentation_report.json",
+    "tasks/HW-DATA-01/documentation_report.md",
+    "tasks/HW-DATA-01/implementation_report.json",
+    "tasks/HW-DATA-01/implementation_report.md",
+    "tasks/HW-DATA-01/task_spec.json",
+    "tasks/HW-DATA-01/task_spec.md",
+    "tasks/HW-DATA-01/test_report.json",
+    "tasks/HW-DATA-01/test_report.md"
+  ],
+  "verification_passed": true
+}
