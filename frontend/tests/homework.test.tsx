@@ -26,6 +26,12 @@ import type {
   CurriculumUnitTree,
 } from '../src/features/homework/types/homework';
 import {
+  ALL_HOMEWORK_ARCHETYPES,
+  isHomeworkArchetype,
+  type ExerciseUnion,
+  type HomeworkPackOutput,
+} from '../src/features/homework/types/exercises';
+import {
   applyOptimisticBand,
   countBandDistribution,
   countItemsByUnitType,
@@ -496,4 +502,83 @@ test('Navigation and routing restrict "Deberes IA" (/homework) to admin and teac
 
   assert.match(routesSrc, /path="homework"/);
   assert.match(routesSrc, /role === 'admin' \|\| role === 'teacher'/);
+});
+
+// ---------------------------------------------------------------------------
+// 6. HW-AI-01 Closed-Archetype Exercise Type Contracts
+// ---------------------------------------------------------------------------
+
+test('HW-AI-01 ExerciseUnion enforces the exact 7 closed archetypes and rejects free_chat', () => {
+  assert.equal(ALL_HOMEWORK_ARCHETYPES.length, 7);
+  assert.equal(isHomeworkArchetype('multiple_choice'), true);
+  assert.equal(isHomeworkArchetype('phonics_sound_match'), true);
+  assert.equal(isHomeworkArchetype('free_chat'), false);
+
+  const samplePack: HomeworkPackOutput = {
+    pack_title: 'GET 3 Daily Practice',
+    estimated_minutes: 8,
+    model_used: 'gpt-4o-mini',
+    prompt_version: 'hw_gen_v1.0',
+    token_usage: {
+      input_tokens: 800,
+      output_tokens: 400,
+      total_tokens: 1200,
+      estimated_cost_eur: 0.001,
+      estimated_cost_usd: 0.0011,
+    },
+    exercises: [
+      {
+        archetype: 'multiple_choice',
+        exercise_id: 'ex-1',
+        curriculum_item_code: 'GET3-U1-VOC-01',
+        difficulty_band: 'core',
+        prompt: 'Choose the right subject.',
+        hint: 'Think about experiments.',
+        positive_feedback: 'Well done!',
+        audio_text: null,
+        options: ['Science', 'Art'],
+        correct_option_index: 0,
+      },
+      {
+        archetype: 'short_text_cloze',
+        exercise_id: 'ex-2',
+        curriculum_item_code: 'GET3-BM4-RW-01',
+        difficulty_band: 'plus',
+        prompt: 'Complete with 1-3 words.',
+        hint: 'Check the story.',
+        positive_feedback: 'Brilliant!',
+        audio_text: null,
+        text: 'Marcus walked [1] breakfast.',
+        gaps: [
+          {
+            gap_number: 1,
+            options: null,
+            accepted_answers: ['before'],
+            max_words: 3,
+          },
+        ],
+      },
+    ],
+  };
+
+  const describeArchetype = (ex: ExerciseUnion): string => {
+    switch (ex.archetype) {
+      case 'multiple_choice':
+        return `mc:${ex.options.length}`;
+      case 'dialogue_response':
+        return `dlg:${ex.speaker_name}`;
+      case 'fill_blank_bank':
+        return `fb:${ex.accepted_answers.length}`;
+      case 'word_unscramble':
+        return `wu:${ex.scrambled_tokens.length}`;
+      case 'bucket_sort':
+        return `bs:${ex.items.length}`;
+      case 'short_text_cloze':
+        return `cl:${ex.gaps.length}`;
+      case 'phonics_sound_match':
+        return `ph:${ex.target_phoneme}`;
+    }
+  };
+
+  assert.deepEqual(samplePack.exercises.map(describeArchetype), ['mc:2', 'cl:1']);
 });

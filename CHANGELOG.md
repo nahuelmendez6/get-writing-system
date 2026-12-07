@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added - 2026-12-07 (HW-AI-01 — Agente 3: Deberes Inteligentes)
+- **Closed-Archetype Exercise & Pack Contracts (`ai_service/app/schemas/homework.py`)**:
+  - Defined `BaseExercise` (`extra="forbid"`) and discriminated union `ExerciseUnion` strictly limited to the 7 closed interactive archetypes (`MultipleChoiceExercise`, `DialogueResponseExercise`, `FillBlankBankExercise`, `WordUnscrambleExercise`, `BucketSortExercise`, `ShortTextClozeExercise`, `PhonicsSoundMatchExercise`) to enforce zero free chat with minors.
+  - Added strict `@model_validator` guards rejecting out-of-range option indices, duplicate/blank options, missing `___` placeholders or mismatched `word_bank`, misaligned `WordUnscramble` tokens, invalid `BucketSort` labels/item counts, non-consecutive or mismatched `[1]..[n]` markers in `ShortTextCloze`, and Movers Part 5 answers exceeding 3 words.
+  - Defined zero-PII `HomeworkGenerationRequest`, `HomeworkProfileContext`, `CurriculumItemPromptContext`, `HomeworkTokenUsage` (EUR/USD cost tracking for `BE-14`), and `HomeworkPackOutput` (unique `exercise_id` guard).
+- **Decoupled Cross-Stack Replication & Parity Verification**:
+  - Replicated exact contracts in `backend/app/homework/exercise_schemas.py` (re-exported in `backend/app/homework/schemas.py` without importing `ai_service`) and `frontend/src/features/homework/types/exercises.ts` (strict TypeScript union, 0 `any`).
+  - Verified 100% JSON Schema parity between `ai_service` and `backend`, GET 3 `few_shot_examples` compatibility, and 173/173 passing tests across `ai_service` (98, 95% coverage on `app/schemas/homework.py`), `backend` (63), and `frontend` (12) with 0 lint/mypy/tsc errors.
+
 ### Added - 2026-12-07 (HW-FE-01 — Agente 3: Deberes Inteligentes)
 - **Isolated Homework Frontend Module (`frontend/src/features/homework/`)**:
   - Defined strict TypeScript contracts (`types/homework.ts`, 0 `any`) synchronized 1:1 with `HW-BE-02` Pydantic schemas, plus pure Monday-snapping date helpers (`utils/weekUtils.ts`) and curriculum search/coverage/optimistic-band helpers (`utils/treeUtils.ts`).

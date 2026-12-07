@@ -1,0 +1,31 @@
+{
+  "$schema": "../../.agent-system/contracts/implementation_report.schema.json",
+  "task_id": "HW-AI-01",
+  "implementer": "Implementer Agent",
+  "date": "2026-12-07",
+  "iteration": 1,
+  "status": "COMPLETED",
+  "created_files": [
+    "ai_service/app/schemas/homework.py",
+    "backend/app/homework/exercise_schemas.py",
+    "frontend/src/features/homework/types/exercises.ts"
+  ],
+  "modified_files": [
+    "ai_service/app/schemas/__init__.py",
+    "backend/app/homework/schemas.py"
+  ],
+  "test_files": [
+    "ai_service/tests/unit/test_homework_schemas.py",
+    "backend/tests/unit/test_homework_exercise_schemas.py",
+    "frontend/tests/homework.test.tsx"
+  ],
+  "migrations_created": [],
+  "summary": "Implemented strict Pydantic v2 closed-archetype contracts (BaseExercise, discriminated ExerciseUnion for all 7 archetypes with cross-field @model_validator checks, zero-PII HomeworkGenerationRequest, HomeworkTokenUsage, and HomeworkPackOutput) in ai_service/app/schemas/homework.py and replicated them identically without cross-service imports in backend/app/homework/schemas.py and frontend/src/features/homework/types/exercises.ts.",
+  "preflight_checks": {
+    "formatted": true,
+    "type_checked": true,
+    "lint_passed": true,
+    "tests_passed": true
+  },
+  "known_limitations": []
+}

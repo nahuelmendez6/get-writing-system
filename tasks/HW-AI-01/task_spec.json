@@ -1,0 +1,47 @@
+{
+  "$schema": "../../.agent-system/contracts/task_spec.schema.json",
+  "task_id": "HW-AI-01",
+  "backlog_ref": "HW-AI-01",
+  "title": "Contratos Pydantic de Arquetipos Cerrados",
+  "target_module": "fullstack",
+  "related_requirements": [
+    "HW-PRINCIPLE-1.1",
+    "HW-PRINCIPLE-1.2",
+    "HW-PRINCIPLE-1.4",
+    "HW-PRINCIPLE-1.5",
+    "HW-AI-01"
+  ],
+  "summary": "Definición de los contratos Pydantic v2 estrictos de los 7 arquetipos cerrados (BaseExercise + unión discriminada ExerciseUnion con validadores @model_validator de coherencia e integridad), HomeworkGenerationRequest (cero PII) y HomeworkPackOutput en ai_service/app/schemas/homework.py, replicados exactamente de forma desacoplada en backend/app/homework/schemas.py y frontend/src/features/homework/types/exercises.ts.",
+  "status": "PLANNED",
+  "database_changes": {
+    "migration_required": false,
+    "tables_affected": [],
+    "breaking_changes": false
+  },
+  "api_endpoints": [],
+  "acceptance_criteria": [
+    {
+      "scenario": "Validación positiva de los 7 arquetipos cerrados y paridad cross-stack",
+      "given": "Instancias válidas de los 7 arquetipos cerrados, HomeworkGenerationRequest y HomeworkPackOutput (incluyendo todos los few_shot_examples de GET 3).",
+      "when": "Se validan con ExerciseUnion y HomeworkPackOutput en ai_service y backend.",
+      "then": "Todas las estructuras validan sin errores y sus esquemas JSON permanecen sincronizados entre ai_service, backend y frontend."
+    },
+    {
+      "scenario": "Rechazo estricto de salidas malformadas, fuera de rango o con chat libre",
+      "given": "Payloads con correct_option_index fuera de rango, opciones duplicadas, arquetipo free_chat, campos PII extra, marcadores [i] inconsistentes en ShortTextCloze, respuestas >3 palabras en Part 5, word_bank incoherente o tokens desalineados en WordUnscramble.",
+      "when": "Se validan mediante los contratos Pydantic.",
+      "then": "Pydantic rechaza automáticamente cada payload defectuoso con ValidationError antes de salir de ai_service."
+    },
+    {
+      "scenario": "Compilación estricta de tipos TypeScript en frontend",
+      "given": "frontend/src/features/homework/types/exercises.ts sincronizado con ExerciseUnion, HomeworkGenerationRequest y HomeworkPackOutput.",
+      "when": "Se ejecutan npm test y npm run build (tsc -b && vite build).",
+      "then": "Pasan al 100% con 0 errores de tipado y 0 usos de any."
+    }
+  ],
+  "security_considerations": [
+    "ConfigDict(extra='forbid') y discriminador literal cerrado en ExerciseUnion impiden habilitar arquetipos de chat libre o campos no autorizados.",
+    "HomeworkGenerationRequest prohíbe cualquier campo PII del menor (extra='forbid' y sin atributos de nombre/email/ID de alumno).",
+    "Desacoplamiento estricto: backend/app/homework/ nunca importa ai_service."
+  ]
+}

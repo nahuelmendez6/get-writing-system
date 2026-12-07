@@ -1,0 +1,14 @@
+{
+  "$schema": "../../.agent-system/contracts/documentation_report.schema.json",
+  "task_id": "HW-AI-01",
+  "documenter": "Documenter Agent",
+  "date": "2026-12-07",
+  "status": "COMPLETED",
+  "updated_docs": [
+    "CHANGELOG.md"
+  ],
+  "openapi_synchronized": true,
+  "changelog_updated": true,
+  "adr_created": false,
+  "summary": "Documented HW-AI-01 closed-archetype Pydantic and TypeScript contracts, cross-field validators, and cross-stack parity verification in CHANGELOG.md and task reports."
+}
