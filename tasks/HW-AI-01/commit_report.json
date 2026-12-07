@@ -1,0 +1,33 @@
+{
+  "$schema": "../../.agent-system/contracts/commit_report.schema.json",
+  "task_id": "HW-AI-01",
+  "committer": "Committer Agent",
+  "date": "2026-12-07",
+  "commit_hash": "d4a759e",
+  "commit_type": "feat",
+  "scope": "homework",
+  "message": "feat(homework): add closed-archetype exercise contracts across ai_service, backend, and frontend",
+  "files_committed": [
+    ".agent-system/state/AGENT_HANDOFF.md",
+    ".agent-system/state/CURRENT_TASK.md",
+    ".agent-system/state/EXECUTION_STATUS.md",
+    "CHANGELOG.md",
+    "ai_service/app/schemas/__init__.py",
+    "ai_service/app/schemas/homework.py",
+    "ai_service/tests/unit/test_homework_schemas.py",
+    "backend/app/homework/exercise_schemas.py",
+    "backend/app/homework/schemas.py",
+    "backend/tests/unit/test_homework_exercise_schemas.py",
+    "frontend/src/features/homework/types/exercises.ts",
+    "frontend/tests/homework.test.tsx",
+    "tasks/HW-AI-01/documentation_report.json",
+    "tasks/HW-AI-01/documentation_report.md",
+    "tasks/HW-AI-01/implementation_report.json",
+    "tasks/HW-AI-01/implementation_report.md",
+    "tasks/HW-AI-01/task_spec.json",
+    "tasks/HW-AI-01/task_spec.md",
+    "tasks/HW-AI-01/test_report.json",
+    "tasks/HW-AI-01/test_report.md"
+  ],
+  "verification_passed": true
+}
