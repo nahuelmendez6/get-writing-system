@@ -1,0 +1,77 @@
+{
+  "$schema": "../../.agent-system/contracts/task_spec.schema.json",
+  "task_id": "HW-AI-02",
+  "backlog_ref": "HW-AI-02",
+  "title": "Grafo homework_generator_graph con Guardrails Pedagógicos",
+  "target_module": "ai_service",
+  "related_requirements": [
+    "HW-PRINCIPLE-1.1",
+    "HW-PRINCIPLE-1.2",
+    "HW-PRINCIPLE-1.4",
+    "HW-PRINCIPLE-1.5",
+    "HW-AI-01",
+    "HW-AI-02",
+    "BE-14"
+  ],
+  "summary": "Implementación del grafo LangGraph homework_generator_graph en ai_service/app/graphs/homework_generator/ con 4 nodos (prepare_syllabus_context con PROMPT_VERSION='hw_gen_v1.0', generate_pack con ZDR y Structured Outputs, deterministic_validator sin LLM, pedagogical_guardrail para seguridad infantil, inglés británico, trampas GET 3 y diferenciación support/core/plus), ciclo de hasta 2 reintentos con feedback de errores, acumulación de token_usage en EUR/USD (BE-14) y endpoint interno protegido POST /internal/homework/generate.",
+  "status": "PLANNED",
+  "database_changes": {
+    "migration_required": false,
+    "tables_affected": [],
+    "breaking_changes": false
+  },
+  "api_endpoints": [
+    {
+      "method": "POST",
+      "path": "/internal/homework/generate",
+      "status_code": 200,
+      "request_schema": "HomeworkGenerationRequest",
+      "response_schema": "HomeworkPackOutput"
+    },
+    {
+      "method": "POST",
+      "path": "/internal/v1/homework/generate",
+      "status_code": 200,
+      "request_schema": "HomeworkGenerationRequest",
+      "response_schema": "HomeworkPackOutput"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "scenario": "Generación end-to-end válida en < 12s con trazabilidad de versión y coste BE-14",
+      "given": "Un HomeworkGenerationRequest válido de GET 3 y autenticación interna X-Internal-API-Key válida.",
+      "when": "Se invoca POST /internal/homework/generate.",
+      "then": "Retorna HTTP 200 en < 12s con HomeworkPackOutput válido, prompt_version='hw_gen_v1.0', model_used y token_usage (input_tokens, output_tokens, total_tokens, estimated_cost_eur, estimated_cost_usd)."
+    },
+    {
+      "scenario": "Mezcla pedagógica diaria (~70/30) y cobertura equilibrada del Mini-Quiz del viernes",
+      "given": "Requests daily (con weekly_items y srs_review_items) y friday_quiz (con múltiples weekly_items).",
+      "when": "Se ejecuta homework_generator_graph.",
+      "then": "El pack daily mezcla foco semanal (~70%) y SRS (~30%) y el friday_quiz cubre todos los weekly_items de forma equilibrada."
+    },
+    {
+      "scenario": "Validación determinista y ciclo de reintentos (máximo 2 reintentos)",
+      "given": "Un borrador inicial con código curricular inexistente, arquetipo no permitido, prompt repetido o exceso de longitud por edad.",
+      "when": "Se ejecuta homework_generator_graph con retroalimentación de errores al generador.",
+      "then": "deterministic_validator rechaza el borrador, reintenta hasta 2 veces acumulando tokens y devuelve un pack válido al corregirse, o falla con HTTP 502 tras agotar reintentos."
+    },
+    {
+      "scenario": "Guardrails pedagógicos de seguridad infantil, tono, inglés británico, trampas y bandas",
+      "given": "Borradores que confunden mustn't/don't have to, usan americanismos, filtran etiquetas de banda, incumplen diferenciación support/core/plus o contienen lenguaje inseguro.",
+      "when": "Se evalúan en pedagogical_guardrail.",
+      "then": "El guardrail rechaza cada incumplimiento con diagnóstico preciso y fuerza reintento antes de emitir la salida."
+    },
+    {
+      "scenario": "Seguridad entre servicios, Zero Data Retention (ZDR) y cero PII en prompts/logs",
+      "given": "INTERNAL_API_KEY configurada y un request con PII accidental en teacher_notes.",
+      "when": "Se solicita generación sin clave, con clave errónea y con clave válida.",
+      "then": "Sin clave retorna 401, con clave inválida retorna 403, y con clave válida sanitiza la PII antes del prompt/LLM, aplica ZDR y no registra PII en logs."
+    }
+  ],
+  "security_considerations": [
+    "Autenticación inter-servicios obligatoria mediante X-Internal-API-Key con comparación constante (hmac.compare_digest) y fail-closed en producción.",
+    "Zero Data Retention (ZDR) aplicado mediante ZDRClientManager y enforce_zdr_policy en todas las llamadas LLM.",
+    "Sanitización obligatoria de teacher_notes y previous_prompts_to_avoid con PIISanitizer y auditoría anti-PII en la salida.",
+    "Bloqueo estricto de chat libre, contenido inseguro para menores y menciones a bandas de aprendizaje en textos visibles al alumno."
+  ]
+}

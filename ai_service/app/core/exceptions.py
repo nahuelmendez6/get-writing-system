@@ -99,6 +99,40 @@ class PrivacyComplianceError(AIServiceException):
         )
 
 
+class InternalAuthError(AIServiceException):
+    """Raised when inter-service authentication fails on internal endpoints."""
+
+    def __init__(
+        self,
+        message: str = "Autenticación interna entre servicios requerida o inválida.",
+        status_code: int = status.HTTP_401_UNAUTHORIZED,
+        error_code: str = "INTERNAL_AUTH_REQUIRED",
+        details: dict[str, Any] | None = None,
+    ) -> None:
+        super().__init__(
+            error_code=error_code,
+            message=message,
+            status_code=status_code,
+            details=details,
+        )
+
+
+class HomeworkGenerationError(AIServiceException):
+    """Raised when homework_generator_graph cannot produce a valid, safe pack."""
+
+    def __init__(
+        self,
+        message: str = "No se pudo generar un pack de deberes válido y seguro tras los reintentos permitidos.",
+        details: dict[str, Any] | None = None,
+    ) -> None:
+        super().__init__(
+            error_code="HOMEWORK_GENERATION_FAILED",
+            message=message,
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            details=details,
+        )
+
+
 def setup_exception_handlers(app: FastAPI) -> None:
     """Setup standardized JSON error handlers."""
 

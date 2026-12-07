@@ -1,0 +1,39 @@
+{
+  "$schema": "../../.agent-system/contracts/implementation_report.schema.json",
+  "task_id": "HW-AI-02",
+  "implementer": "Implementer Agent",
+  "date": "2026-12-07",
+  "iteration": 1,
+  "status": "COMPLETED",
+  "created_files": [
+    "ai_service/app/core/internal_auth.py",
+    "ai_service/app/graphs/__init__.py",
+    "ai_service/app/graphs/homework_generator/__init__.py",
+    "ai_service/app/graphs/homework_generator/state.py",
+    "ai_service/app/graphs/homework_generator/prompts.py",
+    "ai_service/app/graphs/homework_generator/guardrails.py",
+    "ai_service/app/graphs/homework_generator/mock_generator.py",
+    "ai_service/app/graphs/homework_generator/nodes.py",
+    "ai_service/app/graphs/homework_generator/pipeline.py",
+    "ai_service/app/api/v1/endpoints/homework.py"
+  ],
+  "modified_files": [
+    "ai_service/app/core/token_counter.py",
+    "ai_service/app/core/exceptions.py",
+    "ai_service/app/api/v1/router.py",
+    "ai_service/app/main.py"
+  ],
+  "test_files": [
+    "ai_service/tests/unit/test_homework_generator_graph.py",
+    "ai_service/tests/integration/test_homework_api.py"
+  ],
+  "migrations_created": [],
+  "summary": "Implemented the 4-node LangGraph homework_generator_graph (prepare_syllabus_context with PROMPT_VERSION='hw_gen_v1.0', generate_pack with ZDR and BE-14 EUR/USD token accumulation, deterministic_validator without LLM, and pedagogical_guardrail with up to 2 feedback-driven retries), constant-time inter-service authentication (verify_internal_api_key), and POST /internal/homework/generate (+ /internal/v1/homework/generate).",
+  "preflight_checks": {
+    "formatted": true,
+    "type_checked": true,
+    "lint_passed": true,
+    "tests_passed": true
+  },
+  "known_limitations": []
+}

@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 from fastapi import FastAPI, status
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.v1.endpoints import homework as homework_endpoints
 from app.api.v1.router import api_router
 from app.core.config import settings
 from app.core.exceptions import setup_exception_handlers
@@ -67,6 +68,13 @@ def create_app() -> FastAPI:
 
     # Internal API routes mounted at /internal/v1
     app.include_router(api_router, prefix="/internal/v1")
+
+    # Canonical Agente 3 internal homework route (/internal/homework/generate)
+    app.include_router(
+        homework_endpoints.router,
+        prefix="/internal/homework",
+        tags=["Homework"],
+    )
 
     return app
 

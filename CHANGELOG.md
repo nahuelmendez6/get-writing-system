@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added - 2026-12-07 (HW-AI-02 — Agente 3: Deberes Inteligentes)
+- **LangGraph Homework Generator Pipeline (`ai_service/app/graphs/homework_generator/`)**:
+  - Built 4-node `homework_generator_graph` (`HomeworkGraphState`) strictly isolated from the Writing pipeline (`app/graph/`):
+    1. `prepare_syllabus_context`: Versioned prompt builder (`PROMPT_VERSION = "hw_gen_v1.0"`) injecting exclusively `weekly_items`, `srs_review_items`, `common_traps`, band-specific `scaffolding_rules`, and `few_shot_examples`, while redacting any accidental PII in `teacher_notes` / `previous_prompts_to_avoid` via `PIISanitizer`.
+    2. `generate_pack`: ZDR-enforced (`ZDRClientManager`, `enforce_zdr_policy`) structured JSON invocation supporting `gemini`, `openai` (`store=False`), and curriculum-aware offline `mock` mode, accumulating `input_tokens`, `output_tokens`, `estimated_cost_usd`, and `estimated_cost_eur` (`BE-14`) across retries.
+    3. `deterministic_validator`: Pure-Python validation (0 LLM calls) enforcing `HomeworkPackOutput` schema, exact `exercise_count`, syllabus code boundary, `allowed_archetypes`, ~70/30 daily mix and balanced Friday Mini-Quiz coverage, prompt deduplication against `previous_prompts_to_avoid`, age-based length limits, and zero PII leakage.
+    4. `pedagogical_guardrail`: Enforces child safety, encouraging tone, zero free chat, zero band-label leakage, British English compliance, GET 3 common traps (`mustn't` vs `don't have to`, `on + day`, Movers Part 5 1–3 words), and `support | core | plus` differentiation.
+  - Configured bounded feedback-driven retry cycle (`MAX_RETRIES = 2`), raising structured `HomeworkGenerationError` (HTTP `502`) if retries are exhausted without emitting unsafe or malformed packs.
+- **Internal Service Authentication & Endpoint (`ai_service/app/core/internal_auth.py`, `app/api/v1/endpoints/homework.py`)**:
+  - Exposed `POST /internal/homework/generate` (and `/internal/v1/homework/generate`) protected by constant-time `verify_internal_api_key` (`X-Internal-API-Key` / `Authorization: Bearer`, fail-closed in `production`).
+  - Added additive EUR cost helpers (`USD_TO_EUR_RATE`, `usd_to_eur`, `calculate_cost_eur`) in `ai_service/app/core/token_counter.py` and synchronized `ai_service/openapi.json` and `ai_service/README.md`.
+  - Added 23 unit and integration tests (`tests/unit/test_homework_generator_graph.py`, `tests/integration/test_homework_api.py`): 121/121 `ai_service` tests passing (88% coverage across new modules) and 63/63 `backend` tests passing, with 0 `ruff` and `mypy --strict` errors.
+
 ### Added - 2026-12-07 (HW-AI-01 — Agente 3: Deberes Inteligentes)
 - **Closed-Archetype Exercise & Pack Contracts (`ai_service/app/schemas/homework.py`)**:
   - Defined `BaseExercise` (`extra="forbid"`) and discriminated union `ExerciseUnion` strictly limited to the 7 closed interactive archetypes (`MultipleChoiceExercise`, `DialogueResponseExercise`, `FillBlankBankExercise`, `WordUnscrambleExercise`, `BucketSortExercise`, `ShortTextClozeExercise`, `PhonicsSoundMatchExercise`) to enforce zero free chat with minors.

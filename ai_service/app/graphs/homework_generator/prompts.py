@@ -1,0 +1,167 @@
+"""Versioned prompt templates for homework_generator_graph (HW-AI-02).
+
+Strictly injects only the active syllabus items, requested band scaffolding,
+common traps, and few-shot examples, enforcing British English, zero free chat,
+zero PII, and zero exposure of internal learning-band labels.
+"""
+
+import json
+from typing import Any, Final
+
+from app.schemas.homework import CurriculumItemPromptContext, HomeworkGenerationRequest
+
+PROMPT_VERSION: Final[str] = "hw_gen_v1.0"
+
+
+def _compute_mix_instructions(request: HomeworkGenerationRequest) -> str:
+    count = request.exercise_count
+    if request.pack_type == "friday_quiz":
+        return (
+            f"PACK TYPE: FRIDAY MINI-QUIZ ({count} exercises).\n"
+            "- Cover EVERY item in `weekly_items` with balanced distribution.\n"
+            "- Keep prompts concise, assessment-ready, and faithful to class content.\n"
+            "- Still include helpful hints and encouraging positive feedback per schema."
+        )
+
+    if request.srs_review_items:
+        srs_target = max(1, round(count * 0.30))
+        weekly_target = max(1, count - srs_target)
+        return (
+            f"PACK TYPE: DAILY PACK ({count} exercises, ~5-10 minutes).\n"
+            f"- Target pedagogical mix: ~70% weekly focus ({weekly_target} exercises from `weekly_items`) "
+            f"+ ~30% spaced-repetition/recycling ({srs_target} exercises from `srs_review_items`).\n"
+            "- Vary archetypes across the pack using ONLY `allowed_archetypes`."
+        )
+
+    return (
+        f"PACK TYPE: DAILY PACK ({count} exercises, ~5-10 minutes).\n"
+        f"- Focus all {count} exercises on `weekly_items` (no SRS review items due today).\n"
+        "- Vary archetypes across the pack using ONLY `allowed_archetypes`."
+    )
+
+
+def _format_item_context(
+    item: CurriculumItemPromptContext,
+    difficulty_band: str,
+) -> dict[str, Any]:
+    band_scaffolding = item.scaffolding_rules.get(
+        difficulty_band,
+        item.scaffolding_rules.get("core", ""),
+    )
+
+    # Prefer examples matching the requested band, falling back to available examples
+    matching_examples = [
+        ex
+        for ex in item.few_shot_examples
+        if isinstance(ex, dict) and ex.get("band") == difficulty_band
+    ]
+    selected_examples = matching_examples or list(item.few_shot_examples[:2])
+
+    return {
+        "code": item.code,
+        "title": item.title,
+        "item_type": item.item_type,
+        "target_content": item.target_content,
+        "common_traps": item.common_traps,
+        "band_scaffolding_rule": band_scaffolding,
+        "few_shot_examples": selected_examples,
+        "recycles_item_codes": item.recycles_item_codes,
+    }
+
+
+def build_homework_system_prompt(request: HomeworkGenerationRequest) -> str:
+    """Build the strict system prompt enforcing British English, safety, and schema."""
+    profile = request.profile
+    band = request.difficulty_band
+    band_config = profile.band_defaults.get(band, {})
+    allowed_archetypes = [a.value for a in profile.allowed_archetypes]
+
+    return (
+        f"You are the Get Idiomas Pedagogical Homework Generator ({PROMPT_VERSION}).\n"
+        "You generate structured, child-safe English homework packs as strict JSON.\n\n"
+        "NON-NEGOTIABLE RULES:\n"
+        "1. BRITISH ENGLISH ONLY: Use British spelling and vocabulary exclusively "
+        "(e.g., colour, favourite, maths, rubbish, sweets, crisps, biscuits, centre, flat, "
+        "mum, football, holiday, trainers, rubber, 'have got', and British 'and' in numbers 100-1,000). "
+        "NEVER use Americanisms (math, candy, cookies, color, favorite, garbage, trash, center, mom, soccer, vacation, sneakers, eraser).\n"
+        "2. STRICT SYLLABUS BOUNDARY: Every exercise MUST target a `curriculum_item_code` explicitly listed "
+        "in `weekly_items` or `srs_review_items`. NEVER introduce unseen grammar or vocabulary outside the syllabus.\n"
+        f"3. CLOSED ARCHETYPES ONLY (ZERO FREE CHAT): Use ONLY these allowed archetypes: {allowed_archetypes}. "
+        "NEVER ask open chat, essay, or personal-data questions.\n"
+        "4. CHILD SAFETY & WARM TONE: Target learners are aged "
+        f"{profile.age_min}-{profile.age_max} (CEFR {profile.cefr_level}). "
+        "Keep every prompt short, clear, encouraging, and 100% appropriate for children. "
+        "NEVER use negative, discouraging, or shaming language in hints or feedback.\n"
+        "5. BAND PRIVACY: Adapt difficulty internally for the requested band "
+        f"(`{band}`, config={json.dumps(band_config, ensure_ascii=False)}), "
+        "but NEVER mention the band name ('support', 'core', 'plus', 'learning band') "
+        "in `pack_title`, `prompt`, `hint`, or `positive_feedback`.\n"
+        "6. PEDAGOGICAL ACCURACY:\n"
+        "   - NEVER confuse `mustn't` (not allowed / prohibited) with `don't have to` (not necessary / optional).\n"
+        "   - For `short_text_cloze` with `options: null` (Cambridge Movers Part 5), every accepted answer MUST be 1-3 words (`max_words <= 3`).\n"
+        "   - For `word_unscramble`, every `accepted_sentences` entry MUST use the exact words in `scrambled_tokens`.\n"
+        "   - For `fill_blank_bank`, include `___` in `sentence_template`; when `allow_free_typing` is false, at least one `accepted_answers` entry MUST be in `word_bank`.\n"
+        "   - For `short_text_cloze`, numbered markers `[1]..[n]` in `text` MUST match `gaps` 1:1 consecutively.\n"
+        "   - Every exercise MUST set `difficulty_band` to "
+        f"`{band}` and have a unique `exercise_id` (`ex-1`..`ex-{request.exercise_count}`).\n"
+        "7. OUTPUT FORMAT: Return ONLY a valid JSON object matching `HomeworkPackOutput` with keys:\n"
+        "   `pack_title`, `estimated_minutes`, `exercises`.\n"
+        "   Do NOT include markdown fences or commentary outside the JSON object."
+    )
+
+
+def build_homework_user_prompt(
+    request: HomeworkGenerationRequest,
+    sanitized_teacher_notes: str | None,
+    sanitized_previous_prompts: list[str],
+    retry_feedback: list[str] | None = None,
+) -> str:
+    """Assemble the strictly scoped syllabus user prompt (zero PII)."""
+    profile = request.profile
+    band = request.difficulty_band
+
+    weekly_payload = [
+        _format_item_context(item, band) for item in request.weekly_items
+    ]
+    srs_payload = [
+        _format_item_context(item, band) for item in request.srs_review_items
+    ]
+
+    sections: list[str] = [
+        f"## PROFILE\n"
+        f"- Code: {profile.code}\n"
+        f"- Name: {profile.name}\n"
+        f"- Age Range: {profile.age_min}-{profile.age_max}\n"
+        f"- CEFR Level: {profile.cefr_level}\n"
+        f"- Target Session Minutes: {profile.session_minutes_target}\n"
+        f"- Tone Guidelines: {profile.tone_guidelines or 'Warm, encouraging British English.'}",
+        f"## GENERATION TARGET\n"
+        f"- Difficulty Band: {band}\n"
+        f"- Exact Exercise Count: {request.exercise_count}\n"
+        f"{_compute_mix_instructions(request)}",
+        f"## WEEKLY ITEMS (ALLOWED SYLLABUS FOCUS)\n{json.dumps(weekly_payload, ensure_ascii=False, indent=2)}",
+    ]
+
+    if srs_payload:
+        sections.append(
+            f"## SRS REVIEW / RECYCLED ITEMS\n{json.dumps(srs_payload, ensure_ascii=False, indent=2)}"
+        )
+
+    if sanitized_teacher_notes:
+        sections.append(
+            f"## TEACHER WEEKLY FOCUS NOTES (ANONYMIZED)\n{sanitized_teacher_notes}"
+        )
+
+    if sanitized_previous_prompts:
+        sections.append(
+            "## PREVIOUS PROMPTS TO AVOID (DO NOT REPEAT OR CLOSELY COPY)\n"
+            + "\n".join(f"- {prompt}" for prompt in sanitized_previous_prompts)
+        )
+
+    if retry_feedback:
+        sections.append(
+            "## CORRECTION FEEDBACK FROM PREVIOUS ATTEMPT (MUST FIX ALL ITEMS)\n"
+            + "\n".join(f"- {err}" for err in retry_feedback)
+        )
+
+    return "\n\n".join(sections)

@@ -53,6 +53,9 @@ DEFAULT_RATE_CARD: Final[ModelRateCard] = ModelRateCard(
     input_cost_per_million=2.50, output_cost_per_million=10.00
 )
 
+# Conservative USD -> EUR reference exchange rate for BE-14 cost observability
+USD_TO_EUR_RATE: Final[float] = 0.92
+
 # Regex pattern splitting text into subword candidates, matching BPE tokenization
 _TOKEN_PATTERN = re.compile(
     r"""'s|'t|'re|'ve|'m|'ll|'d|\s?[a-zA-Z]+|\s?\d+|[^\w\s]|\s+"""
@@ -119,6 +122,27 @@ class TokenCounter:
             total,
         )
         return total
+
+    @classmethod
+    def usd_to_eur(
+        cls,
+        cost_usd: float,
+        usd_to_eur_rate: float = USD_TO_EUR_RATE,
+    ) -> float:
+        """Convert a USD monetary estimate to EUR rounded to 6 decimal places."""
+        return round(max(0.0, cost_usd) * usd_to_eur_rate, 6)
+
+    @classmethod
+    def calculate_cost_eur(
+        cls,
+        prompt_tokens: int,
+        completion_tokens: int,
+        model_name: str,
+        usd_to_eur_rate: float = USD_TO_EUR_RATE,
+    ) -> float:
+        """Calculate estimated total cost in EUR for the given token volume and model."""
+        cost_usd = cls.calculate_cost_usd(prompt_tokens, completion_tokens, model_name)
+        return cls.usd_to_eur(cost_usd, usd_to_eur_rate=usd_to_eur_rate)
 
     @classmethod
     def measure_evaluation_tokens(

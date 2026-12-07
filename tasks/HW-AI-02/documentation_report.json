@@ -1,0 +1,16 @@
+{
+  "$schema": "../../.agent-system/contracts/documentation_report.schema.json",
+  "task_id": "HW-AI-02",
+  "documenter": "Documenter Agent",
+  "date": "2026-12-07",
+  "status": "COMPLETED",
+  "updated_docs": [
+    "CHANGELOG.md",
+    "ai_service/README.md",
+    "ai_service/openapi.json"
+  ],
+  "openapi_synchronized": true,
+  "changelog_updated": true,
+  "adr_created": false,
+  "summary": "Documented homework_generator_graph architecture, pedagogical guardrails, inter-service authentication, and BE-14 EUR/USD token observability in CHANGELOG.md, ai_service/README.md, and synchronized ai_service/openapi.json."
+}

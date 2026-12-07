@@ -44,7 +44,32 @@ El servicio implementa un grafo de estado dirigido (`StateGraph`) estructurado e
 
 - `GET /health`: Verificación de salud y estado de la política ZDR.
 - `POST /internal/v1/evaluate`: Ejecución completa del pipeline LangGraph sobre la redacción.
+- `POST /internal/homework/generate` (y `/internal/v1/homework/generate`): Generación de packs de deberes inteligentes (`homework_generator_graph`, `PROMPT_VERSION = "hw_gen_v1.0"`) protegida con `X-Internal-API-Key`, guardrails pedagógicos, máximo 2 reintentos y trazabilidad de coste `BE-14` en EUR/USD.
 - `GET /docs`: Documentación interactiva Swagger UI.
+
+## Grafo de Deberes Inteligentes (`homework_generator_graph`)
+
+Aislado en `ai_service/app/graphs/homework_generator/` sin alterar el módulo de Writing:
+
+```
+[START]
+   │
+   ▼
+[prepare_syllabus_context]  # Sanitiza PII, arma prompt versionado (hw_gen_v1.0) solo con currículo activo
+   │
+   ▼
+[generate_pack]             # Invocación ZDR (gemini/openai/mock) + acumulado de tokens/coste EUR (BE-14)
+   │
+   ▼
+[deterministic_validator]   # Validación sin LLM: códigos, arquetipos permitidos, mezcla 70/30, duplicados, edad
+   │
+   ├── (Fallo y reintentos <= 2) ──► [generate_pack]
+   ▼
+[pedagogical_guardrail]     # Seguridad infantil, inglés británico, mustn't vs don't have to, Movers Part 5, bandas
+   │
+   ├── (Fallo y reintentos <= 2) ──► [generate_pack]
+   └── (Aprobado o reintentos agotados) ──► [END]
+```
 
 ## Ejecución Local y Pruebas
 
