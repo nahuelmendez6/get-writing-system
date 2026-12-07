@@ -53,6 +53,11 @@ class Settings(BaseSettings):
         default=["http://localhost:3000", "http://localhost:5173"]
     )
 
+    # JWT Authentication settings
+    JWT_SECRET_KEY: str = "dev-insecure-jwt-secret-change-in-production"
+    JWT_ALGORITHM: str = "HS256"
+    JWT_ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
+
     @computed_field  # type: ignore[prop-decorator]
     @property
     def async_database_url(self) -> str:

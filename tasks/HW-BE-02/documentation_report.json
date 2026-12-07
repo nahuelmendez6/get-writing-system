@@ -1,0 +1,16 @@
+{
+  "$schema": "../../.agent-system/contracts/documentation_report.schema.json",
+  "task_id": "HW-BE-02",
+  "documenter": "Documenter Agent",
+  "date": "2026-12-07",
+  "status": "COMPLETED",
+  "updated_docs": [
+    "backend/openapi.json",
+    "CHANGELOG.md",
+    ".env.example"
+  ],
+  "openapi_synchronized": true,
+  "changelog_updated": true,
+  "adr_created": false,
+  "summary": "Synchronized backend/openapi.json with all 9 HW-BE-02 endpoints (19 total API paths), documented JWT environment settings in .env.example, and recorded HW-BE-02 deliverables and verification metrics in CHANGELOG.md."
+}

@@ -18,12 +18,60 @@ class AppException(Exception):
         message: str,
         status_code: int = status.HTTP_400_BAD_REQUEST,
         details: dict[str, Any] | None = None,
+        headers: dict[str, str] | None = None,
     ) -> None:
         super().__init__(message)
         self.error_code = error_code
         self.message = message
         self.status_code = status_code
         self.details = details or {}
+        self.headers = headers
+
+
+class BadRequestError(AppException):
+    def __init__(
+        self,
+        message: str = "Solicitud inválida",
+        error_code: str = "BAD_REQUEST",
+        details: dict[str, Any] | None = None,
+    ) -> None:
+        super().__init__(
+            error_code=error_code,
+            message=message,
+            status_code=status.HTTP_400_BAD_REQUEST,
+            details=details,
+        )
+
+
+class AuthenticationError(AppException):
+    def __init__(
+        self,
+        message: str = "Credenciales de autenticación inválidas o ausentes",
+        error_code: str = "UNAUTHORIZED",
+        details: dict[str, Any] | None = None,
+    ) -> None:
+        super().__init__(
+            error_code=error_code,
+            message=message,
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            details=details,
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+
+class AuthorizationError(AppException):
+    def __init__(
+        self,
+        message: str = "No tienes permisos para acceder a este recurso",
+        error_code: str = "FORBIDDEN",
+        details: dict[str, Any] | None = None,
+    ) -> None:
+        super().__init__(
+            error_code=error_code,
+            message=message,
+            status_code=status.HTTP_403_FORBIDDEN,
+            details=details,
+        )
 
 
 class NotFoundError(AppException):
@@ -36,6 +84,21 @@ class NotFoundError(AppException):
             error_code="RESOURCE_NOT_FOUND",
             message=message,
             status_code=status.HTTP_404_NOT_FOUND,
+            details=details,
+        )
+
+
+class ConflictError(AppException):
+    def __init__(
+        self,
+        message: str = "Conflicto con el estado actual del recurso",
+        error_code: str = "CONFLICT",
+        details: dict[str, Any] | None = None,
+    ) -> None:
+        super().__init__(
+            error_code=error_code,
+            message=message,
+            status_code=status.HTTP_409_CONFLICT,
             details=details,
         )
 
@@ -73,7 +136,11 @@ def setup_exception_handlers(app: FastAPI) -> None:
                 details=exc.details,
             )
         )
-        return JSONResponse(status_code=exc.status_code, content=payload.model_dump())
+        return JSONResponse(
+            status_code=exc.status_code,
+            content=payload.model_dump(),
+            headers=exc.headers,
+        )
 
     @app.exception_handler(StarletteHTTPException)
     async def http_exception_handler(

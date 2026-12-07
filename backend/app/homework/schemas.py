@@ -38,6 +38,23 @@ class CurriculumItemSchema(BaseModel):
     updated_at: datetime
 
 
+class ItemCoveredWeekSchema(BaseModel):
+    """Reference to a previous weekly log in which a curriculum item was marked."""
+
+    weekly_log_id: uuid.UUID
+    week_start_date: date
+    status: WeeklyLogStatus
+
+
+class CurriculumItemTreeSchema(CurriculumItemSchema):
+    """CurriculumItem enriched with prior week coverage for a specific course."""
+
+    covered_weeks: list[ItemCoveredWeekSchema] = Field(
+        default_factory=list,
+        description="Previous weeks in which this item was logged for the course",
+    )
+
+
 class CurriculumUnitSchema(BaseModel):
     """Serialized representation of a CurriculumUnit with ordered items."""
 
@@ -56,8 +73,26 @@ class CurriculumUnitSchema(BaseModel):
     updated_at: datetime
 
 
-class CurriculumProfileSchema(BaseModel):
-    """Serialized representation of a multi-level CurriculumProfile."""
+class CurriculumUnitTreeSchema(BaseModel):
+    """CurriculumUnit node in a course-annotated curriculum tree."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    profile_id: uuid.UUID
+    code: str
+    title: str
+    unit_type: UnitType
+    term: int = Field(..., ge=1, le=3)
+    sort_order: int
+    paired_unit_code: str | None = None
+    items: list[CurriculumItemTreeSchema] = Field(default_factory=list)
+    created_at: datetime
+    updated_at: datetime
+
+
+class CurriculumProfileSummarySchema(BaseModel):
+    """Lightweight representation of a CurriculumProfile without nested units."""
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -73,9 +108,20 @@ class CurriculumProfileSchema(BaseModel):
     allowed_archetypes: list[str] = Field(default_factory=list)
     band_defaults: dict[str, Any] = Field(default_factory=dict)
     tone_guidelines: str = ""
-    units: list[CurriculumUnitSchema] = Field(default_factory=list)
     created_at: datetime
     updated_at: datetime
+
+
+class CurriculumProfileSchema(CurriculumProfileSummarySchema):
+    """Serialized representation of a multi-level CurriculumProfile."""
+
+    units: list[CurriculumUnitSchema] = Field(default_factory=list)
+
+
+class CurriculumProfileTreeSchema(CurriculumProfileSummarySchema):
+    """Complete ordered curriculum tree (units -> items) with optional coverage."""
+
+    units: list[CurriculumUnitTreeSchema] = Field(default_factory=list)
 
 
 class WeeklyClassLogSchema(BaseModel):
@@ -95,6 +141,48 @@ class WeeklyClassLogSchema(BaseModel):
     updated_at: datetime
 
 
+class WeeklyClassLogCreateRequest(BaseModel):
+    """Payload to create a draft WeeklyClassLog for a course and week."""
+
+    course_id: uuid.UUID = Field(..., description="Target course UUID")
+    week_start_date: date = Field(..., description="Monday date of the target week")
+    curriculum_item_ids: list[uuid.UUID] = Field(
+        default_factory=list,
+        description="Selected curriculum item UUIDs covered during the week",
+    )
+    teacher_notes: str | None = Field(
+        default=None,
+        max_length=2000,
+        description="Optional weekly pedagogical focus or common class errors",
+    )
+
+
+class WeeklyClassLogUpdateRequest(BaseModel):
+    """Payload for partial/controlled updates to a WeeklyClassLog."""
+
+    curriculum_item_ids: list[uuid.UUID] | None = Field(
+        default=None,
+        description="Replacement list of curriculum item UUIDs",
+    )
+    teacher_notes: str | None = Field(
+        default=None,
+        max_length=2000,
+        description="Updated teacher notes (explicit null clears notes)",
+    )
+
+
+class WeeklyClassLogPublishResponse(WeeklyClassLogSchema):
+    """Response returned when a WeeklyClassLog is published."""
+
+    generation_hook_dispatched: bool = Field(
+        default=False,
+        description=(
+            "Indicates whether the asynchronous pack-generation hook was dispatched "
+            "(wired to Celery in HW-BE-03)."
+        ),
+    )
+
+
 class CourseEnrollmentPublicSchema(BaseModel):
     """Public/student-safe enrollment schema — NEVER exposes learning_band."""
 
@@ -112,3 +200,35 @@ class CourseEnrollmentTeacherSchema(CourseEnrollmentPublicSchema):
     """Private teacher/admin enrollment schema exposing learning_band."""
 
     learning_band: LearningBand
+
+
+class LearningBandUpdateRequest(BaseModel):
+    """Private teacher/admin payload to update a student's learning_band."""
+
+    learning_band: LearningBand = Field(
+        ...,
+        description="Private pedagogical band (support | core | plus)",
+    )
+
+
+class CourseRosterStudentSchema(BaseModel):
+    """Private roster entry for ADMIN / assigned TEACHER with learning_band."""
+
+    enrollment_id: uuid.UUID
+    course_id: uuid.UUID
+    student_id: uuid.UUID
+    first_name: str
+    full_name: str
+    status: EnrollmentStatus
+    learning_band: LearningBand
+    updated_at: datetime
+
+
+class CourseRosterResponse(BaseModel):
+    """Private course roster listing students and their learning bands."""
+
+    course_id: uuid.UUID
+    course_code: str
+    course_name: str
+    curriculum_profile_id: uuid.UUID | None = None
+    students: list[CourseRosterStudentSchema] = Field(default_factory=list)

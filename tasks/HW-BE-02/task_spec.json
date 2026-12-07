@@ -1,0 +1,127 @@
+{
+  "$schema": "../../.agent-system/contracts/task_spec.schema.json",
+  "task_id": "HW-BE-02",
+  "backlog_ref": "HW-BE-02",
+  "title": "API REST de Catálogo Curricular, Bandas Privadas y Parte Semanal",
+  "target_module": "backend",
+  "related_requirements": [
+    "HW-PRINCIPLE-1.1",
+    "HW-PRINCIPLE-1.5",
+    "HW-PRINCIPLE-1.6",
+    "HW-BE-02"
+  ],
+  "summary": "Implementación de los 9 endpoints REST de catálogo curricular multi-nivel, gestión privada de bandas de aprendizaje (support | core | plus) y ciclo completo de partes semanales (WeeklyClassLog) bajo /api/v1/homework, junto con autenticación JWT Bearer (get_current_user) y RBAC con verificación de titularidad docente del curso (require_role + course_teachers) y hook de publicación preparado para Celery (HW-BE-03).",
+  "status": "PLANNED",
+  "database_changes": {
+    "migration_required": false,
+    "tables_affected": [
+      "curriculum_profiles",
+      "curriculum_units",
+      "curriculum_items",
+      "courses",
+      "course_teachers",
+      "course_enrollments",
+      "weekly_class_logs",
+      "weekly_log_items",
+      "users"
+    ],
+    "breaking_changes": false
+  },
+  "api_endpoints": [
+    {
+      "method": "GET",
+      "path": "/api/v1/homework/curriculum/profiles",
+      "status_code": 200,
+      "response_schema": "list[CurriculumProfileSummarySchema]"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/homework/curriculum/profiles/{profile_id}/tree",
+      "status_code": 200,
+      "response_schema": "CurriculumProfileTreeSchema"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/homework/courses/{course_id}/roster",
+      "status_code": 200,
+      "response_schema": "CourseRosterResponse"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/homework/courses/{course_id}/enrollments/{student_id}/band",
+      "status_code": 200,
+      "request_schema": "LearningBandUpdateRequest",
+      "response_schema": "CourseEnrollmentTeacherSchema"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/homework/weekly-logs",
+      "status_code": 201,
+      "request_schema": "WeeklyClassLogCreateRequest",
+      "response_schema": "WeeklyClassLogSchema"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/homework/weekly-logs",
+      "status_code": 200,
+      "response_schema": "list[WeeklyClassLogSchema]"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/homework/weekly-logs/{log_id}",
+      "status_code": 200,
+      "response_schema": "WeeklyClassLogSchema"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/homework/weekly-logs/{log_id}",
+      "status_code": 200,
+      "request_schema": "WeeklyClassLogUpdateRequest",
+      "response_schema": "WeeklyClassLogSchema"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/homework/weekly-logs/{log_id}/publish",
+      "status_code": 200,
+      "response_schema": "WeeklyClassLogPublishResponse"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "scenario": "Consulta del catálogo curricular y semanas previas cubiertas",
+      "given": "Un perfil curricular (ej. GET_3) cargado en BD y un curso asignado a un docente con un WeeklyClassLog previo.",
+      "when": "El docente consulta GET /api/v1/homework/curriculum/profiles y GET /api/v1/homework/curriculum/profiles/{profile_id}/tree?course_id={course_id}.",
+      "then": "Recibe 200 OK con el árbol ordenado por term y sort_order, anotando en covered_weeks las semanas previas donde se marcó cada ítem para ese curso."
+    },
+    {
+      "scenario": "Gestión privada de bandas de aprendizaje y roster del curso",
+      "given": "Un curso con alumnos matriculados asignado a un docente.",
+      "when": "El docente consulta GET /api/v1/homework/courses/{course_id}/roster y ejecuta PATCH /api/v1/homework/courses/{course_id}/enrollments/{student_id}/band.",
+      "then": "La banda se actualiza a support | core | plus, el roster refleja el cambio y CourseEnrollmentPublicSchema nunca expone learning_band."
+    },
+    {
+      "scenario": "Ciclo completo de WeeklyClassLog y hook de publicación",
+      "given": "Un docente asignado a un curso con ítems curriculares válidos.",
+      "when": "Crea un borrador semanal, consulta el historial y el detalle, edita ítems/notas y publica el parte vía POST /api/v1/homework/weekly-logs/{log_id}/publish.",
+      "then": "El parte cambia a published con published_at en UTC y se invoca el hook on_weekly_log_published preparado para Celery en HW-BE-03."
+    },
+    {
+      "scenario": "Autorización RBAC, titularidad docente y privacidad de bandas (401/403)",
+      "given": "Peticiones sin autenticar, con token inválido/expirado, de un STUDENT, de un TEACHER no asignado y de un ADMIN/TEACHER asignado.",
+      "when": "Se invocan todos los endpoints de HW-BE-02.",
+      "then": "Sin autenticación o token inválido devuelve 401; STUDENT devuelve 403 en todos los endpoints sin fuga de learning_band; TEACHER no asignado devuelve 403 en recursos de cursos ajenos."
+    },
+    {
+      "scenario": "Errores 404 y 409 en recursos inexistentes, semana duplicada o publicación inválida",
+      "given": "Un curso con un parte existente para una semana y un borrador sin ítems.",
+      "when": "Se solicitan IDs inexistentes, se intenta duplicar una semana o publicar un borrador con 0 ítems o ya publicado.",
+      "then": "Devuelve 404 Not Found para recursos inexistentes y 409 Conflict para semana duplicada, publicación sin ítems o doble publicación."
+    }
+  ],
+  "security_considerations": [
+    "Todos los endpoints de HW-BE-02 requieren JWT Bearer válido (401) y rol ADMIN o TEACHER (403 para STUDENT).",
+    "Titularidad de curso validada contra course_teachers en cada operación ligada a course_id o log_id (incluyendo el parámetro opcional course_id en /tree).",
+    "learning_band solo se serializa en CourseEnrollmentTeacherSchema y CourseRosterStudentSchema; jamás en CourseEnrollmentPublicSchema ni en logs o mensajes de error.",
+    "Cero PII en claims JWT, logs estructurados del hook de publicación o respuestas de error."
+  ]
+}

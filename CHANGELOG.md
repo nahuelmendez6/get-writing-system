@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added - 2026-12-07 (HW-BE-02 — Agente 3: Deberes Inteligentes)
+- **Reusable JWT Bearer Auth & RBAC (`backend/app/core/security.py`, `config.py`, `exceptions.py`)**:
+  - Implemented zero-dependency RFC 7519 HS256 JWT helpers (`create_access_token`, `decode_access_token`) with constant-time HMAC-SHA256 verification and zero-PII claims (`sub`, `role`, `type`, `iat`, `exp`).
+  - Added FastAPI dependencies `get_current_user` (authoritative active-user lookup in DB, `401 Unauthorized` with `WWW-Authenticate: Bearer`) and `require_role(*allowed_roles)` (`403 Forbidden`).
+  - Added standardized domain exceptions `BadRequestError` (`400`), `AuthenticationError` (`401`), `AuthorizationError` (`403`), and `ConflictError` (`409`) with optional response headers.
+- **Homework REST API — Curriculum Catalog, Private Bands & Weekly Class Logs (`backend/app/homework/`)**:
+  - `GET /api/v1/homework/curriculum/profiles`: Lists multi-level curriculum profiles ordered by `code`.
+  - `GET /api/v1/homework/curriculum/profiles/{profile_id}/tree`: Returns ordered `units -> items` tree with optional `?course_id={id}` annotation (`covered_weeks`) showing prior weeks in which each item was logged.
+  - `GET /api/v1/homework/courses/{course_id}/roster` & `PATCH /api/v1/homework/courses/{course_id}/enrollments/{student_id}/band`: Private roster and `support | core | plus` band updates strictly limited to `ADMIN` and assigned `TEACHER` (`course_teachers`), keeping `learning_band` excluded from `CourseEnrollmentPublicSchema` and student responses.
+  - `POST /api/v1/homework/weekly-logs`, `GET /api/v1/homework/weekly-logs?course_id={id}`, `GET /api/v1/homework/weekly-logs/{log_id}`, `PATCH /api/v1/homework/weekly-logs/{log_id}`, and `POST /api/v1/homework/weekly-logs/{log_id}/publish`: Full draft/published weekly class log lifecycle with `(course_id, week_start_date)` uniqueness (`409`), profile-item validation (`400`), $\ge 1$ item publish guard (`409`), UTC `published_at`, and decoupled zero-PII `on_weekly_log_published` hook prepared for Celery in `HW-BE-03`.
+- **OpenAPI & Verification**:
+  - Synchronized `backend/openapi.json` (19 paths) and `.env.example` (JWT variables).
+  - Added 11 unit and integration tests (`tests/unit/test_security_auth.py`, `tests/integration/test_homework_api.py`): 60/60 backend tests passing, 98% coverage across `app/homework/*` + `app/core/security.py` + `app/core/exceptions.py`, 0 `ruff` and `mypy --strict` errors.
+
 ### Added - 2026-12-05 (HW-DATA-01 — Agente 3: Deberes Inteligentes)
 - **Multi-Level Curriculum Seed Contract (`backend/app/homework/seeds/schema.py`)**:
   - Defined Pydantic v2 `CurriculumSeedSchema`, `CurriculumProfileSeedSchema`, `CurriculumUnitSeedSchema`, `CurriculumItemSeedSchema`, and `AllowedArchetype` (closed set of 7 interactive archetypes).

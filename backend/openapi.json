@@ -608,6 +608,478 @@
           }
         }
       }
+    },
+    "/api/v1/homework/curriculum/profiles": {
+      "get": {
+        "tags": [
+          "Homework"
+        ],
+        "summary": "List curriculum profiles",
+        "description": "List all available multi-level curriculum profiles (e.g. GET_1..GET_6, Teens). Restricted to ADMIN and TEACHER roles.",
+        "operationId": "list_curriculum_profiles_api_v1_homework_curriculum_profiles_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CurriculumProfileSummarySchema"
+                  },
+                  "type": "array",
+                  "title": "Response List Curriculum Profiles Api V1 Homework Curriculum Profiles Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/homework/curriculum/profiles/{profile_id}/tree": {
+      "get": {
+        "tags": [
+          "Homework"
+        ],
+        "summary": "Get ordered curriculum tree",
+        "description": "Retrieve the full ordered curriculum tree (units -> items) for a profile. When course_id is provided, each item is annotated with previous weeks in which it was covered for that course.",
+        "operationId": "get_curriculum_profile_tree_api_v1_homework_curriculum_profiles__profile_id__tree_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "profile_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Profile Id"
+            }
+          },
+          {
+            "name": "course_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional course UUID to annotate items with prior weeks covered",
+              "title": "Course Id"
+            },
+            "description": "Optional course UUID to annotate items with prior weeks covered"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurriculumProfileTreeSchema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/homework/courses/{course_id}/roster": {
+      "get": {
+        "tags": [
+          "Homework"
+        ],
+        "summary": "Get private course roster with learning bands",
+        "description": "List students enrolled in a course along with their private learning_band (support | core | plus). Strictly restricted to ADMIN and assigned TEACHER.",
+        "operationId": "get_course_roster_api_v1_homework_courses__course_id__roster_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "course_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Course Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseRosterResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/homework/courses/{course_id}/enrollments/{student_id}/band": {
+      "patch": {
+        "tags": [
+          "Homework"
+        ],
+        "summary": "Update student's private learning band",
+        "description": "Update a student's private pedagogical learning_band (support | core | plus) for a course. Strictly restricted to ADMIN and assigned TEACHER.",
+        "operationId": "update_student_learning_band_api_v1_homework_courses__course_id__enrollments__student_id__band_patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "course_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Course Id"
+            }
+          },
+          {
+            "name": "student_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Student Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LearningBandUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseEnrollmentTeacherSchema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/homework/weekly-logs": {
+      "post": {
+        "tags": [
+          "Homework"
+        ],
+        "summary": "Create draft weekly class log",
+        "description": "Create a new draft WeeklyClassLog for a course and week_start_date. Returns 409 Conflict if a log already exists for that course and week.",
+        "operationId": "create_weekly_log_api_v1_homework_weekly_logs_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WeeklyClassLogCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeeklyClassLogSchema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Homework"
+        ],
+        "summary": "List weekly class logs for a course",
+        "description": "Return the weekly class log history for a course ordered newest first.",
+        "operationId": "list_weekly_logs_api_v1_homework_weekly_logs_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "course_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Course UUID to filter weekly class logs",
+              "title": "Course Id"
+            },
+            "description": "Course UUID to filter weekly class logs"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WeeklyClassLogSchema"
+                  },
+                  "title": "Response List Weekly Logs Api V1 Homework Weekly Logs Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/homework/weekly-logs/{log_id}": {
+      "get": {
+        "tags": [
+          "Homework"
+        ],
+        "summary": "Get weekly class log detail",
+        "description": "Retrieve a single WeeklyClassLog by ID after verifying course ownership.",
+        "operationId": "get_weekly_log_api_v1_homework_weekly_logs__log_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "log_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Log Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeeklyClassLogSchema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Homework"
+        ],
+        "summary": "Update weekly class log items or notes",
+        "description": "Update curriculum_item_ids and/or teacher_notes on a WeeklyClassLog. Draft logs may be freely edited; published logs must retain at least 1 item.",
+        "operationId": "update_weekly_log_api_v1_homework_weekly_logs__log_id__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "log_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Log Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WeeklyClassLogUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeeklyClassLogSchema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/homework/weekly-logs/{log_id}/publish": {
+      "post": {
+        "tags": [
+          "Homework"
+        ],
+        "summary": "Publish weekly class log",
+        "description": "Validate at least 1 curriculum item is selected, transition status to published, record published_at in UTC, and invoke the post-publish hook prepared for Celery dispatch in HW-BE-03.",
+        "operationId": "publish_weekly_log_api_v1_homework_weekly_logs__log_id__publish_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "log_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Log Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeeklyClassLogPublishResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -764,6 +1236,530 @@
         ],
         "title": "ConsumptionSummaryResponse"
       },
+      "CourseEnrollmentTeacherSchema": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "course_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Course Id"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Student Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/EnrollmentStatus"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "learning_band": {
+            "$ref": "#/components/schemas/LearningBand"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "course_id",
+          "student_id",
+          "status",
+          "created_at",
+          "updated_at",
+          "learning_band"
+        ],
+        "title": "CourseEnrollmentTeacherSchema",
+        "description": "Private teacher/admin enrollment schema exposing learning_band."
+      },
+      "CourseRosterResponse": {
+        "properties": {
+          "course_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Course Id"
+          },
+          "course_code": {
+            "type": "string",
+            "title": "Course Code"
+          },
+          "course_name": {
+            "type": "string",
+            "title": "Course Name"
+          },
+          "curriculum_profile_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Curriculum Profile Id"
+          },
+          "students": {
+            "items": {
+              "$ref": "#/components/schemas/CourseRosterStudentSchema"
+            },
+            "type": "array",
+            "title": "Students"
+          }
+        },
+        "type": "object",
+        "required": [
+          "course_id",
+          "course_code",
+          "course_name"
+        ],
+        "title": "CourseRosterResponse",
+        "description": "Private course roster listing students and their learning bands."
+      },
+      "CourseRosterStudentSchema": {
+        "properties": {
+          "enrollment_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Enrollment Id"
+          },
+          "course_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Course Id"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Student Id"
+          },
+          "first_name": {
+            "type": "string",
+            "title": "First Name"
+          },
+          "full_name": {
+            "type": "string",
+            "title": "Full Name"
+          },
+          "status": {
+            "$ref": "#/components/schemas/EnrollmentStatus"
+          },
+          "learning_band": {
+            "$ref": "#/components/schemas/LearningBand"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enrollment_id",
+          "course_id",
+          "student_id",
+          "first_name",
+          "full_name",
+          "status",
+          "learning_band",
+          "updated_at"
+        ],
+        "title": "CourseRosterStudentSchema",
+        "description": "Private roster entry for ADMIN / assigned TEACHER with learning_band."
+      },
+      "CurriculumItemTreeSchema": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "unit_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Unit Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "item_type": {
+            "$ref": "#/components/schemas/CurriculumItemType"
+          },
+          "target_content": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Target Content"
+          },
+          "common_traps": {
+            "items": {},
+            "type": "array",
+            "title": "Common Traps"
+          },
+          "scaffolding_rules": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Scaffolding Rules"
+          },
+          "few_shot_examples": {
+            "items": {},
+            "type": "array",
+            "title": "Few Shot Examples"
+          },
+          "recycles_item_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Recycles Item Codes"
+          },
+          "sort_order": {
+            "type": "integer",
+            "title": "Sort Order"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "covered_weeks": {
+            "items": {
+              "$ref": "#/components/schemas/ItemCoveredWeekSchema"
+            },
+            "type": "array",
+            "title": "Covered Weeks",
+            "description": "Previous weeks in which this item was logged for the course"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "unit_id",
+          "code",
+          "title",
+          "item_type",
+          "target_content",
+          "common_traps",
+          "scaffolding_rules",
+          "few_shot_examples",
+          "recycles_item_codes",
+          "sort_order",
+          "version",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "CurriculumItemTreeSchema",
+        "description": "CurriculumItem enriched with prior week coverage for a specific course."
+      },
+      "CurriculumItemType": {
+        "type": "string",
+        "enum": [
+          "vocabulary",
+          "grammar",
+          "phonics",
+          "bridging",
+          "reading_writing",
+          "listening"
+        ],
+        "title": "CurriculumItemType",
+        "description": "Pedagogical category of an individual curricular item."
+      },
+      "CurriculumProfileSummarySchema": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "age_min": {
+            "type": "integer",
+            "minimum": 3.0,
+            "title": "Age Min"
+          },
+          "age_max": {
+            "type": "integer",
+            "minimum": 3.0,
+            "title": "Age Max"
+          },
+          "cefr_level": {
+            "type": "string",
+            "title": "Cefr Level"
+          },
+          "session_minutes_target": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Session Minutes Target"
+          },
+          "exercises_per_daily_pack": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Exercises Per Daily Pack"
+          },
+          "exercises_per_friday_quiz": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Exercises Per Friday Quiz"
+          },
+          "allowed_archetypes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Allowed Archetypes"
+          },
+          "band_defaults": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Band Defaults"
+          },
+          "tone_guidelines": {
+            "type": "string",
+            "title": "Tone Guidelines",
+            "default": ""
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "age_min",
+          "age_max",
+          "cefr_level",
+          "session_minutes_target",
+          "exercises_per_daily_pack",
+          "exercises_per_friday_quiz",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "CurriculumProfileSummarySchema",
+        "description": "Lightweight representation of a CurriculumProfile without nested units."
+      },
+      "CurriculumProfileTreeSchema": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "age_min": {
+            "type": "integer",
+            "minimum": 3.0,
+            "title": "Age Min"
+          },
+          "age_max": {
+            "type": "integer",
+            "minimum": 3.0,
+            "title": "Age Max"
+          },
+          "cefr_level": {
+            "type": "string",
+            "title": "Cefr Level"
+          },
+          "session_minutes_target": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Session Minutes Target"
+          },
+          "exercises_per_daily_pack": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Exercises Per Daily Pack"
+          },
+          "exercises_per_friday_quiz": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Exercises Per Friday Quiz"
+          },
+          "allowed_archetypes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Allowed Archetypes"
+          },
+          "band_defaults": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Band Defaults"
+          },
+          "tone_guidelines": {
+            "type": "string",
+            "title": "Tone Guidelines",
+            "default": ""
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "units": {
+            "items": {
+              "$ref": "#/components/schemas/CurriculumUnitTreeSchema"
+            },
+            "type": "array",
+            "title": "Units"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "age_min",
+          "age_max",
+          "cefr_level",
+          "session_minutes_target",
+          "exercises_per_daily_pack",
+          "exercises_per_friday_quiz",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "CurriculumProfileTreeSchema",
+        "description": "Complete ordered curriculum tree (units -> items) with optional coverage."
+      },
+      "CurriculumUnitTreeSchema": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "profile_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Profile Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "unit_type": {
+            "$ref": "#/components/schemas/UnitType"
+          },
+          "term": {
+            "type": "integer",
+            "maximum": 3.0,
+            "minimum": 1.0,
+            "title": "Term"
+          },
+          "sort_order": {
+            "type": "integer",
+            "title": "Sort Order"
+          },
+          "paired_unit_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paired Unit Code"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CurriculumItemTreeSchema"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "profile_id",
+          "code",
+          "title",
+          "unit_type",
+          "term",
+          "sort_order",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "CurriculumUnitTreeSchema",
+        "description": "CurriculumUnit node in a course-annotated curriculum tree."
+      },
+      "EnrollmentStatus": {
+        "type": "string",
+        "enum": [
+          "active",
+          "inactive",
+          "completed"
+        ],
+        "title": "EnrollmentStatus",
+        "description": "Lifecycle states for a student's course enrollment."
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -792,7 +1788,7 @@
           "version": {
             "type": "string",
             "title": "Version",
-            "description": "Versi\u00f3n del backend"
+            "description": "Versión del backend"
           },
           "database": {
             "type": "string",
@@ -803,7 +1799,7 @@
             "type": "string",
             "format": "date-time",
             "title": "Timestamp",
-            "description": "Marca temporal UTC de la verificaci\u00f3n"
+            "description": "Marca temporal UTC de la verificación"
           }
         },
         "type": "object",
@@ -849,6 +1845,55 @@
         ],
         "title": "HomeworkModuleHealthResponse",
         "description": "Health response confirming the isolated homework router is mounted."
+      },
+      "ItemCoveredWeekSchema": {
+        "properties": {
+          "weekly_log_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Weekly Log Id"
+          },
+          "week_start_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Week Start Date"
+          },
+          "status": {
+            "$ref": "#/components/schemas/WeeklyLogStatus"
+          }
+        },
+        "type": "object",
+        "required": [
+          "weekly_log_id",
+          "week_start_date",
+          "status"
+        ],
+        "title": "ItemCoveredWeekSchema",
+        "description": "Reference to a previous weekly log in which a curriculum item was marked."
+      },
+      "LearningBand": {
+        "type": "string",
+        "enum": [
+          "support",
+          "core",
+          "plus"
+        ],
+        "title": "LearningBand",
+        "description": "Private pedagogical learning band (strictly ADMIN / assigned TEACHER only)."
+      },
+      "LearningBandUpdateRequest": {
+        "properties": {
+          "learning_band": {
+            "$ref": "#/components/schemas/LearningBand",
+            "description": "Private pedagogical band (support | core | plus)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "learning_band"
+        ],
+        "title": "LearningBandUpdateRequest",
+        "description": "Private teacher/admin payload to update a student's learning_band."
       },
       "ModelConsumptionBreakdown": {
         "properties": {
@@ -1538,6 +2583,16 @@
         ],
         "title": "TokenUsageResponse"
       },
+      "UnitType": {
+        "type": "string",
+        "enum": [
+          "book",
+          "bridging",
+          "phonics"
+        ],
+        "title": "UnitType",
+        "description": "Classification of curricular units across Get Idiomas levels."
+      },
       "ValidationError": {
         "properties": {
           "loc": {
@@ -1577,6 +2632,268 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "WeeklyClassLogCreateRequest": {
+        "properties": {
+          "course_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Course Id",
+            "description": "Target course UUID"
+          },
+          "week_start_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Week Start Date",
+            "description": "Monday date of the target week"
+          },
+          "curriculum_item_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Curriculum Item Ids",
+            "description": "Selected curriculum item UUIDs covered during the week"
+          },
+          "teacher_notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Teacher Notes",
+            "description": "Optional weekly pedagogical focus or common class errors"
+          }
+        },
+        "type": "object",
+        "required": [
+          "course_id",
+          "week_start_date"
+        ],
+        "title": "WeeklyClassLogCreateRequest",
+        "description": "Payload to create a draft WeeklyClassLog for a course and week."
+      },
+      "WeeklyClassLogPublishResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "course_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Course Id"
+          },
+          "teacher_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Teacher Id"
+          },
+          "week_start_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Week Start Date"
+          },
+          "curriculum_item_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Curriculum Item Ids"
+          },
+          "teacher_notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Teacher Notes"
+          },
+          "status": {
+            "$ref": "#/components/schemas/WeeklyLogStatus"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "generation_hook_dispatched": {
+            "type": "boolean",
+            "title": "Generation Hook Dispatched",
+            "description": "Indicates whether the asynchronous pack-generation hook was dispatched (wired to Celery in HW-BE-03).",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "course_id",
+          "teacher_id",
+          "week_start_date",
+          "status",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "WeeklyClassLogPublishResponse",
+        "description": "Response returned when a WeeklyClassLog is published."
+      },
+      "WeeklyClassLogSchema": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "course_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Course Id"
+          },
+          "teacher_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Teacher Id"
+          },
+          "week_start_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Week Start Date"
+          },
+          "curriculum_item_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Curriculum Item Ids"
+          },
+          "teacher_notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Teacher Notes"
+          },
+          "status": {
+            "$ref": "#/components/schemas/WeeklyLogStatus"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "course_id",
+          "teacher_id",
+          "week_start_date",
+          "status",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "WeeklyClassLogSchema",
+        "description": "Serialized representation of a teacher's WeeklyClassLog."
+      },
+      "WeeklyClassLogUpdateRequest": {
+        "properties": {
+          "curriculum_item_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Curriculum Item Ids",
+            "description": "Replacement list of curriculum item UUIDs"
+          },
+          "teacher_notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Teacher Notes",
+            "description": "Updated teacher notes (explicit null clears notes)"
+          }
+        },
+        "type": "object",
+        "title": "WeeklyClassLogUpdateRequest",
+        "description": "Payload for partial/controlled updates to a WeeklyClassLog."
+      },
+      "WeeklyLogStatus": {
+        "type": "string",
+        "enum": [
+          "draft",
+          "published"
+        ],
+        "title": "WeeklyLogStatus",
+        "description": "Lifecycle states of a teacher's weekly class log."
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "type": "http",
+        "scheme": "bearer"
       }
     }
   }
