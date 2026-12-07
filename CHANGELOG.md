@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added - 2026-12-07 (HW-QA-01 — Agente 3: Deberes Inteligentes)
+- **Pedagogical Calibration Benchmark & Teacher Review Exporters (`ai_service/app/evals/homework_benchmark.py`, `ai_service/evals/run_homework_benchmark.py`)**:
+  - Built CLI runner generating calibration batches across the 3 real GET 3 calibration weeks (`Semana A`: `GET3-U2 + GET3-BM1`, `Semana B`: `GET3-U4 + GET3-BM2`, `Semana C`: `GET3-BM4`) in all 3 learning bands (`support`, `core`, `plus`) with recycled SRS items.
+  - Added automated and human-teacher-review KPI scoring against `HW-QA-01` targets (`approval_rate_pct >= 90%`, `pedagogical_error_rate_pct < 5%`), band differentiation summaries, real & projected `gemini-3.5-flash` cost per pack (`€0.000986/pack`), and `--strict-exit` CI enforcement.
+  - Built printable, XSS-escaped HTML5, Markdown, and JSON exporters with teacher-only band privacy banners and per-exercise review checkboxes, generating reference calibration artifacts in `ai_service/evals/reports/get3_calibration_report.{html,md,json}`.
+- **Calibration Refinements & Frozen Regression Suite**:
+  - Updated `guardrails.py` to apply `max_cloze_chars` to `ShortTextClozeExercise.prompt` so Cambridge A1 Movers Part 5 reading stories stay intact without relaxing prompt caps on other archetypes, and updated `mock_generator.py` to prioritize exact band-matched `few_shot_examples`.
+  - Froze automated pedagogical regression tests in `ai_service/tests/unit/test_homework_benchmark_regression.py` (126/126 `ai_service` tests passing, 95% coverage on `HW-QA-01` modules, 0 `ruff` and `mypy --strict` errors).
+
 ### Added - 2026-12-07 (HW-AI-02 — Agente 3: Deberes Inteligentes)
 - **LangGraph Homework Generator Pipeline (`ai_service/app/graphs/homework_generator/`)**:
   - Built 4-node `homework_generator_graph` (`HomeworkGraphState`) strictly isolated from the Writing pipeline (`app/graph/`):

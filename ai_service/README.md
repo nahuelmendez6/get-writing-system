@@ -87,4 +87,7 @@ pytest -v --cov=app
 ruff check .
 ruff format --check .
 mypy --strict app tests
+
+# Benchmark pedagógico de calibración GET 3 (HW-QA-01)
+python evals/run_homework_benchmark.py --provider mock --output-dir evals/reports --strict-exit
 ```

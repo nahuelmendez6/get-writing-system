@@ -1,0 +1,55 @@
+{
+  "$schema": "../../.agent-system/contracts/task_spec.schema.json",
+  "task_id": "HW-QA-01",
+  "backlog_ref": "HW-QA-01",
+  "title": "Benchmark Pedagógico de Ejercicios con Docentes",
+  "target_module": "ai_service",
+  "related_requirements": [
+    "HW-PRINCIPLE-1.1",
+    "HW-PRINCIPLE-1.2",
+    "HW-PRINCIPLE-1.4",
+    "HW-PRINCIPLE-1.5",
+    "HW-QA-01",
+    "BE-14"
+  ],
+  "summary": "Construcción del benchmark pedagógico CLI ai_service/evals/run_homework_benchmark.py y módulo tipado ai_service/app/evals/homework_benchmark.py para generar lotes de calibración sobre las 3 semanas reales de GET 3 (Semana A: GET3-U2+GET3-BM1, Semana B: GET3-U4+GET3-BM2, Semana C: GET3-BM4) en las 3 bandas (support, core, plus), exportar informes legibles HTML/Markdown/JSON para revisión docente, medir tasa aprobable (>=90%), tasa de error pedagógico (<5%) y coste medio EUR/USD, ajustar diferenciación de bandas/Movers Part 5 y congelar batería automatizada de regresión.",
+  "status": "PLANNED",
+  "database_changes": {
+    "migration_required": false,
+    "tables_affected": [],
+    "breaking_changes": false
+  },
+  "api_endpoints": [],
+  "acceptance_criteria": [
+    {
+      "scenario": "Generación de lote de calibración de 3 semanas reales de GET 3 en 3 bandas",
+      "given": "El dataset get3_curriculum.json y homework_generator_graph compilado.",
+      "when": "Se ejecuta ai_service/evals/run_homework_benchmark.py sobre Semana A, Semana B y Semana C en support, core y plus.",
+      "then": "Se generan los 9 packs válidos, se exportan informes HTML, Markdown y JSON listos para revisión docente y se cumplen los objetivos >= 90% aprobables sin edición y < 5% de errores pedagógicos."
+    },
+    {
+      "scenario": "Diferenciación verificada entre bandas support, core y plus y fidelidad Movers Part 5",
+      "given": "Los 9 packs del lote de calibración GET 3.",
+      "when": "Se auditan sus ejercicios con deterministic_validator, pedagogical_guardrail y métricas por banda.",
+      "then": "support mantiene andamiaje sin escritura libre ni huecos abiertos, plus incluye Movers Part 5 de 1-3 palabras y mayor reto, con 0 errores de trampas (mustn't vs don't have to) y 0 americanismos."
+    },
+    {
+      "scenario": "Ingesta de revisión docente humana y validación de umbrales KPI",
+      "given": "Un archivo JSON de veredictos humanos docentes sobre el lote generado.",
+      "when": "Se evalúa con evaluate_teacher_review_feedback o --teacher-review --strict-exit.",
+      "then": "Recalcula approval_rate_pct y pedagogical_error_rate_pct frente a >= 90% y < 5%, retornando exit code 0 si aprueba y 1 si falla."
+    },
+    {
+      "scenario": "Batería congelada de tests de regresión automatizados",
+      "given": "ai_service/tests/unit/test_homework_benchmark_regression.py.",
+      "when": "Se ejecuta pytest en ai_service.",
+      "then": "Todos los tests de regresión pedagógica y la suite existente pasan al 100% sin regresiones."
+    }
+  ],
+  "security_considerations": [
+    "Cero PII de menores en el lote de calibración y en los reportes HTML/Markdown/JSON.",
+    "Aviso explícito de uso interno docente sobre la confidencialidad de las bandas Support/Core/Plus en los reportes exportados.",
+    "Escapado estricto con html.escape en la generación del informe HTML para prevenir inyección XSS.",
+    "Desacoplamiento intacto: lectura del archivo JSON de currículo GET 3 sin importar código Python de backend."
+  ]
+}

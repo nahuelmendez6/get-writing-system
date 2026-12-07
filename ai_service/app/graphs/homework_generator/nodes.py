@@ -301,16 +301,17 @@ async def generate_pack_node(state: HomeworkGraphState) -> dict[str, Any]:
             sanitized_previous_prompts=sanitized_prev,
         )
     except Exception as exc:
+        err_msg = f"{type(exc).__name__}: {exc}" if str(exc) else type(exc).__name__
         logger.warning(
             "Homework LLM generation failed on attempt %d (profile=%s): %s",
             retry_count + 1,
             request.profile.code,
-            exc,
+            err_msg,
         )
         return {
             "draft_pack": None,
             "model_used": settings.LLM_MODEL_NAME,
-            "validation_errors": [f"LLM invocation error: {exc}"],
+            "validation_errors": [f"LLM invocation error: {err_msg}"],
             "deterministic_passed": False,
             "guardrail_passed": False,
         }

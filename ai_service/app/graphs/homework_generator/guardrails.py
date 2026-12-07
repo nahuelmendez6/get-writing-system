@@ -266,10 +266,16 @@ def validate_deterministic_rules(
             )
 
         # Prompt & reading length limits by learner age
-        if len(ex.prompt) > max_prompt_chars:
+        # ShortTextClozeExercise may carry a Movers Part 5 short reading passage in prompt
+        prompt_limit = (
+            max_cloze_chars
+            if isinstance(ex, ShortTextClozeExercise)
+            else max_prompt_chars
+        )
+        if len(ex.prompt) > prompt_limit:
             errors.append(
                 f"{ex.exercise_id}: prompt length ({len(ex.prompt)} chars) exceeds "
-                f"age-appropriate limit of {max_prompt_chars} chars for age_max={request.profile.age_max}."
+                f"age-appropriate limit of {prompt_limit} chars for age_max={request.profile.age_max}."
             )
         if isinstance(ex, ShortTextClozeExercise) and len(ex.text) > max_cloze_chars:
             errors.append(

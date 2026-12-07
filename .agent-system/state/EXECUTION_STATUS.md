@@ -11,7 +11,7 @@
 
 **Source**: `docs/backlog/homework-backlog.md`  
 **Strategy**: Vertical Features + AI-First (Curriculum & Teacher Checklist → AI Engine & Pedagogical Benchmark → Student Player → SRS & Families → Privacy/Hetzner)  
-**Overall Completion**: 32% (6 / 19 tasks — 6 / 17 Must Have Pilot tasks)
+**Overall Completion**: 37% (7 / 19 tasks — 7 / 17 Must Have Pilot tasks)
 
 ---
 
@@ -34,7 +34,7 @@
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `HW-AI-01` | Contratos Pydantic de Arquetipos Cerrados | Must Have | `AI-01` | `COMPLETED` | Committer |
 | `HW-AI-02` | Grafo `homework_generator_graph` con Guardrails Pedagógicos | Must Have | `HW-AI-01`, `BE-14` | `COMPLETED` | Committer |
-| `HW-QA-01` | Benchmark Pedagógico de Ejercicios con Docentes | Must Have | `HW-DATA-01`, `HW-AI-02` | `PENDING` | - |
+| `HW-QA-01` | Benchmark Pedagógico de Ejercicios con Docentes | Must Have | `HW-DATA-01`, `HW-AI-02` | `COMPLETED` | Committer |
 
 ---
 

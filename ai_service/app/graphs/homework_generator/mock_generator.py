@@ -143,6 +143,7 @@ def _adapt_few_shot_example(
     avoid_normalized: set[str],
     used_prompts: set[str],
     max_prompt_len: int,
+    max_cloze_len: int,
 ) -> dict[str, Any] | None:
     """Adapt an item's few_shot_example into a band-compliant closed-archetype exercise."""
     archetype = str(example.get("archetype", "")).strip()
@@ -151,13 +152,16 @@ def _adapt_few_shot_example(
         return None
 
     band = request.difficulty_band
+    effective_prompt_limit = (
+        max_cloze_len if archetype == "short_text_cloze" else max_prompt_len
+    )
     raw_prompt = str(example.get("prompt", "")).strip() or f"Practise {item.title}."
     prompt = _unique_prompt(
         raw_prompt,
         slot_num=slot_num,
         avoid_normalized=avoid_normalized,
         used_prompts=used_prompts,
-        max_len=max_prompt_len,
+        max_len=effective_prompt_limit,
     )
     hint = str(example.get("hint", "")).strip() or _HINTS_BY_BAND[band]
     feedback = _POSITIVE_FEEDBACK_POOL[(slot_num - 1) % len(_POSITIVE_FEEDBACK_POOL)]
@@ -487,6 +491,16 @@ def _synthesize_exercise(
     }
 
 
+def _band_priority(example_band: str, target_band: str) -> int:
+    """Order few-shot examples preferring exact band match, then closest adjacent band."""
+    if example_band == target_band:
+        return 0
+    order = {"support": 0, "core": 1, "plus": 2}
+    if example_band in order and target_band in order:
+        return abs(order[example_band] - order[target_band])
+    return 3
+
+
 def generate_mock_homework_pack(
     request: HomeworkGenerationRequest,
     sanitized_previous_prompts: list[str],
@@ -494,7 +508,7 @@ def generate_mock_homework_pack(
     """Build a complete, curriculum-faithful mock HomeworkPackOutput dict."""
     item_sequence = _plan_item_sequence(request)
     allowed_archetypes = list(request.profile.allowed_archetypes)
-    max_prompt_len, _ = get_age_length_limits(request.profile.age_max)
+    max_prompt_len, max_cloze_len = get_age_length_limits(request.profile.age_max)
 
     avoid_normalized = {
         normalize_prompt_text(p)
@@ -509,8 +523,15 @@ def generate_mock_homework_pack(
         slot_num = idx + 1
         built: dict[str, Any] | None = None
 
-        # Prefer matching few_shot_examples first for authentic syllabus fidelity
-        for ex_idx, raw_example in enumerate(item.few_shot_examples):
+        # Prioritize few_shot_examples matching the requested difficulty_band first
+        indexed_examples = sorted(
+            enumerate(item.few_shot_examples),
+            key=lambda pair: _band_priority(
+                str(pair[1].get("band", "")) if isinstance(pair[1], dict) else "",
+                request.difficulty_band,
+            ),
+        )
+        for ex_idx, raw_example in indexed_examples:
             if (item.code, ex_idx) in used_example_keys or not isinstance(raw_example, dict):
                 continue
             candidate = _adapt_few_shot_example(
@@ -521,6 +542,7 @@ def generate_mock_homework_pack(
                 avoid_normalized=avoid_normalized,
                 used_prompts=used_prompts,
                 max_prompt_len=max_prompt_len,
+                max_cloze_len=max_cloze_len,
             )
             if candidate is not None:
                 used_example_keys.add((item.code, ex_idx))

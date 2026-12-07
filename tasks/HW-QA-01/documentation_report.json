@@ -1,0 +1,18 @@
+{
+  "$schema": "../../.agent-system/contracts/documentation_report.schema.json",
+  "task_id": "HW-QA-01",
+  "documenter": "Documenter Agent",
+  "date": "2026-12-07",
+  "status": "COMPLETED",
+  "updated_docs": [
+    "CHANGELOG.md",
+    "ai_service/README.md",
+    "ai_service/evals/reports/get3_calibration_report.html",
+    "ai_service/evals/reports/get3_calibration_report.md",
+    "ai_service/evals/reports/get3_calibration_report.json"
+  ],
+  "openapi_synchronized": true,
+  "changelog_updated": true,
+  "adr_created": false,
+  "summary": "Documented HW-QA-01 GET 3 pedagogical calibration benchmark CLI, teacher review HTML/Markdown/JSON reports, calibration refinements, and frozen regression test suite in CHANGELOG.md and ai_service/README.md."
+}
