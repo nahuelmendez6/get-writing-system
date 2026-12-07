@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "esbuild tests/homework.test.tsx --bundle --platform=node --format=esm --packages=external --outfile=node_modules/.cache/homework.test.mjs && node --test node_modules/.cache/homework.test.mjs"
   },
   "dependencies": {
     "clsx": "^2.1.1",

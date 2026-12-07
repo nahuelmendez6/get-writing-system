@@ -1,0 +1,53 @@
+{
+  "$schema": "../../.agent-system/contracts/task_spec.schema.json",
+  "task_id": "HW-FE-01",
+  "backlog_ref": "HW-FE-01",
+  "title": "Vista Docente: \"Visto esta semana\" y Gestión Privada de Bandas",
+  "target_module": "frontend",
+  "related_requirements": [
+    "HW-PRINCIPLE-1.1",
+    "HW-PRINCIPLE-1.4",
+    "HW-PRINCIPLE-1.5",
+    "HW-FE-01"
+  ],
+  "summary": "Creación de la estructura aislada frontend/src/features/homework/ con tipos TypeScript estrictos sincronizados con HW-BE-02, cliente API REST tipado, entrada de navegación 'Deberes IA' exclusiva para ADMIN/TEACHER, checklist semanal interactivo (WeeklyLogChecklistPage.tsx con árbol colapsable por Libro/Bridging/Phonics, buscador instantáneo, badges 'Ya visto en semana X', notas docentes y modal de publicación) y cajón privado de bandas (CourseBandsDrawer.tsx con guardado optimista, rollback y aviso de privacidad docente).",
+  "status": "PLANNED",
+  "database_changes": {
+    "migration_required": false,
+    "tables_affected": [],
+    "breaking_changes": false
+  },
+  "api_endpoints": [],
+  "acceptance_criteria": [
+    {
+      "scenario": "Navegación docente y árbol curricular con historial semanal",
+      "given": "Un docente o administrador autenticado accede a /homework desde la entrada 'Deberes IA' en el layout existente.",
+      "when": "Selecciona curso y semana (lunes) y filtra por pestañas o buscador instantáneo.",
+      "then": "Se renderiza el árbol ordenado por Libro / Booklet, Bridging y Phonics con badges 'Ya visto en semana X' en los ítems cubiertos previamente."
+    },
+    {
+      "scenario": "Guardado de borrador y publicación semanal con modal de confirmación",
+      "given": "El docente marca uno o más ítems curriculares y opcionalmente añade notas semanales.",
+      "when": "Pulsa 'Guardar borrador' y 'Publicar deberes de la semana' confirmando en el modal resumen.",
+      "then": "Se invocan los endpoints REST de HW-BE-02, el parte pasa a published y se muestra feedback claro de éxito."
+    },
+    {
+      "scenario": "Gestión privada de bandas con guardado optimista y rollback",
+      "given": "El docente abre CourseBandsDrawer para un curso.",
+      "when": "Cambia la banda (Support / Core / Plus) de un alumno con éxito y ante un error del servidor.",
+      "then": "El aviso 'Uso interno docente: esta banda nunca es visible para alumnos ni familias' es visible; el cambio exitoso se aplica al instante y el error revierte la banda mostrando el mensaje del backend."
+    },
+    {
+      "scenario": "Estados de UI (Loading, Empty, Error, Success) y restricción frente a STUDENT",
+      "given": "Estados de carga, resultados vacíos, errores HTTP 401/403/409/422 o un usuario con rol student.",
+      "when": "Se interactúa con la pantalla o un estudiante intenta acceder a /homework.",
+      "then": "Todos los estados UI se manejan limpiamente con errores del backend y el estudiante no ve el enlace ni puede acceder a la vista."
+    }
+  ],
+  "security_considerations": [
+    "La entrada de navegación 'Deberes IA' y la ruta /homework están estrictamente restringidas a roles admin y teacher; student es redirigido a /dashboard.",
+    "CourseBandsDrawer muestra de forma explícita y permanente el aviso de uso interno docente y jamás expone learning_band en vistas de alumnos.",
+    "El frontend nunca invoca ai_service ni proveedores LLM directamente; solo consume /api/v1/homework/* del backend.",
+    "El adaptador local de vista previa de desarrollo queda deshabilitado en compilaciones de producción (import.meta.env.PROD)."
+  ]
+}

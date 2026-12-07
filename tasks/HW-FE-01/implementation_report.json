@@ -1,0 +1,38 @@
+{
+  "$schema": "../../.agent-system/contracts/implementation_report.schema.json",
+  "task_id": "HW-FE-01",
+  "implementer": "Implementer Agent",
+  "date": "2026-12-07",
+  "iteration": 1,
+  "status": "COMPLETED",
+  "created_files": [
+    "frontend/src/features/homework/types/homework.ts",
+    "frontend/src/features/homework/utils/weekUtils.ts",
+    "frontend/src/features/homework/utils/treeUtils.ts",
+    "frontend/src/features/homework/api/homeworkApi.ts",
+    "frontend/src/features/homework/api/homeworkPreviewClient.ts",
+    "frontend/src/features/homework/components/CurriculumUnitAccordion.tsx",
+    "frontend/src/features/homework/components/PublishWeeklyLogModal.tsx",
+    "frontend/src/features/homework/components/CourseBandsDrawer.tsx",
+    "frontend/src/features/homework/pages/WeeklyLogChecklistPage.tsx"
+  ],
+  "modified_files": [
+    "frontend/src/components/layout/Sidebar.tsx",
+    "frontend/src/routes/AppRoutes.tsx",
+    "frontend/package.json"
+  ],
+  "test_files": [
+    "frontend/tests/homework.test.tsx"
+  ],
+  "migrations_created": [],
+  "summary": "Implemented the isolated frontend/src/features/homework/ module with strict TypeScript contracts synced with HW-BE-02, real REST HTTP client (plus DEV-only zero-PII preview adapter), WeeklyLogChecklistPage (course & Monday week selectors, collapsible Booklet/Bridging/Phonics tree, instant search, 'Ya visto en semana X' badges, teacher notes, draft/publish workflow with confirmation modal), CourseBandsDrawer (optimistic Support/Core/Plus updates with rollback and mandatory teacher-only privacy banner), and admin/teacher-only 'Deberes IA' navigation and route guard.",
+  "preflight_checks": {
+    "formatted": true,
+    "type_checked": true,
+    "lint_passed": true,
+    "tests_passed": true
+  },
+  "known_limitations": [
+    "Until FE-01 replaces mockAuthService with real backend JWT login, local Vite development falls back to DevPreviewHomeworkApiClient when no get_access_token JWT is stored in localStorage; production builds strictly use HttpHomeworkApiClient."
+  ]
+}

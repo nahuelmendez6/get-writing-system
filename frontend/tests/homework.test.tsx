@@ -1,0 +1,499 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import test from 'node:test';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+
+import {
+  HomeworkApiError,
+  HttpHomeworkApiClient,
+  parseHomeworkApiError,
+} from '../src/features/homework/api/homeworkApi';
+import { DevPreviewHomeworkApiClient } from '../src/features/homework/api/homeworkPreviewClient';
+import {
+  CourseBandsDrawer,
+  PRIVATE_BAND_DISCLAIMER,
+} from '../src/features/homework/components/CourseBandsDrawer';
+import { CurriculumUnitAccordion } from '../src/features/homework/components/CurriculumUnitAccordion';
+import { PublishWeeklyLogModal } from '../src/features/homework/components/PublishWeeklyLogModal';
+import { WeeklyLogChecklistPage } from '../src/features/homework/pages/WeeklyLogChecklistPage';
+import { AuthProvider } from '../src/contexts/AuthContext';
+import { DataProvider } from '../src/contexts/DataContext';
+import { ToastProvider } from '../src/contexts/ToastContext';
+import type {
+  CourseRosterStudent,
+  CurriculumUnitTree,
+} from '../src/features/homework/types/homework';
+import {
+  applyOptimisticBand,
+  countBandDistribution,
+  countItemsByUnitType,
+  filterCurriculumTree,
+  formatPreviouslyCoveredLabel,
+  getPriorCoveredWeeks,
+  revertOptimisticBand,
+} from '../src/features/homework/utils/treeUtils';
+import {
+  formatShortWeekBadge,
+  formatWeekRangeLabel,
+  getIsoWeekNumber,
+  shiftMondayIsoDate,
+  toMondayIsoDate,
+} from '../src/features/homework/utils/weekUtils';
+
+// ---------------------------------------------------------------------------
+// 1. Week Utilities
+// ---------------------------------------------------------------------------
+
+test('toMondayIsoDate snaps any weekday (Mon..Sun) to the Monday of that ISO week', () => {
+  assert.equal(toMondayIsoDate('2026-09-14'), '2026-09-14'); // Monday
+  assert.equal(toMondayIsoDate('2026-09-16'), '2026-09-14'); // Wednesday
+  assert.equal(toMondayIsoDate('2026-09-19'), '2026-09-14'); // Saturday
+  assert.equal(toMondayIsoDate('2026-09-20'), '2026-09-14'); // Sunday
+  assert.equal(toMondayIsoDate('2026-09-21'), '2026-09-21'); // Next Monday
+});
+
+test('shiftMondayIsoDate shifts weeks across month and year boundaries', () => {
+  assert.equal(shiftMondayIsoDate('2026-09-28', 1), '2026-10-05');
+  assert.equal(shiftMondayIsoDate('2026-01-05', -1), '2025-12-29');
+  assert.equal(getIsoWeekNumber('2026-09-14'), 38);
+  assert.match(formatWeekRangeLabel('2026-09-14'), /14–18 sep 2026 \(Sem\. 38\)/);
+  assert.equal(formatShortWeekBadge('2026-09-14'), 'semana 38 (14 sep)');
+});
+
+// ---------------------------------------------------------------------------
+// 2. Tree Filtering, Coverage Labels & Optimistic Band Helpers
+// ---------------------------------------------------------------------------
+
+const SAMPLE_UNITS: CurriculumUnitTree[] = [
+  {
+    id: 'u-1',
+    profile_id: 'p-1',
+    code: 'GET3-U4',
+    title: 'Jobs & Duties',
+    unit_type: 'book',
+    term: 1,
+    sort_order: 1,
+    paired_unit_code: 'GET3-BM2',
+    created_at: '2026-09-01T00:00:00Z',
+    updated_at: '2026-09-01T00:00:00Z',
+    items: [
+      {
+        id: 'i-1',
+        unit_id: 'u-1',
+        code: 'GET3-U4-GRM-01',
+        title: "Obligation (have to, mustn't vs don't have to)",
+        item_type: 'grammar',
+        target_content: { structures: ["mustn't", "don't have to"] },
+        common_traps: [],
+        scaffolding_rules: {},
+        few_shot_examples: [],
+        recycles_item_codes: [],
+        sort_order: 1,
+        version: 1,
+        created_at: '2026-09-01T00:00:00Z',
+        updated_at: '2026-09-01T00:00:00Z',
+        covered_weeks: [
+          {
+            weekly_log_id: 'log-prev',
+            week_start_date: '2026-09-14',
+            status: 'published',
+          },
+          {
+            weekly_log_id: 'log-curr',
+            week_start_date: '2026-09-21',
+            status: 'draft',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'u-2',
+    profile_id: 'p-1',
+    code: 'GET3-BM2',
+    title: 'Bridging Module 2: Jobs and Duties',
+    unit_type: 'bridging',
+    term: 2,
+    sort_order: 2,
+    paired_unit_code: 'GET3-U4',
+    created_at: '2026-09-01T00:00:00Z',
+    updated_at: '2026-09-01T00:00:00Z',
+    items: [
+      {
+        id: 'i-2',
+        unit_id: 'u-2',
+        code: 'GET3-BM2-BRG-01',
+        title: 'Why / Because dialogues',
+        item_type: 'bridging',
+        target_content: { words: ['doctor', 'headache'] },
+        common_traps: [],
+        scaffolding_rules: {},
+        few_shot_examples: [],
+        recycles_item_codes: [],
+        sort_order: 1,
+        version: 1,
+        created_at: '2026-09-01T00:00:00Z',
+        updated_at: '2026-09-01T00:00:00Z',
+        covered_weeks: [],
+      },
+    ],
+  },
+];
+
+test('filterCurriculumTree filters by unitType, term, and instant search query', () => {
+  const counts = countItemsByUnitType(SAMPLE_UNITS);
+  assert.deepEqual(counts, { all: 2, book: 1, bridging: 1, phonics: 0 });
+
+  const bridgingOnly = filterCurriculumTree(SAMPLE_UNITS, {
+    unitType: 'bridging',
+    term: 'all',
+    searchQuery: '',
+  });
+  assert.equal(bridgingOnly.length, 1);
+  assert.equal(bridgingOnly[0].code, 'GET3-BM2');
+
+  const searchHit = filterCurriculumTree(SAMPLE_UNITS, {
+    unitType: 'all',
+    term: 'all',
+    searchQuery: 'headache',
+  });
+  assert.equal(searchHit.length, 1);
+  assert.equal(searchHit[0].items[0].code, 'GET3-BM2-BRG-01');
+
+  const priorWeeks = getPriorCoveredWeeks(SAMPLE_UNITS[0].items[0], '2026-09-21');
+  assert.equal(priorWeeks.length, 1);
+  assert.equal(
+    formatPreviouslyCoveredLabel(priorWeeks),
+    'Ya visto en semana 38 (14 sep)',
+  );
+});
+
+test('optimistic band update and rollback helpers preserve immutability', () => {
+  const students: CourseRosterStudent[] = [
+    {
+      enrollment_id: 'e-1',
+      course_id: 'c-1',
+      student_id: 's-1',
+      first_name: 'Alice',
+      full_name: 'Alice Demo',
+      status: 'active',
+      learning_band: 'core',
+      updated_at: '2026-09-01T00:00:00Z',
+    },
+    {
+      enrollment_id: 'e-2',
+      course_id: 'c-1',
+      student_id: 's-2',
+      first_name: 'Bruno',
+      full_name: 'Bruno Demo',
+      status: 'active',
+      learning_band: 'plus',
+      updated_at: '2026-09-01T00:00:00Z',
+    },
+  ];
+
+  const { updated, previousBand } = applyOptimisticBand(students, 's-1', 'support');
+  assert.equal(previousBand, 'core');
+  assert.equal(updated[0].learning_band, 'support');
+  assert.equal(students[0].learning_band, 'core'); // original not mutated
+  assert.deepEqual(countBandDistribution(updated), {
+    support: 1,
+    core: 0,
+    plus: 1,
+  });
+
+  const reverted = revertOptimisticBand(updated, 's-1', 'core');
+  assert.equal(reverted[0].learning_band, 'core');
+});
+
+// ---------------------------------------------------------------------------
+// 3. HttpHomeworkApiClient Contract & Error Handling
+// ---------------------------------------------------------------------------
+
+test('HttpHomeworkApiClient calls exact HW-BE-02 routes with Bearer token and parses errors', async () => {
+  const calls: Array<{ url: string; method: string; auth: string | null; body?: string }> = [];
+
+  const mockFetch: typeof fetch = async (input, init) => {
+    const url = String(input);
+    const headers = (init?.headers ?? {}) as Record<string, string>;
+    calls.push({
+      url,
+      method: init?.method ?? 'GET',
+      auth: headers.Authorization ?? null,
+      body: typeof init?.body === 'string' ? init.body : undefined,
+    });
+
+    if (url.endsWith('/publish')) {
+      return new Response(
+        JSON.stringify({
+          detail: {
+            error_code: 'WEEKLY_LOG_EMPTY_ITEMS',
+            message: 'Debe seleccionar al menos un ítem curricular.',
+            details: {},
+          },
+        }),
+        { status: 409, headers: { 'content-type': 'application/json' } },
+      );
+    }
+
+    return new Response(JSON.stringify([]), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    });
+  };
+
+  const client = new HttpHomeworkApiClient({
+    baseUrl: 'http://localhost:8000/',
+    getToken: () => 'jwt-test-token',
+    fetchImpl: mockFetch,
+  });
+
+  await client.listProfiles();
+  await client.getProfileTree('prof-1', 'course-1');
+  await client.getCourseRoster('course-1');
+  await client.updateStudentBand('course-1', 'stu-1', { learning_band: 'support' });
+  await client.listWeeklyLogs('course-1');
+
+  await assert.rejects(
+    () => client.publishWeeklyLog('log-1'),
+    (err: unknown) => {
+      assert.ok(err instanceof HomeworkApiError);
+      assert.equal(err.status, 409);
+      assert.equal(err.errorCode, 'WEEKLY_LOG_EMPTY_ITEMS');
+      assert.match(err.message, /al menos un ítem/i);
+      return true;
+    },
+  );
+
+  assert.equal(calls[0].url, 'http://localhost:8000/api/v1/homework/curriculum/profiles');
+  assert.equal(calls[0].auth, 'Bearer jwt-test-token');
+  assert.equal(
+    calls[1].url,
+    'http://localhost:8000/api/v1/homework/curriculum/profiles/prof-1/tree?course_id=course-1',
+  );
+  assert.equal(calls[2].url, 'http://localhost:8000/api/v1/homework/courses/course-1/roster');
+  assert.equal(calls[3].method, 'PATCH');
+  assert.equal(
+    calls[3].url,
+    'http://localhost:8000/api/v1/homework/courses/course-1/enrollments/stu-1/band',
+  );
+  assert.equal(calls[3].body, JSON.stringify({ learning_band: 'support' }));
+  assert.equal(
+    calls[4].url,
+    'http://localhost:8000/api/v1/homework/weekly-logs?course_id=course-1',
+  );
+
+  // Fallback status error parsing
+  const err403 = parseHomeworkApiError(403, null);
+  assert.equal(err403.status, 403);
+  assert.equal(err403.errorCode, 'FORBIDDEN');
+});
+
+// ---------------------------------------------------------------------------
+// 4. DevPreviewHomeworkApiClient Full Workflow & Guards
+// ---------------------------------------------------------------------------
+
+test('DevPreviewHomeworkApiClient enforces duplicate week and empty publish guards', async () => {
+  const client = new DevPreviewHomeworkApiClient();
+  const courses = await client.listTeacherCourses();
+  assert.ok(courses.length >= 1);
+  const course = courses[0];
+
+  const profiles = await client.listProfiles();
+  assert.equal(profiles[0].code, 'GET_3');
+
+  const tree = await client.getProfileTree(profiles[0].id, course.id);
+  const firstItem = tree.units[0].items[0];
+  assert.ok(firstItem.covered_weeks.length >= 1);
+
+  // Empty draft -> publish rejected with 409
+  const draft = await client.createWeeklyLog({
+    course_id: course.id,
+    week_start_date: '2026-10-19',
+    curriculum_item_ids: [],
+    teacher_notes: null,
+  });
+  await assert.rejects(
+    () => client.publishWeeklyLog(draft.id),
+    (err: unknown) =>
+      err instanceof HomeworkApiError &&
+      err.status === 409 &&
+      err.errorCode === 'WEEKLY_LOG_EMPTY_ITEMS',
+  );
+
+  // Duplicate week rejected with 409
+  await assert.rejects(
+    () =>
+      client.createWeeklyLog({
+        course_id: course.id,
+        week_start_date: '2026-10-19',
+        curriculum_item_ids: [firstItem.id],
+        teacher_notes: null,
+      }),
+    (err: unknown) =>
+      err instanceof HomeworkApiError &&
+      err.status === 409 &&
+      err.errorCode === 'WEEKLY_LOG_ALREADY_EXISTS',
+  );
+
+  // Update items, publish, verify status & band update
+  await client.updateWeeklyLog(draft.id, {
+    curriculum_item_ids: [firstItem.id],
+    teacher_notes: 'Focus on British English spelling',
+  });
+  const published = await client.publishWeeklyLog(draft.id);
+  assert.equal(published.status, 'published');
+  assert.ok(published.published_at);
+
+  const roster = await client.getCourseRoster(course.id);
+  const updatedBand = await client.updateStudentBand(
+    course.id,
+    roster.students[0].student_id,
+    { learning_band: 'plus' },
+  );
+  assert.equal(updatedBand.learning_band, 'plus');
+});
+
+// ---------------------------------------------------------------------------
+// 5. React Component Rendering & Privacy Disclaimer Checks
+// ---------------------------------------------------------------------------
+
+test('CurriculumUnitAccordion renders checkboxes and discreet "Ya visto en semana X" badge', () => {
+  const html = renderToStaticMarkup(
+    React.createElement(CurriculumUnitAccordion, {
+      unit: SAMPLE_UNITS[0],
+      isExpanded: true,
+      onToggleExpand: () => undefined,
+      selectedItemIds: new Set(['i-1']),
+      onToggleItem: () => undefined,
+      onToggleUnitItems: () => undefined,
+      activeWeekStartDate: '2026-09-21',
+    }),
+  );
+
+  assert.match(html, /GET3-U4/);
+  assert.match(html, /Libro \/ Booklet/);
+  assert.match(html, /Ya visto en semana 38 \(14 sep\)/);
+  assert.match(html, /1 \/ 1/);
+  assert.match(html, /Quitar unidad/);
+});
+
+test('PublishWeeklyLogModal renders confirmation summary, notes, and backend error alert', () => {
+  const html = renderToStaticMarkup(
+    React.createElement(PublishWeeklyLogModal, {
+      isOpen: true,
+      onClose: () => undefined,
+      onConfirm: async () => undefined,
+      courseName: 'GET3-MON-1740 — GET 3 Monday',
+      weekStartDate: '2026-09-21',
+      selectedItems: [SAMPLE_UNITS[0].items[0]],
+      teacherNotes: "Insistir en mustn't vs don't have to",
+      isSubmitting: false,
+      errorMessage: 'El parte semanal ya se encuentra publicado.',
+    }),
+  );
+
+  assert.match(html, /Confirmar publicación semanal/);
+  assert.match(html, /GET3-U4-GRM-01/);
+  assert.match(html, /Foco o error frecuente de esta semana/);
+  assert.match(html, /El parte semanal ya se encuentra publicado\./);
+});
+
+test('CourseBandsDrawer renders explicit private teacher disclaimer', () => {
+  const client = new DevPreviewHomeworkApiClient();
+  const html = renderToStaticMarkup(
+    React.createElement(
+      ToastProvider,
+      null,
+      React.createElement(CourseBandsDrawer, {
+        isOpen: true,
+        onClose: () => undefined,
+        courseId: '22222222-2222-4222-8222-222222222201',
+        courseName: 'GET 3 Monday 17:40',
+        apiClient: client,
+      }),
+    ),
+  );
+
+  assert.ok(html.includes(PRIVATE_BAND_DISCLAIMER));
+  assert.match(html, /role="dialog"/);
+  assert.match(html, /Bandas de aprendizaje del curso/);
+});
+
+test('WeeklyLogChecklistPage renders initial header, selectors, and Loading state cleanly', () => {
+  const store = new Map<string, string>();
+  const mockStorage: Storage = {
+    get length() {
+      return store.size;
+    },
+    clear: () => store.clear(),
+    getItem: (key: string) => store.get(key) ?? null,
+    key: (index: number) => Array.from(store.keys())[index] ?? null,
+    removeItem: (key: string) => {
+      store.delete(key);
+    },
+    setItem: (key: string, value: string) => {
+      store.set(key, String(value));
+    },
+  };
+
+  const originalStorage = (globalThis as { localStorage?: Storage }).localStorage;
+  (globalThis as { localStorage?: Storage }).localStorage = mockStorage;
+  try {
+    const client = new DevPreviewHomeworkApiClient();
+    const html = renderToStaticMarkup(
+      React.createElement(
+        ToastProvider,
+        null,
+        React.createElement(
+          AuthProvider,
+          null,
+          React.createElement(
+            DataProvider,
+            null,
+            React.createElement(WeeklyLogChecklistPage, { apiClient: client }),
+          ),
+        ),
+      ),
+    );
+
+    assert.match(html, /Deberes IA — Visto esta semana/);
+    assert.match(html, /Bandas del curso/);
+    assert.match(html, /Semana activa \(lunes\)/);
+    assert.match(html, /Cargando catálogo curricular y parte semanal/);
+  } finally {
+    if (originalStorage === undefined) {
+      delete (globalThis as { localStorage?: Storage }).localStorage;
+    } else {
+      (globalThis as { localStorage?: Storage }).localStorage = originalStorage;
+    }
+  }
+});
+
+test('Navigation and routing restrict "Deberes IA" (/homework) to admin and teacher roles only', () => {
+  const sidebarSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/layout/Sidebar.tsx'),
+    'utf-8',
+  );
+  const routesSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/routes/AppRoutes.tsx'),
+    'utf-8',
+  );
+
+  const studentSectionStart = sidebarSrc.indexOf('const studentSections');
+  const studentSectionEnd = sidebarSrc.indexOf('const sections =', studentSectionStart);
+  assert.ok(studentSectionStart > 0 && studentSectionEnd > studentSectionStart);
+
+  const studentSectionBlock = sidebarSrc.slice(studentSectionStart, studentSectionEnd);
+  assert.ok(!studentSectionBlock.includes('/homework'));
+  assert.ok(!studentSectionBlock.includes('Deberes IA'));
+
+  const beforeStudent = sidebarSrc.slice(0, studentSectionStart);
+  const matches = beforeStudent.match(/Deberes IA/g) ?? [];
+  assert.equal(matches.length, 2, 'Expected Deberes IA in both admin and teacher nav');
+
+  assert.match(routesSrc, /path="homework"/);
+  assert.match(routesSrc, /role === 'admin' \|\| role === 'teacher'/);
+});

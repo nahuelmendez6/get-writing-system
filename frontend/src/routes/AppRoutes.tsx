@@ -32,6 +32,9 @@ import { StudentProfilePage } from '../features/students/StudentProfilePage';
 // Users
 import { UserManagementPage } from '../features/users/UserManagementPage';
 
+// Homework Agent (Agente 3 — Teacher & Admin only)
+import { WeeklyLogChecklistPage } from '../features/homework/pages/WeeklyLogChecklistPage';
+
 export const AppRoutes: React.FC = () => {
   const { isAuthenticated, role } = useAuth();
 
@@ -80,6 +83,18 @@ export const AppRoutes: React.FC = () => {
         <Route path="student-progress" element={<StudentProgressOverview />} />
         <Route path="student-progress/:studentId" element={<StudentProfilePage />} />
         <Route path="my-progress" element={<StudentProfilePage isSelf={true} />} />
+
+        {/* Homework Agent (Teacher & Admin only; STUDENT redirected) */}
+        <Route
+          path="homework"
+          element={
+            role === 'admin' || role === 'teacher' ? (
+              <WeeklyLogChecklistPage />
+            ) : (
+              <Navigate to="/dashboard" replace />
+            )
+          }
+        />
 
         {/* Users (Admin Only) */}
         <Route path="users" element={<UserManagementPage />} />

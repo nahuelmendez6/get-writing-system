@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added - 2026-12-07 (HW-FE-01 — Agente 3: Deberes Inteligentes)
+- **Isolated Homework Frontend Module (`frontend/src/features/homework/`)**:
+  - Defined strict TypeScript contracts (`types/homework.ts`, 0 `any`) synchronized 1:1 with `HW-BE-02` Pydantic schemas, plus pure Monday-snapping date helpers (`utils/weekUtils.ts`) and curriculum search/coverage/optimistic-band helpers (`utils/treeUtils.ts`).
+  - Implemented `HttpHomeworkApiClient` (`api/homeworkApi.ts`) consuming `/api/v1/homework/*` with Bearer JWT auth and structured `HomeworkApiError` (`StandardErrorResponse` parsing), alongside a DEV-only zero-PII preview client (`api/homeworkPreviewClient.ts`) disabled in production builds.
+- **Teacher Weekly Checklist & Private Learning Bands UI (`HW-FE-01`)**:
+  - Added `"Deberes IA"` navigation entry exclusively to `ADMIN` and `TEACHER` sections in `frontend/src/components/layout/Sidebar.tsx` and role-guarded `/homework` route in `frontend/src/routes/AppRoutes.tsx` (`STUDENT` redirected to `/dashboard`).
+  - Built `WeeklyLogChecklistPage.tsx`, `CurriculumUnitAccordion.tsx`, and `PublishWeeklyLogModal.tsx`: course & Monday week selectors, collapsible tree by tabs (`Libro / Booklet`, `Bridging`, `Phonics`) and term (`T1–T3`), instant search, discreet `"Ya visto en semana X"` badges, optional `"Foco o error frecuente de esta semana"` notes, `"Guardar borrador"` and `"Publicar deberes de la semana"` with confirmation summary modal, and complete `Loading` / `Empty` / `Error` / `Success` UI states.
+  - Built `CourseBandsDrawer.tsx`: private `Support / Core / Plus` segmented control per student with optimistic updates, automatic rollback on server error, and permanent disclaimer (*"Uso interno docente: esta banda nunca es visible para alumnos ni familias"*).
+- **Frontend Automated Verification**:
+  - Added `npm test` (`esbuild` + Node 20 `node --test`) with 11 automated tests in `frontend/tests/homework.test.tsx` (11/11 passing, `tsc -b && vite build` clean with 0 errors).
+
 ### Added - 2026-12-07 (HW-BE-02 — Agente 3: Deberes Inteligentes)
 - **Reusable JWT Bearer Auth & RBAC (`backend/app/core/security.py`, `config.py`, `exceptions.py`)**:
   - Implemented zero-dependency RFC 7519 HS256 JWT helpers (`create_access_token`, `decode_access_token`) with constant-time HMAC-SHA256 verification and zero-PII claims (`sub`, `role`, `type`, `iat`, `exp`).

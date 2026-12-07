@@ -13,7 +13,8 @@ import {
   BarChart3, 
   Award,
   ShieldCheck,
-  GraduationCap
+  GraduationCap,
+  ClipboardCheck
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -52,6 +53,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
       items: [
         { to: '/submissions', label: 'Submissions Inbox', icon: FileCheck2 },
         { to: '/assignments', label: 'Cambridge Assignments', icon: FileText },
+        { to: '/homework', label: 'Deberes IA', icon: ClipboardCheck },
       ],
     },
     {
@@ -85,6 +87,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
     {
       title: 'Academic Management',
       items: [
+        { to: '/homework', label: 'Deberes IA', icon: ClipboardCheck },
         { to: '/assignments', label: 'Tasks & Essays', icon: FileText },
         { to: '/courses', label: 'My Courses', icon: BookOpen },
         { to: '/student-progress', label: 'Analytics & Students', icon: BarChart3 },
