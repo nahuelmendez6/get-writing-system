@@ -1,0 +1,73 @@
+{
+  "$schema": "../../.agent-system/contracts/task_spec.schema.json",
+  "task_id": "HW-FE-02",
+  "backlog_ref": "HW-FE-02",
+  "title": "Interfaz del Alumno (HomeworkPlayerPage)",
+  "target_module": "frontend",
+  "related_requirements": [
+    "HW-PRINCIPLE-1.1",
+    "HW-PRINCIPLE-1.4",
+    "HW-PRINCIPLE-1.5",
+    "HW-FE-02"
+  ],
+  "summary": "Implementación de la interfaz del alumno HomeworkPlayerPage con rutas /hw/:token (acceso público por enlace semanal) y /student/homework (autenticada STUDENT), tema visual adaptable por edad (Primaria vs Adolescentes), pantalla de bienvenida semanal, componentes interactivos táctiles para los arquetipos cerrados sin chat libre, feedback/pistas tras 1º fallo, y pantalla final de misión completada con estrellas, racha e insignias.",
+  "status": "PLANNED",
+  "database_changes": {
+    "migration_required": false,
+    "tables_affected": [],
+    "breaking_changes": false
+  },
+  "api_endpoints": [
+    {
+      "method": "GET",
+      "path": "/api/v1/homework/session/{token}",
+      "status_code": 200,
+      "response_schema": "StudentHomeworkSessionResponse"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/homework/session/{token}/answer",
+      "status_code": 200,
+      "request_schema": "HomeworkAnswerSubmitRequest",
+      "response_schema": "HomeworkAnswerResultResponse"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/homework/my-session",
+      "status_code": 200,
+      "response_schema": "StudentHomeworkSessionResponse"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/homework/my-session/answer",
+      "status_code": 200,
+      "request_schema": "HomeworkAnswerSubmitRequest",
+      "response_schema": "HomeworkAnswerResultResponse"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "scenario": "Acceso directo por enlace semanal y tema adaptable por edad",
+      "given": "Un alumno de GET 3 (8-10 años) abre /hw/:token desde móvil o tablet, o un adolescente abre /student/homework.",
+      "when": "Se carga la sesión semanal.",
+      "then": "Se aplica el tema táctil lúdico para Primaria o sobrio para Adolescentes, mostrando progreso L-V, racha y botón para iniciar la misión diaria."
+    },
+    {
+      "scenario": "Interacción cerrada con todos los arquetipos (cero chat libre)",
+      "given": "Un pack activo con arquetipos cerrados.",
+      "when": "El alumno responde mediante tarjetas táctiles sin chat libre.",
+      "then": "Cada arquetipo envía un StudentAnswerPayload tipado, muestra pista amable en el 1º fallo y avanza hasta completar el pack."
+    },
+    {
+      "scenario": "Cierre saludable de misión diaria y gamificación",
+      "given": "El alumno finaliza el último ejercicio del pack.",
+      "when": "Se recibe pack_completed=true.",
+      "then": "Se muestra la celebración con estrellas, racha e insignias y el mensaje '¡Misión de hoy completada! Vuelve mañana para otros 10 minutos'."
+    }
+  ],
+  "security_considerations": [
+    "Cero chat libre con menores: solo controles interactivos cerrados (sin campos de conversación abierta).",
+    "learning_band nunca existe en los tipos ni en la interfaz del alumno.",
+    "El modo preview solo está disponible en desarrollo (deshabilitado en builds de producción)."
+  ]
+}

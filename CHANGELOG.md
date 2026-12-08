@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added - 2026-12-08 (HW-FE-02 — Agente 3: Deberes Inteligentes · Fase 3 MVP Vertical Completa)
+- **Student Homework Player & Routes (`frontend/src/features/homework/pages/HomeworkPlayerPage.tsx`, `routes/AppRoutes.tsx`, `Sidebar.tsx`)**:
+  - Mounted public weekly-link route `/hw/:token` (direct mobile/tablet access for primary students without login redirect) and JWT-authenticated `/student/homework` route (`STUDENT` role, with `"Mis Deberes"` nav item in `Sidebar.tsx` keeping teacher-only `/homework` strictly isolated).
+  - Implemented age-adaptive visual theming (`resolvePlayerTheme(age_min, age_max)`): playful high-touch Primary UI for GET 1–4 (`<= 11` years) and sober Cambridge academic Teen UI (`>= 12` years).
+  - Built weekly welcome screen (Mon–Fri progress bar, streak, stars, `"Empezar mis 10 minutos de hoy"`), exercise progress bar, gentle Attempt-1 hint callout, star/badge celebrations, healthy daily mission completion screen (`"¡Misión de hoy completada! Vuelve mañana para otros 10 minutos"`), and full `Loading` / `Pending` / `Error` states.
+- **Closed-Archetype Interactive Cards — Zero Free Chat (`frontend/src/features/homework/components/player/`)**:
+  - Built `MultipleChoiceCard.tsx`, `DialogueResponseCard.tsx`, `FillBlankBankCard.tsx`, `WordUnscrambleCard.tsx` (tap-to-order without difficult mobile drag-and-drop), `BucketSortCard.tsx` (Caja A / Caja B item-by-item feedback), `ShortTextClozeCard.tsx` (Movers Part 4 chips & Part 5 1–3 word counter), and `PhonicsSoundMatchCard.tsx`.
+- **Typed Student API & DEV Preview Client (`types/studentSession.ts`, `api/studentHomeworkApi.ts`)**:
+  - Synchronized strict TypeScript contracts (0 `any`, zero `learning_band`) with `HW-BE-03` & `HW-BE-04`, added `HttpStudentHomeworkApiClient`, and added DEV-only `DevPreviewStudentHomeworkApiClient` (`/hw/demo`, `/hw/teen-demo`, `/student/homework`) disabled in production builds.
+  - Expanded frontend automated suite to 16/16 passing tests (`npm test`) and verified clean `tsc -b && vite build`.
+
 ### Added - 2026-12-08 (HW-BE-04 — Agente 3: Deberes Inteligentes)
 - **Auditable Attempts & Student Gamification Persistence (`backend/app/homework/models.py`, Alembic `005`)**:
   - Implemented `HomeworkAttempt` (`pack_id`, `exercise_id`, `curriculum_item_id`, `student_answer_json`, `is_correct`, `attempt_number` 1–2, `response_time_ms`) with unique idempotency constraint `uq_homework_attempts_pack_exercise_attempt`.

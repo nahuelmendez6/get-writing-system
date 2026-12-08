@@ -4,6 +4,7 @@ import path from 'node:path';
 import test from 'node:test';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter } from 'react-router-dom';
 
 import {
   HomeworkApiError,
@@ -12,12 +13,31 @@ import {
 } from '../src/features/homework/api/homeworkApi';
 import { DevPreviewHomeworkApiClient } from '../src/features/homework/api/homeworkPreviewClient';
 import {
+  DevPreviewStudentHomeworkApiClient,
+  HttpStudentHomeworkApiClient,
+} from '../src/features/homework/api/studentHomeworkApi';
+import {
   CourseBandsDrawer,
   PRIVATE_BAND_DISCLAIMER,
 } from '../src/features/homework/components/CourseBandsDrawer';
 import { CurriculumUnitAccordion } from '../src/features/homework/components/CurriculumUnitAccordion';
 import { PublishWeeklyLogModal } from '../src/features/homework/components/PublishWeeklyLogModal';
+import { BucketSortCard } from '../src/features/homework/components/player/BucketSortCard';
+import { DialogueResponseCard } from '../src/features/homework/components/player/DialogueResponseCard';
+import { FillBlankBankCard } from '../src/features/homework/components/player/FillBlankBankCard';
+import { MultipleChoiceCard } from '../src/features/homework/components/player/MultipleChoiceCard';
+import { PhonicsSoundMatchCard } from '../src/features/homework/components/player/PhonicsSoundMatchCard';
+import { ShortTextClozeCard } from '../src/features/homework/components/player/ShortTextClozeCard';
+import { WordUnscrambleCard } from '../src/features/homework/components/player/WordUnscrambleCard';
+import {
+  DAILY_MISSION_COMPLETE_MESSAGE,
+  HomeworkPlayerPage,
+} from '../src/features/homework/pages/HomeworkPlayerPage';
 import { WeeklyLogChecklistPage } from '../src/features/homework/pages/WeeklyLogChecklistPage';
+import {
+  resolvePlayerTheme,
+  type StudentHomeworkSessionResponse,
+} from '../src/features/homework/types/studentSession';
 import { AuthProvider } from '../src/contexts/AuthContext';
 import { DataProvider } from '../src/contexts/DataContext';
 import { ToastProvider } from '../src/contexts/ToastContext';
@@ -493,8 +513,9 @@ test('Navigation and routing restrict "Deberes IA" (/homework) to admin and teac
   assert.ok(studentSectionStart > 0 && studentSectionEnd > studentSectionStart);
 
   const studentSectionBlock = sidebarSrc.slice(studentSectionStart, studentSectionEnd);
-  assert.ok(!studentSectionBlock.includes('/homework'));
+  assert.ok(!studentSectionBlock.includes("to: '/homework'"));
   assert.ok(!studentSectionBlock.includes('Deberes IA'));
+  assert.ok(studentSectionBlock.includes("to: '/student/homework'"));
 
   const beforeStudent = sidebarSrc.slice(0, studentSectionStart);
   const matches = beforeStudent.match(/Deberes IA/g) ?? [];
@@ -581,4 +602,310 @@ test('HW-AI-01 ExerciseUnion enforces the exact 7 closed archetypes and rejects 
   };
 
   assert.deepEqual(samplePack.exercises.map(describeArchetype), ['mc:2', 'cl:1']);
+});
+
+// ---------------------------------------------------------------------------
+// 7. HW-FE-02 Student Homework Player (Theme, API, Closed Cards & Routes)
+// ---------------------------------------------------------------------------
+
+test('resolvePlayerTheme adapts playful primary vs sober teen visual modes', () => {
+  assert.equal(resolvePlayerTheme(6, 7), 'primary');
+  assert.equal(resolvePlayerTheme(8, 10), 'primary');
+  assert.equal(resolvePlayerTheme(12, 15), 'teen');
+  assert.equal(resolvePlayerTheme(14, 17), 'teen');
+});
+
+test('HttpStudentHomeworkApiClient calls token and JWT session/answer endpoints', async () => {
+  const calls: { url: string; method: string; auth: string | null }[] = [];
+  const fakeFetch: typeof fetch = async (input, init) => {
+    const headers = (init?.headers ?? {}) as Record<string, string>;
+    calls.push({
+      url: String(input),
+      method: init?.method ?? 'GET',
+      auth: headers.Authorization ?? null,
+    });
+    return new Response(
+      JSON.stringify({
+        student_first_name: 'Lucas',
+        course_name: 'GET 3',
+        level_code: 'GET_3',
+        age_min: 8,
+        age_max: 10,
+        session_minutes_target: 10,
+        week_start_date: '2026-10-05',
+        active_day_index: 1,
+        weekly_progress: [],
+        gamification: {
+          current_streak: 1,
+          longest_streak: 1,
+          total_stars: 5,
+          badges: [],
+        },
+        active_pack: null,
+      }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } },
+    );
+  };
+
+  const client = new HttpStudentHomeworkApiClient({
+    baseUrl: 'http://localhost:8000/api/v1',
+    getToken: () => 'jwt-teen-token',
+    fetchImpl: fakeFetch,
+  });
+
+  await client.getSessionByToken('magic-tok-123', 2);
+  await client.getMySession();
+  await client.submitAnswerByToken('magic-tok-123', {
+    pack_id: 'p-1',
+    exercise_id: 'ex-1',
+    answer: { selected_option_index: 1 },
+    response_time_ms: 1200,
+  });
+  await client.submitMyAnswer({
+    pack_id: 'p-1',
+    exercise_id: 'ex-1',
+    answer: { answer_text: "mustn't" },
+    response_time_ms: 900,
+  });
+
+  assert.equal(calls.length, 4);
+  assert.equal(
+    calls[0].url,
+    'http://localhost:8000/api/v1/homework/session/magic-tok-123?day_index=2',
+  );
+  assert.equal(calls[0].auth, null);
+  assert.equal(calls[1].url, 'http://localhost:8000/api/v1/homework/my-session');
+  assert.equal(calls[1].auth, 'Bearer jwt-teen-token');
+  assert.equal(
+    calls[2].url,
+    'http://localhost:8000/api/v1/homework/session/magic-tok-123/answer',
+  );
+  assert.equal(
+    calls[3].url,
+    'http://localhost:8000/api/v1/homework/my-session/answer',
+  );
+  assert.equal(calls[3].auth, 'Bearer jwt-teen-token');
+});
+
+test('DevPreviewStudentHomeworkApiClient runs full 6-archetype flow with hints, stars & badges', async () => {
+  const preview = new DevPreviewStudentHomeworkApiClient();
+  const session = await preview.getSessionByToken('demo');
+  assert.equal(session.student_first_name, 'Lucas');
+  assert.equal(session.active_pack?.exercises.length, 6);
+  assert.equal('learning_band' in session, false);
+
+  const packId = session.active_pack!.id;
+
+  // Ex 1 wrong attempt 1 -> hint + allow_retry=true, no revealed answer
+  const r1Fail = await preview.submitAnswerByToken('demo', {
+    pack_id: packId,
+    exercise_id: 'demo-ex-1',
+    answer: { selected_option_index: 0 },
+    response_time_ms: 1500,
+  });
+  assert.equal(r1Fail.is_correct, false);
+  assert.equal(r1Fail.allow_retry, true);
+  assert.ok(r1Fail.hint && r1Fail.hint.length > 0);
+  assert.equal(r1Fail.correct_answer, null);
+
+  // Ex 1 right attempt 2 -> unlocks "Sin rendirse"
+  const r1Ok = await preview.submitAnswerByToken('demo', {
+    pack_id: packId,
+    exercise_id: 'demo-ex-1',
+    answer: { selected_option_index: 1 },
+    response_time_ms: 1200,
+  });
+  assert.equal(r1Ok.is_correct, true);
+  assert.ok(r1Ok.newly_unlocked_badges.includes('Sin rendirse'));
+
+  // Complete remaining 5 archetypes
+  await preview.submitAnswerByToken('demo', {
+    pack_id: packId,
+    exercise_id: 'demo-ex-2',
+    answer: { selected_option_index: 0 },
+    response_time_ms: 1000,
+  });
+  await preview.submitAnswerByToken('demo', {
+    pack_id: packId,
+    exercise_id: 'demo-ex-3',
+    answer: { answer_text: 'must not' },
+    response_time_ms: 1000,
+  });
+  await preview.submitAnswerByToken('demo', {
+    pack_id: packId,
+    exercise_id: 'demo-ex-4',
+    answer: { ordered_tokens: ['Can I', 'have', 'some', 'crisps,', 'please?'] },
+    response_time_ms: 1000,
+  });
+  await preview.submitAnswerByToken('demo', {
+    pack_id: packId,
+    exercise_id: 'demo-ex-5',
+    answer: {
+      assignments: {
+        'Shout in the library': 'A',
+        'Wear a uniform on Sunday': 'B',
+        'Touch the hot cooker': 'A',
+      },
+    },
+    response_time_ms: 1000,
+  });
+  const finalRes = await preview.submitAnswerByToken('demo', {
+    pack_id: packId,
+    exercise_id: 'demo-ex-6',
+    answer: { gap_answers: { '1': 'went', '2': 'a small dog' } },
+    response_time_ms: 1000,
+  });
+
+  assert.equal(finalRes.is_correct, true);
+  assert.equal(finalRes.pack_completed, true);
+  assert.equal(finalRes.gamification.current_streak, 3);
+  assert.ok(finalRes.newly_unlocked_badges.includes('3 días seguidos'));
+});
+
+test('all closed archetype cards and HomeworkPlayerPage render cleanly with zero free chat', async () => {
+  const preview = new DevPreviewStudentHomeworkApiClient();
+  const session = await preview.getSessionByToken('demo');
+  const exercises = session.active_pack!.exercises;
+  const noop = () => undefined;
+
+  const cardHtmlParts = [
+    renderToStaticMarkup(
+      React.createElement(MultipleChoiceCard, {
+        exercise: exercises[0] as Extract<typeof exercises[number], { archetype: 'multiple_choice' }>,
+        theme: 'primary',
+        disabled: false,
+        submitting: false,
+        result: null,
+        onSubmit: noop,
+      }),
+    ),
+    renderToStaticMarkup(
+      React.createElement(DialogueResponseCard, {
+        exercise: exercises[1] as Extract<typeof exercises[number], { archetype: 'dialogue_response' }>,
+        theme: 'primary',
+        disabled: false,
+        submitting: false,
+        result: null,
+        onSubmit: noop,
+      }),
+    ),
+    renderToStaticMarkup(
+      React.createElement(FillBlankBankCard, {
+        exercise: exercises[2] as Extract<typeof exercises[number], { archetype: 'fill_blank_bank' }>,
+        theme: 'primary',
+        disabled: false,
+        submitting: false,
+        result: null,
+        onSubmit: noop,
+      }),
+    ),
+    renderToStaticMarkup(
+      React.createElement(WordUnscrambleCard, {
+        exercise: exercises[3] as Extract<typeof exercises[number], { archetype: 'word_unscramble' }>,
+        theme: 'primary',
+        disabled: false,
+        submitting: false,
+        result: null,
+        onSubmit: noop,
+      }),
+    ),
+    renderToStaticMarkup(
+      React.createElement(BucketSortCard, {
+        exercise: exercises[4] as Extract<typeof exercises[number], { archetype: 'bucket_sort' }>,
+        theme: 'primary',
+        disabled: false,
+        submitting: false,
+        result: null,
+        onSubmit: noop,
+      }),
+    ),
+    renderToStaticMarkup(
+      React.createElement(ShortTextClozeCard, {
+        exercise: exercises[5] as Extract<typeof exercises[number], { archetype: 'short_text_cloze' }>,
+        theme: 'primary',
+        disabled: false,
+        submitting: false,
+        result: null,
+        onSubmit: noop,
+      }),
+    ),
+    renderToStaticMarkup(
+      React.createElement(PhonicsSoundMatchCard, {
+        exercise: {
+          archetype: 'phonics_sound_match',
+          exercise_id: 'ph-1',
+          curriculum_item_code: 'GET1-PHON-SH',
+          prompt: "Pick the 'sh' word.",
+          audio_text: 'shop',
+          target_phoneme: '/ʃ/',
+          audio_asset_key: 'phonics/sh.mp3',
+          options: ['shop', 'cat'],
+        },
+        theme: 'primary',
+        disabled: false,
+        submitting: false,
+        result: null,
+        onSubmit: noop,
+      }),
+    ),
+  ];
+
+  for (const html of cardHtmlParts) {
+    assert.ok(html.length > 50);
+    assert.equal(html.includes('<textarea'), false);
+    assert.equal(html.includes('learning_band'), false);
+  }
+  assert.match(cardHtmlParts[1], /Shopkeeper/);
+  assert.match(cardHtmlParts[4], /Caja A/);
+  assert.match(cardHtmlParts[5], /Hueco \[1\]/);
+
+  // Welcome screen for Primary theme
+  const welcomeHtml = renderToStaticMarkup(
+    React.createElement(
+      MemoryRouter,
+      { initialEntries: ['/hw/demo'] },
+      React.createElement(HomeworkPlayerPage, {
+        mode: 'token',
+        tokenOverride: 'demo',
+        apiClient: preview,
+        initialSession: session,
+      }),
+    ),
+  );
+  assert.match(welcomeHtml, /data-player-theme="primary"/);
+  assert.match(welcomeHtml, /Empezar mis 10 minutos de hoy/);
+  assert.match(welcomeHtml, /¡Hola, Lucas!/);
+
+  // Completed mission screen for Teen theme
+  const completedTeenSession: StudentHomeworkSessionResponse = {
+    ...session,
+    student_first_name: 'Alex',
+    age_min: 13,
+    age_max: 16,
+    active_pack: {
+      ...session.active_pack!,
+      status: 'completed',
+    },
+  };
+  const completedHtml = renderToStaticMarkup(
+    React.createElement(
+      MemoryRouter,
+      { initialEntries: ['/student/homework'] },
+      React.createElement(HomeworkPlayerPage, {
+        mode: 'jwt',
+        apiClient: preview,
+        initialSession: completedTeenSession,
+      }),
+    ),
+  );
+  assert.match(completedHtml, /data-player-theme="teen"/);
+  assert.ok(completedHtml.includes(DAILY_MISSION_COMPLETE_MESSAGE));
+
+  // Verify AppRoutes registers both public /hw/:token and /student/homework
+  const routesSource = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/routes/AppRoutes.tsx'),
+    'utf-8',
+  );
+  assert.match(routesSource, /path="\/hw\/:token"/);
+  assert.match(routesSource, /path="student\/homework"/);
 });

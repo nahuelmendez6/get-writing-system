@@ -100,6 +100,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
       title: 'Main',
       items: [
         { to: '/dashboard', label: 'My Dashboard', icon: LayoutDashboard },
+        { to: '/student/homework', label: 'Mis Deberes', icon: ClipboardCheck },
       ],
     },
     {

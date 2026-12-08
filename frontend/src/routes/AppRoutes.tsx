@@ -32,8 +32,9 @@ import { StudentProfilePage } from '../features/students/StudentProfilePage';
 // Users
 import { UserManagementPage } from '../features/users/UserManagementPage';
 
-// Homework Agent (Agente 3 — Teacher & Admin only)
+// Homework Agent (Agente 3 — Teacher/Admin checklist & Student Player)
 import { WeeklyLogChecklistPage } from '../features/homework/pages/WeeklyLogChecklistPage';
+import { HomeworkPlayerPage } from '../features/homework/pages/HomeworkPlayerPage';
 
 export const AppRoutes: React.FC = () => {
   const { isAuthenticated, role } = useAuth();
@@ -54,6 +55,9 @@ export const AppRoutes: React.FC = () => {
   return (
     <Routes>
       <Route path="/login" element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <LoginPage />} />
+
+      {/* Public token-based Homework Player for primary students (GET 1-4) */}
+      <Route path="/hw/:token" element={<HomeworkPlayerPage mode="token" />} />
 
       {/* Authenticated Layout */}
       <Route
@@ -92,6 +96,18 @@ export const AppRoutes: React.FC = () => {
               <WeeklyLogChecklistPage />
             ) : (
               <Navigate to="/dashboard" replace />
+            )
+          }
+        />
+
+        {/* Homework Agent — Authenticated Student Player (Teens / STUDENT role) */}
+        <Route
+          path="student/homework"
+          element={
+            role === 'student' ? (
+              <HomeworkPlayerPage mode="jwt" />
+            ) : (
+              <Navigate to="/homework" replace />
             )
           }
         />
