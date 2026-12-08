@@ -10,9 +10,11 @@ from app.homework.models import (
     CurriculumItem,
     CurriculumProfile,
     CurriculumUnit,
+    HomeworkAttempt,
     HomeworkPack,
     HomeworkPackKind,
     HomeworkPackStatus,
+    StudentGamificationStats,
     WeeklyAccessToken,
     WeeklyClassLog,
     WeeklyLogItem,
@@ -346,6 +348,15 @@ class HomeworkPackRepository:
     """Data access layer for persisted student HomeworkPack records."""
 
     @staticmethod
+    async def get_by_id(
+        db: AsyncSession, pack_id: uuid.UUID
+    ) -> HomeworkPack | None:
+        """Fetch a HomeworkPack by UUID."""
+        stmt = select(HomeworkPack).where(HomeworkPack.id == pack_id)
+        result = await db.execute(stmt)
+        return result.scalar_one_or_none()
+
+    @staticmethod
     async def get_by_key(
         db: AsyncSession,
         *,
@@ -502,3 +513,106 @@ class WeeklyAccessTokenRepository:
         record.last_used_at = datetime.now(UTC)
         await db.flush()
         return record
+
+
+class HomeworkAttemptRepository:
+    """Data access layer for auditable student HomeworkAttempt records."""
+
+    @staticmethod
+    async def list_for_pack(
+        db: AsyncSession, pack_id: uuid.UUID
+    ) -> list[HomeworkAttempt]:
+        """List all attempts recorded for a HomeworkPack ordered chronologically."""
+        stmt = (
+            select(HomeworkAttempt)
+            .where(HomeworkAttempt.pack_id == pack_id)
+            .order_by(
+                HomeworkAttempt.created_at.asc(),
+                HomeworkAttempt.attempt_number.asc(),
+            )
+        )
+        result = await db.execute(stmt)
+        return list(result.scalars().all())
+
+    @staticmethod
+    async def list_for_exercise(
+        db: AsyncSession,
+        *,
+        pack_id: uuid.UUID,
+        exercise_id: str,
+    ) -> list[HomeworkAttempt]:
+        """List existing attempts for a specific exercise within a pack."""
+        stmt = (
+            select(HomeworkAttempt)
+            .where(
+                HomeworkAttempt.pack_id == pack_id,
+                HomeworkAttempt.exercise_id == exercise_id,
+            )
+            .order_by(HomeworkAttempt.attempt_number.asc())
+        )
+        result = await db.execute(stmt)
+        return list(result.scalars().all())
+
+    @staticmethod
+    async def create_attempt(
+        db: AsyncSession,
+        *,
+        pack_id: uuid.UUID,
+        exercise_id: str,
+        curriculum_item_id: uuid.UUID | None,
+        student_answer_json: dict[str, object],
+        is_correct: bool,
+        attempt_number: int,
+        response_time_ms: int,
+    ) -> HomeworkAttempt:
+        """Insert a HomeworkAttempt row and flush without committing."""
+        attempt = HomeworkAttempt(
+            pack_id=pack_id,
+            exercise_id=exercise_id,
+            curriculum_item_id=curriculum_item_id,
+            student_answer_json=student_answer_json,
+            is_correct=is_correct,
+            attempt_number=attempt_number,
+            response_time_ms=response_time_ms,
+        )
+        db.add(attempt)
+        await db.flush()
+        return attempt
+
+
+class StudentGamificationRepository:
+    """Data access layer for 1:1 StudentGamificationStats records."""
+
+    @staticmethod
+    async def get_by_student_id(
+        db: AsyncSession, student_id: uuid.UUID
+    ) -> StudentGamificationStats | None:
+        """Fetch a student's gamification stats if present."""
+        stmt = select(StudentGamificationStats).where(
+            StudentGamificationStats.student_id == student_id
+        )
+        result = await db.execute(stmt)
+        return result.scalar_one_or_none()
+
+    @staticmethod
+    async def get_or_create(
+        db: AsyncSession, student_id: uuid.UUID
+    ) -> StudentGamificationStats:
+        """Fetch existing StudentGamificationStats or create zero-initialized row."""
+        existing = await StudentGamificationRepository.get_by_student_id(
+            db, student_id=student_id
+        )
+        if existing is not None:
+            return existing
+
+        stats = StudentGamificationStats(
+            student_id=student_id,
+            current_streak=0,
+            longest_streak=0,
+            total_stars=0,
+            badges_json=[],
+            last_practice_date=None,
+        )
+        db.add(stats)
+        await db.flush()
+        return stats

@@ -56,8 +56,12 @@ class Settings(BaseSettings):
     AI_SERVICE_INTERNAL_API_KEY: str = ""
     AI_SERVICE_TIMEOUT_SECONDS: float = 30.0
 
-    # Homework Weekly Access Token settings (7-10 days)
+    # Homework Weekly Access Token & Gamification settings
     HOMEWORK_TOKEN_TTL_DAYS: int = 10
+    HOMEWORK_SCHOOL_WEEKDAYS: list[int] = Field(
+        default=[0, 1, 2, 3, 4],
+        description="ISO weekdays (0=Mon..6=Sun) counted for homework streaks",
+    )
 
     # CORS settings
     ALLOWED_ORIGINS: Annotated[list[str], BeforeValidator(_parse_origins)] = Field(

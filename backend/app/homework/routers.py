@@ -8,12 +8,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.database import get_db_session
 from app.core.security import require_role
+from app.homework.answer_service import HomeworkAnswerService
 from app.homework.models import CurriculumProfile, WeeklyClassLog
 from app.homework.schemas import (
     CourseEnrollmentTeacherSchema,
     CourseRosterResponse,
     CurriculumProfileSummarySchema,
     CurriculumProfileTreeSchema,
+    HomeworkAnswerResultResponse,
+    HomeworkAnswerSubmitRequest,
     HomeworkModuleHealthResponse,
     LearningBandUpdateRequest,
     StudentHomeworkSessionResponse,
@@ -332,4 +335,53 @@ async def get_my_homework_session(
         db,
         current_user=current_user,
         day_index=day_index,
+    )
+
+
+@router.post(
+    "/session/{token}/answer",
+    response_model=HomeworkAnswerResultResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Submit and deterministically grade a student exercise answer via token",
+    description=(
+        "Grade an exercise answer in pure Python (0 LLM calls, < 100 ms) using "
+        "a weekly access token. Enforces 2 attempts with hint on daily packs, "
+        "1 attempt without hint on Friday Mini-Quiz, persists HomeworkAttempt, "
+        "and updates effort-centered streaks, stars, and consistency badges."
+    ),
+)
+async def submit_homework_answer_by_token(
+    token: str,
+    payload: HomeworkAnswerSubmitRequest,
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+) -> HomeworkAnswerResultResponse:
+    """Deterministically grade a token-authenticated student's homework answer."""
+    return await HomeworkAnswerService.submit_answer_by_token(
+        db,
+        raw_token=token,
+        payload=payload,
+    )
+
+
+@router.post(
+    "/my-session/answer",
+    response_model=HomeworkAnswerResultResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Submit and deterministically grade an authenticated student's answer",
+    description=(
+        "JWT-authenticated equivalent of /session/{token}/answer for older "
+        "students (STUDENT role). Pure-Python deterministic grading with "
+        "auditable attempt persistence and gamification updates."
+    ),
+)
+async def submit_my_homework_answer(
+    payload: HomeworkAnswerSubmitRequest,
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+    current_user: Annotated[User, Depends(require_student)],
+) -> HomeworkAnswerResultResponse:
+    """Deterministically grade a JWT-authenticated STUDENT's homework answer."""
+    return await HomeworkAnswerService.submit_answer_for_authenticated_student(
+        db,
+        current_user=current_user,
+        payload=payload,
     )

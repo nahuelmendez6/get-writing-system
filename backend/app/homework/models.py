@@ -4,6 +4,7 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     Date,
     DateTime,
@@ -20,7 +21,7 @@ from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.types import JSON
 
-from app.core.models import BaseModel
+from app.core.models import Base, BaseModel, TimestampMixin
 from app.models.academic import LearningBand
 
 if TYPE_CHECKING:
@@ -493,6 +494,12 @@ class HomeworkPack(BaseModel):
         back_populates="homework_packs",
     )
     student: Mapped["User"] = relationship("User")
+    attempts: Mapped[list["HomeworkAttempt"]] = relationship(
+        "HomeworkAttempt",
+        back_populates="pack",
+        cascade="all, delete-orphan",
+        order_by="HomeworkAttempt.created_at",
+    )
 
 
 class WeeklyAccessToken(BaseModel):
@@ -547,4 +554,108 @@ class WeeklyAccessToken(BaseModel):
         "WeeklyClassLog",
         back_populates="access_tokens",
     )
+    student: Mapped["User"] = relationship("User")
+
+
+class HomeworkAttempt(BaseModel):
+    """Auditable record of a student's attempt on a single homework exercise."""
+
+    __tablename__ = "homework_attempts"
+    __table_args__ = (
+        UniqueConstraint(
+            "pack_id",
+            "exercise_id",
+            "attempt_number",
+            name="uq_homework_attempts_pack_exercise_attempt",
+        ),
+        CheckConstraint(
+            "attempt_number IN (1, 2)",
+            name="ck_homework_attempts_attempt_number_valid",
+        ),
+        CheckConstraint(
+            "response_time_ms >= 0",
+            name="ck_homework_attempts_response_time_non_negative",
+        ),
+        Index("ix_homework_attempts_pack_exercise", "pack_id", "exercise_id"),
+    )
+
+    pack_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("homework_packs.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    exercise_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    curriculum_item_id: Mapped[uuid.UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("curriculum_items.id", ondelete="RESTRICT"),
+        nullable=True,
+        index=True,
+    )
+    student_answer_json: Mapped[dict[str, Any]] = mapped_column(
+        JSON().with_variant(JSONB(), "postgresql"),
+        default=dict,
+        nullable=False,
+    )
+    is_correct: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    attempt_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    response_time_ms: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+
+    pack: Mapped["HomeworkPack"] = relationship(
+        "HomeworkPack",
+        back_populates="attempts",
+    )
+    curriculum_item: Mapped["CurriculumItem | None"] = relationship("CurriculumItem")
+
+
+class StudentGamificationStats(Base, TimestampMixin):
+    """Effort-centered student streaks, stars, and consistency badges (1:1 User)."""
+
+    __tablename__ = "student_gamification_stats"
+    __table_args__ = (
+        CheckConstraint(
+            "current_streak >= 0",
+            name="ck_student_gamification_current_streak_non_negative",
+        ),
+        CheckConstraint(
+            "longest_streak >= 0",
+            name="ck_student_gamification_longest_streak_non_negative",
+        ),
+        CheckConstraint(
+            "total_stars >= 0",
+            name="ck_student_gamification_total_stars_non_negative",
+        ),
+    )
+
+    student_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        primary_key=True,
+        nullable=False,
+    )
+    current_streak: Mapped[int] = mapped_column(
+        Integer,
+        default=0,
+        server_default="0",
+        nullable=False,
+    )
+    longest_streak: Mapped[int] = mapped_column(
+        Integer,
+        default=0,
+        server_default="0",
+        nullable=False,
+    )
+    total_stars: Mapped[int] = mapped_column(
+        Integer,
+        default=0,
+        server_default="0",
+        nullable=False,
+    )
+    badges_json: Mapped[list[str]] = mapped_column(
+        JSON().with_variant(JSONB(), "postgresql"),
+        default=list,
+        nullable=False,
+    )
+    last_practice_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+
     student: Mapped["User"] = relationship("User")

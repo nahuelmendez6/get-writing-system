@@ -66,5 +66,7 @@ backend/
 - `POST /api/v1/rubrics/{id}/criteria`: Adición de un criterio a una rúbrica existente.
 - `GET /api/v1/homework/session/{token}`: Carga de sesión semanal del alumno mediante enlace mágico (cero PII, sin respuestas ni `learning_band`).
 - `GET /api/v1/homework/my-session`: Carga de sesión semanal para alumnos autenticados vía JWT (`STUDENT`).
+- `POST /api/v1/homework/session/{token}/answer`: Evaluación determinista de respuestas (0 llamadas LLM, `< 100 ms`), persistencia de intentos y actualización de estrellas/rachas/insignias mediante enlace semanal.
+- `POST /api/v1/homework/my-session/answer`: Equivalente autenticado vía JWT (`STUDENT`) para envío y evaluación determinista de respuestas.
 - Documentación interactiva Swagger: `http://localhost:8000/docs`
 - Documentación ReDoc: `http://localhost:8000/redoc`

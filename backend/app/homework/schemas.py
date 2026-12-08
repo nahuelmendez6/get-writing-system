@@ -259,8 +259,13 @@ from app.homework.exercise_schemas import (  # noqa: E402
     WordUnscrambleExercise,
 )
 
-# Re-export HW-BE-03 student-safe session schemas
+# Re-export HW-BE-03 / HW-BE-04 student-safe session & answer schemas
 from app.homework.student_schemas import (  # noqa: E402
+    BucketSortItemGradeSchema,
+    ClozeGapGradeSchema,
+    HomeworkAnswerResultResponse,
+    HomeworkAnswerSubmitRequest,
+    StudentAnswerPayload,
     StudentBaseExercisePublicSchema,
     StudentBucketSortItemPublicSchema,
     StudentBucketSortPublicSchema,
@@ -335,6 +340,11 @@ __all__ = [
     "StudentGamificationSummarySchema",
     "StudentHomeworkPackPublicSchema",
     "StudentHomeworkSessionResponse",
+    "StudentAnswerPayload",
+    "HomeworkAnswerSubmitRequest",
+    "BucketSortItemGradeSchema",
+    "ClozeGapGradeSchema",
+    "HomeworkAnswerResultResponse",
     "sanitize_exercise_for_student",
     "sanitize_pack_for_student",
 ]

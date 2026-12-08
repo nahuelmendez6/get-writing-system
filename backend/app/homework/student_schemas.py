@@ -15,6 +15,7 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.homework.exercise_schemas import (
+    BucketKey,
     BucketSortExercise,
     DialogueResponseExercise,
     ExerciseUnion,
@@ -184,6 +185,111 @@ class StudentHomeworkSessionResponse(BaseModel):
     weekly_progress: list[WeeklyDayProgressSchema]
     gamification: StudentGamificationSummarySchema
     active_pack: StudentHomeworkPackPublicSchema | None = None
+
+
+class StudentAnswerPayload(BaseModel):
+    """Typed student answer payload covering all 7 closed archetypes."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    selected_option_index: int | None = Field(
+        default=None,
+        ge=0,
+        description=(
+            "Zero-based option index for multiple_choice, dialogue_response, "
+            "or phonics_sound_match"
+        ),
+    )
+    answer_text: str | None = Field(
+        default=None,
+        max_length=500,
+        description="Text answer for fill_blank_bank or word_unscramble",
+    )
+    ordered_tokens: list[str] | None = Field(
+        default=None,
+        max_length=16,
+        description="Tapped word tokens in order for word_unscramble",
+    )
+    assignments: dict[str, BucketKey] | None = Field(
+        default=None,
+        description="Card text -> 'A' | 'B' mapping for bucket_sort",
+    )
+    gap_answers: dict[str, str] | None = Field(
+        default=None,
+        description="Gap number ('1'..'n') -> answer text mapping for short_text_cloze",
+    )
+
+
+class HomeworkAnswerSubmitRequest(BaseModel):
+    """Request body for POST /session/{token}/answer and /my-session/answer."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    pack_id: uuid.UUID = Field(..., description="Target HomeworkPack UUID")
+    exercise_id: str = Field(
+        ...,
+        min_length=1,
+        max_length=64,
+        description="Exercise identifier within the pack",
+    )
+    answer: StudentAnswerPayload = Field(
+        ...,
+        description="Archetype-specific student response payload",
+    )
+    response_time_ms: int = Field(
+        default=0,
+        ge=0,
+        le=3_600_000,
+        description="Client-measured response latency in milliseconds",
+    )
+
+
+class BucketSortItemGradeSchema(BaseModel):
+    """Per-item grading result returned for bucket_sort answers."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    text: str
+    selected_bucket: BucketKey | None = None
+    is_correct: bool
+    expected_bucket: BucketKey | None = None
+
+
+class ClozeGapGradeSchema(BaseModel):
+    """Per-gap grading result returned for short_text_cloze answers."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    gap_number: int = Field(..., ge=1)
+    submitted_answer: str
+    is_correct: bool
+    exceeded_max_words: bool = False
+    expected_answers: list[str] | None = None
+
+
+class HomeworkAnswerResultResponse(BaseModel):
+    """Deterministic grading & gamification feedback returned to the student."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    pack_id: uuid.UUID
+    exercise_id: str
+    attempt_number: int = Field(..., ge=1, le=2)
+    max_attempts: int = Field(..., ge=1, le=2)
+    is_correct: bool
+    allow_retry: bool
+    hint: str | None = None
+    feedback_message: str
+    correct_answer: dict[str, Any] | None = None
+    item_results: list[BucketSortItemGradeSchema] | None = None
+    gap_results: list[ClozeGapGradeSchema] | None = None
+    stars_earned: int = Field(..., ge=0)
+    newly_unlocked_badges: list[str] = Field(default_factory=list)
+    pack_status: HomeworkPackStatus
+    pack_completed: bool
+    completed_exercises_count: int = Field(..., ge=0)
+    total_exercises_count: int = Field(..., ge=0)
+    gamification: StudentGamificationSummarySchema
 
 
 def sanitize_exercise_for_student(

@@ -1202,10 +1202,160 @@
           }
         }
       }
+    },
+    "/api/v1/homework/session/{token}/answer": {
+      "post": {
+        "tags": [
+          "Homework"
+        ],
+        "summary": "Submit and deterministically grade a student exercise answer via token",
+        "description": "Grade an exercise answer in pure Python (0 LLM calls, < 100 ms) using a weekly access token. Enforces 2 attempts with hint on daily packs, 1 attempt without hint on Friday Mini-Quiz, persists HomeworkAttempt, and updates effort-centered streaks, stars, and consistency badges.",
+        "operationId": "submit_homework_answer_by_token_api_v1_homework_session__token__answer_post",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HomeworkAnswerSubmitRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HomeworkAnswerResultResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/homework/my-session/answer": {
+      "post": {
+        "tags": [
+          "Homework"
+        ],
+        "summary": "Submit and deterministically grade an authenticated student's answer",
+        "description": "JWT-authenticated equivalent of /session/{token}/answer for older students (STUDENT role). Pure-Python deterministic grading with auditable attempt persistence and gamification updates.",
+        "operationId": "submit_my_homework_answer_api_v1_homework_my_session_answer_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HomeworkAnswerSubmitRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HomeworkAnswerResultResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
     "schemas": {
+      "BucketSortItemGradeSchema": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "selected_bucket": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "A",
+                  "B"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Selected Bucket"
+          },
+          "is_correct": {
+            "type": "boolean",
+            "title": "Is Correct"
+          },
+          "expected_bucket": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "A",
+                  "B"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Bucket"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text",
+          "is_correct"
+        ],
+        "title": "BucketSortItemGradeSchema",
+        "description": "Per-item grading result returned for bucket_sort answers."
+      },
       "BudgetCheckResponse": {
         "properties": {
           "can_proceed": {
@@ -1305,6 +1455,51 @@
           "active_alerts_count"
         ],
         "title": "BudgetStatusResponse"
+      },
+      "ClozeGapGradeSchema": {
+        "properties": {
+          "gap_number": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Gap Number"
+          },
+          "submitted_answer": {
+            "type": "string",
+            "title": "Submitted Answer"
+          },
+          "is_correct": {
+            "type": "boolean",
+            "title": "Is Correct"
+          },
+          "exceeded_max_words": {
+            "type": "boolean",
+            "title": "Exceeded Max Words",
+            "default": false
+          },
+          "expected_answers": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Answers"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "gap_number",
+          "submitted_answer",
+          "is_correct"
+        ],
+        "title": "ClozeGapGradeSchema",
+        "description": "Per-gap grading result returned for short_text_cloze answers."
       },
       "ConsumptionSummaryResponse": {
         "properties": {
@@ -1934,6 +2129,183 @@
         ],
         "title": "HealthCheckResponse"
       },
+      "HomeworkAnswerResultResponse": {
+        "properties": {
+          "pack_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Pack Id"
+          },
+          "exercise_id": {
+            "type": "string",
+            "title": "Exercise Id"
+          },
+          "attempt_number": {
+            "type": "integer",
+            "maximum": 2.0,
+            "minimum": 1.0,
+            "title": "Attempt Number"
+          },
+          "max_attempts": {
+            "type": "integer",
+            "maximum": 2.0,
+            "minimum": 1.0,
+            "title": "Max Attempts"
+          },
+          "is_correct": {
+            "type": "boolean",
+            "title": "Is Correct"
+          },
+          "allow_retry": {
+            "type": "boolean",
+            "title": "Allow Retry"
+          },
+          "hint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hint"
+          },
+          "feedback_message": {
+            "type": "string",
+            "title": "Feedback Message"
+          },
+          "correct_answer": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correct Answer"
+          },
+          "item_results": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/BucketSortItemGradeSchema"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Results"
+          },
+          "gap_results": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ClozeGapGradeSchema"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gap Results"
+          },
+          "stars_earned": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Stars Earned"
+          },
+          "newly_unlocked_badges": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Newly Unlocked Badges"
+          },
+          "pack_status": {
+            "$ref": "#/components/schemas/HomeworkPackStatus"
+          },
+          "pack_completed": {
+            "type": "boolean",
+            "title": "Pack Completed"
+          },
+          "completed_exercises_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Completed Exercises Count"
+          },
+          "total_exercises_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total Exercises Count"
+          },
+          "gamification": {
+            "$ref": "#/components/schemas/StudentGamificationSummarySchema"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "pack_id",
+          "exercise_id",
+          "attempt_number",
+          "max_attempts",
+          "is_correct",
+          "allow_retry",
+          "feedback_message",
+          "stars_earned",
+          "pack_status",
+          "pack_completed",
+          "completed_exercises_count",
+          "total_exercises_count",
+          "gamification"
+        ],
+        "title": "HomeworkAnswerResultResponse",
+        "description": "Deterministic grading & gamification feedback returned to the student."
+      },
+      "HomeworkAnswerSubmitRequest": {
+        "properties": {
+          "pack_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Pack Id",
+            "description": "Target HomeworkPack UUID"
+          },
+          "exercise_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Exercise Id",
+            "description": "Exercise identifier within the pack"
+          },
+          "answer": {
+            "$ref": "#/components/schemas/StudentAnswerPayload",
+            "description": "Archetype-specific student response payload"
+          },
+          "response_time_ms": {
+            "type": "integer",
+            "maximum": 3600000.0,
+            "minimum": 0.0,
+            "title": "Response Time Ms",
+            "description": "Client-measured response latency in milliseconds",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "pack_id",
+          "exercise_id",
+          "answer"
+        ],
+        "title": "HomeworkAnswerSubmitRequest",
+        "description": "Request body for POST /session/{token}/answer and /my-session/answer."
+      },
       "HomeworkModuleHealthResponse": {
         "properties": {
           "module": {
@@ -2408,6 +2780,90 @@
           "updated_at"
         ],
         "title": "RubricRead"
+      },
+      "StudentAnswerPayload": {
+        "properties": {
+          "selected_option_index": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Selected Option Index",
+            "description": "Zero-based option index for multiple_choice, dialogue_response, or phonics_sound_match"
+          },
+          "answer_text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer Text",
+            "description": "Text answer for fill_blank_bank or word_unscramble"
+          },
+          "ordered_tokens": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 16
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ordered Tokens",
+            "description": "Tapped word tokens in order for word_unscramble"
+          },
+          "assignments": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string",
+                  "enum": [
+                    "A",
+                    "B"
+                  ]
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignments",
+            "description": "Card text -> 'A' | 'B' mapping for bucket_sort"
+          },
+          "gap_answers": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gap Answers",
+            "description": "Gap number ('1'..'n') -> answer text mapping for short_text_cloze"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "StudentAnswerPayload",
+        "description": "Typed student answer payload covering all 7 closed archetypes."
       },
       "StudentBucketSortItemPublicSchema": {
         "properties": {

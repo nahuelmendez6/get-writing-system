@@ -11,7 +11,7 @@
 
 **Source**: `docs/backlog/homework-backlog.md`  
 **Strategy**: Vertical Features + AI-First (Curriculum & Teacher Checklist → AI Engine & Pedagogical Benchmark → Student Player → SRS & Families → Privacy/Hetzner)  
-**Overall Completion**: 42% (8 / 19 tasks — 8 / 17 Must Have Pilot tasks)
+**Overall Completion**: 47% (9 / 19 tasks — 9 / 17 Must Have Pilot tasks)
 
 ---
 
@@ -44,7 +44,7 @@
 | ID | Tarea | Prioridad | Dependencias | Estado | Responsable |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `HW-BE-03` | Persistencia de Packs, Worker Celery y Enlaces Semanales | Must Have | `HW-BE-02`, `HW-AI-02`, `BE-10` | `COMPLETED` | Committer |
-| `HW-BE-04` | Evaluador Determinista de Respuestas y Gamificación por Constancia | Must Have | `HW-BE-03` | `PENDING` | - |
+| `HW-BE-04` | Evaluador Determinista de Respuestas y Gamificación por Constancia | Must Have | `HW-BE-03` | `COMPLETED` | Committer |
 | `HW-FE-02` | Interfaz del Alumno (`HomeworkPlayerPage`) | Must Have | `HW-BE-04` | `PENDING` | - |
 
 ---

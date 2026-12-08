@@ -1,0 +1,66 @@
+{
+  "$schema": "../../.agent-system/contracts/task_spec.schema.json",
+  "task_id": "HW-BE-04",
+  "backlog_ref": "HW-BE-04",
+  "title": "Evaluador Determinista de Respuestas y Gamificación por Constancia",
+  "target_module": "backend",
+  "related_requirements": [
+    "HW-PRINCIPLE-1.1",
+    "HW-PRINCIPLE-1.3",
+    "HW-PRINCIPLE-1.4",
+    "HW-PRINCIPLE-1.5",
+    "HW-PRINCIPLE-1.6",
+    "HW-BE-04"
+  ],
+  "summary": "Implementación de HomeworkAttempt y StudentGamificationStats (migración Alembic 005), evaluador determinista en Python puro para los 7 arquetipos con normalización británica y regla de 2 intentos / 1 intento en viernes, motor de gamificación centrado en constancia sin pérdida de vidas y endpoints POST /api/v1/homework/session/{token}/answer y POST /api/v1/homework/my-session/answer.",
+  "status": "PLANNED",
+  "database_changes": {
+    "migration_required": true,
+    "tables_affected": [
+      "homework_attempts",
+      "student_gamification_stats"
+    ],
+    "breaking_changes": false
+  },
+  "api_endpoints": [
+    {
+      "method": "POST",
+      "path": "/api/v1/homework/session/{token}/answer",
+      "status_code": 200,
+      "request_schema": "HomeworkAnswerSubmitRequest",
+      "response_schema": "HomeworkAnswerResultResponse"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/homework/my-session/answer",
+      "status_code": 200,
+      "request_schema": "HomeworkAnswerSubmitRequest",
+      "response_schema": "HomeworkAnswerResultResponse"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "scenario": "Evaluación determinista de los 7 arquetipos con normalización británica",
+      "given": "Ejercicios de los 7 arquetipos incluyendo contracciones británicas, bucket_sort y short_text_cloze Part 4/5.",
+      "when": "Se evalúan respuestas válidas e inválidas mediante ExerciseGraderService.",
+      "then": "Se corrigen en Python puro en < 100 ms aceptando equivalencias británicas, evaluando ítem a ítem y hueco a hueco con límite de 1-3 palabras."
+    },
+    {
+      "scenario": "Regla de 2 intentos en packs diarios y 1 intento en friday_quiz",
+      "given": "Un pack diario y un pack friday_quiz.",
+      "when": "El alumno falla en intento 1 y luego reintenta en intento 2.",
+      "then": "En diario intento 1 devuelve allow_retry=true y hint sin desvelar la respuesta; en intento 2 desvela correct_answer; en friday_quiz cierra en intento 1 sin pista."
+    },
+    {
+      "scenario": "Gamificación por constancia, rachas sin penalizar fin de semana e insignias",
+      "given": "Un alumno que completa ejercicios y packs entre viernes y lunes y acierta al 2º intento.",
+      "when": "Envía respuestas vía POST /session/{token}/answer o POST /my-session/answer.",
+      "then": "Se registran los HomeworkAttempt, se cierra el pack como completed, la racha avanza sin romperse en fin de semana y se desbloquean las insignias correspondientes."
+    }
+  ],
+  "security_considerations": [
+    "Las respuestas enviadas se validan contra la propiedad del pack del alumno autenticado o del WeeklyAccessToken.",
+    "correct_answer nunca se filtra en intento 1 de packs diarios.",
+    "learning_band y band_snapshot jamás se exponen en las respuestas de corrección."
+  ]
+}

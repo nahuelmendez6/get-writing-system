@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added - 2026-12-08 (HW-BE-04 — Agente 3: Deberes Inteligentes)
+- **Auditable Attempts & Student Gamification Persistence (`backend/app/homework/models.py`, Alembic `005`)**:
+  - Implemented `HomeworkAttempt` (`pack_id`, `exercise_id`, `curriculum_item_id`, `student_answer_json`, `is_correct`, `attempt_number` 1–2, `response_time_ms`) with unique idempotency constraint `uq_homework_attempts_pack_exercise_attempt`.
+  - Implemented `StudentGamificationStats` (`student_id` PK/FK, `current_streak`, `longest_streak`, `total_stars`, `badges_json`, `last_practice_date`) and reversible Alembic migration `005_create_homework_attempts_and_gamification.py`.
+- **Pure-Python Deterministic Grader (`backend/app/homework/grader.py`)**:
+  - Built `ExerciseGraderService` evaluating all 7 closed interactive archetypes in pure Python (0 LLM calls, `< 100 ms`), with British English text normalization (case, whitespace, punctuation, curly apostrophes, bidirectional contractions such as `don't` ↔ `do not`, `mustn't` ↔ `must not`, `it's got` ↔ `it has got`, `I've got` ↔ `I have got`, `I'd like` ↔ `I would like`).
+  - Added item-by-item `bucket_sort` evaluation, gap-by-gap `short_text_cloze` evaluation enforcing Cambridge A1 Movers Part 5 1–3 word limits, 2-attempt rule with hint on `daily`/`phonics` packs (never leaking answers on Attempt 1), and 1-attempt no-hint rule on `friday_quiz`.
+- **Effort-Centered Gamification & Answer Endpoints (`backend/app/homework/gamification.py`, `answer_service.py`, `session_service.py`, `routers.py`)**:
+  - Built `GamificationService` awarding effort/completion stars without life penalties, weekday-aware streaks surviving weekends (`HOMEWORK_SCHOOL_WEEKDAYS`), and consistency badges (`Primer paso`, `3 días seguidos`, `Semana completa`, `Sin rendirse`, `Campeón del viernes`).
+  - Exposed `POST /api/v1/homework/session/{token}/answer` and `POST /api/v1/homework/my-session/answer`, wired live persisted stats into `GET /session/{token}` and `GET /my-session`, synchronized `backend/openapi.json` (23 paths), and added 13 unit/integration tests.
+
 ### Added - 2026-12-08 (HW-BE-03 — Agente 3: Deberes Inteligentes)
 - **Homework Pack & Weekly Access Token Persistence (`backend/app/homework/models.py`, Alembic `004`)**:
   - Implemented `HomeworkPack` (`student_id`, `weekly_log_id`, `pack_type: daily | friday_quiz | phonics`, `day_index` 1–5, `target_date`, `band_snapshot`, `pack_title`, `estimated_minutes`, `exercises_json`, `prompt_version`, `model_used`, `token_usage_json`, `status: pending | ready | in_progress | completed | failed`, `completed_at`) with idempotency constraint `uq_homework_packs_log_student_day`.

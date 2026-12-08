@@ -21,6 +21,7 @@ from app.homework.pack_service import (
 from app.homework.repositories import (
     CourseHomeworkRepository,
     HomeworkPackRepository,
+    StudentGamificationRepository,
     WeeklyAccessTokenRepository,
     WeeklyClassLogRepository,
 )
@@ -116,6 +117,20 @@ class HomeworkSessionService:
             profile.session_minutes_target if profile is not None else 10
         )
 
+        stats = await StudentGamificationRepository.get_by_student_id(
+            db, student_id=student.id
+        )
+        gamification_summary = (
+            StudentGamificationSummarySchema(
+                current_streak=stats.current_streak,
+                longest_streak=stats.longest_streak,
+                total_stars=stats.total_stars,
+                badges=list(stats.badges_json or []),
+            )
+            if stats is not None
+            else StudentGamificationSummarySchema()
+        )
+
         return StudentHomeworkSessionResponse(
             student_first_name=student.first_name,
             course_name=course.name,
@@ -129,7 +144,7 @@ class HomeworkSessionService:
                 week_start_date=weekly_log.week_start_date,
                 packs_by_day=packs_by_day,
             ),
-            gamification=StudentGamificationSummarySchema(),
+            gamification=gamification_summary,
             active_pack=(
                 sanitize_pack_for_student(active_pack)
                 if active_pack is not None
