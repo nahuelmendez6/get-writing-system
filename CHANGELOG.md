@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added - 2026-12-08 (HW-AI-03 — Agente 3: Deberes Inteligentes · Fase 4)
+- **Anonymized Weekly Family Summary Contracts (`ai_service/app/schemas/homework.py`, decoupled mirror in `backend/app/homework/exercise_schemas.py`)**:
+  - Defined `FamilySummaryRequest` (`student_first_name` only — rejecting emails/surnames, `level_name`, `week_label`, `days_practiced`, `total_minutes`, `current_streak`, `topics_covered`, nullable `friday_quiz_score`, `mastered_topics`, `review_topics`, `common_traps_hit`, `language: "es"`).
+  - Defined `FamilySummaryOutput` with 4 structured Spanish blocks (`what_we_worked_on`, `effort_and_consistency`, `strengths_and_next_steps`, `home_tip_2min`) plus `model_used`, `prompt_version` (`fam_sum_v1.0`), and `BE-14` `token_usage`.
+- **LangGraph `family_summary_graph` & Internal Endpoint (`ai_service/app/graphs/family_summary/`, `app/api/v1/endpoints/homework.py`)**:
+  - Built 3-node compiled `StateGraph` (`prepare_family_context` → `generate_family_summary` → `validate_family_summary`) with ZDR enforcement (`ZDRClientManager`, `enforce_zdr_policy`), bounded retry loop (`MAX_RETRIES = 2`, HTTP `502` on exhaustion), and Spanish guardrails enforcing mobile reading cap (`<= 180` words / `< 40s`), warm guilt-free tone (0–1 days and 5/5 perfect), zero `learning_band` leakage, zero hard PII, and strict factual fidelity (never fabricates quiz scores when `None`).
+  - Exposed `POST /internal/homework/family-summary` protected by `verify_internal_api_key`, synchronized `ai_service/openapi.json` (12 paths) and `ai_service/README.md`, and added unit + API tests in `ai_service/tests/unit/test_family_summary_graph.py` (131/131 `ai_service` tests passing, 0 `ruff`/`mypy --strict` errors).
+
 ### Added - 2026-12-08 (HW-BE-05 — Agente 3: Deberes Inteligentes · Fase 4)
 - **Spaced-Repetition Mastery Model & Migration (`backend/app/homework/models.py`, Alembic `006`)**:
   - Implemented `StudentConceptMastery` (`student_id`, `curriculum_item_id`, `mastery_score` 0–100, `consecutive_correct`, `total_attempts`, `total_errors`, `interval_days`, `next_review_at`, `last_practiced_at`) with unique constraint `uq_student_concept_mastery_student_item` and due-item composite index.

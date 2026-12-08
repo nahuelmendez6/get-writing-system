@@ -71,6 +71,11 @@ Aislado en `ai_service/app/graphs/homework_generator/` sin alterar el módulo de
    └── (Aprobado o reintentos agotados) ──► [END]
 ```
 
+### Grafo `family_summary_graph` (`POST /internal/homework/family-summary` — HW-AI-03)
+
+- **Prompt versionado (`fam_sum_v1.0`)**: Genera 4 bloques estructurados en castellano (`what_we_worked_on`, `effort_and_consistency`, `strengths_and_next_steps`, `home_tip_2min`) para lectura móvil en `< 40 s` (`<= 180` palabras).
+- **Guardrails & ZDR**: Tono cálido sin culpa (incluso con 0 días practicados), cero mención de `learning_band`, cero PII duro, fidelidad estricta a `days_practiced` y `friday_quiz_score` (`None` nunca inventa notas), reintentos acotados (`MAX_RETRIES = 2`) y reporte `BE-14` (`token_usage`).
+
 ## Ejecución Local y Pruebas
 
 ```bash

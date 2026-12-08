@@ -1,10 +1,16 @@
-"""Internal FastAPI endpoints for Agente 3 Homework generation (HW-AI-02)."""
+"""Internal FastAPI endpoints for Agente 3 Homework & Family Summary (HW-AI-02/03)."""
 
 from fastapi import APIRouter, Depends, status
 
 from app.core.internal_auth import verify_internal_api_key
+from app.graphs.family_summary import run_family_summary_pipeline
 from app.graphs.homework_generator import run_homework_generator_pipeline
-from app.schemas.homework import HomeworkGenerationRequest, HomeworkPackOutput
+from app.schemas.homework import (
+    FamilySummaryOutput,
+    FamilySummaryRequest,
+    HomeworkGenerationRequest,
+    HomeworkPackOutput,
+)
 
 router = APIRouter()
 
@@ -25,3 +31,21 @@ async def generate_homework_pack(
     payload: HomeworkGenerationRequest,
 ) -> HomeworkPackOutput:
     return await run_homework_generator_pipeline(payload)
+
+
+@router.post(
+    "/family-summary",
+    response_model=FamilySummaryOutput,
+    status_code=status.HTTP_200_OK,
+    dependencies=[Depends(verify_internal_api_key)],
+    summary="Generate a warm, factual Spanish weekly summary for families",
+    description=(
+        "Executes family_summary_graph (fam_sum_v1.0) with ZDR enforcement, "
+        "mobile reading cap (<40s), guilt-free Spanish tone, zero learning_band "
+        "leakage, factual fidelity, bounded retries (max 2), and BE-14 token_usage."
+    ),
+)
+async def generate_family_summary(
+    payload: FamilySummaryRequest,
+) -> FamilySummaryOutput:
+    return await run_family_summary_pipeline(payload)

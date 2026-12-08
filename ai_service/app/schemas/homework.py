@@ -755,3 +755,157 @@ class HomeworkPackOutput(BaseModel):
                 )
             seen.add(exercise.exercise_id)
         return self
+
+
+class FamilySummaryRequest(BaseModel):
+    """Anonymized weekly activity payload for generating a Spanish family summary."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    student_first_name: str = Field(
+        ...,
+        min_length=1,
+        max_length=40,
+        description="Student first name only (no surname, email, or ID)",
+    )
+    level_name: str = Field(
+        ...,
+        min_length=2,
+        max_length=100,
+        description="Human-readable level name (e.g. GET 3)",
+    )
+    week_label: str = Field(
+        ...,
+        min_length=3,
+        max_length=100,
+        description="Human-readable week label (e.g. 'Semana del 5 al 9 de octubre')",
+    )
+    days_practiced: int = Field(..., ge=0, le=7)
+    total_minutes: int = Field(..., ge=0, le=600)
+    current_streak: int = Field(..., ge=0, le=365)
+    topics_covered: list[str] = Field(
+        ...,
+        min_length=1,
+        max_length=20,
+        description="Weekly topics taught in class",
+    )
+    friday_quiz_score: float | None = Field(
+        default=None,
+        ge=0.0,
+        le=100.0,
+        description="Friday Mini-Quiz percentage score (0-100), or None if not taken",
+    )
+    mastered_topics: list[str] = Field(
+        default_factory=list,
+        max_length=20,
+        description="Topics mastered (>= 80% accuracy)",
+    )
+    review_topics: list[str] = Field(
+        default_factory=list,
+        max_length=20,
+        description="Topics to reinforce automatically next week (< 80% accuracy)",
+    )
+    common_traps_hit: list[str] = Field(
+        default_factory=list,
+        max_length=15,
+        description="Typical Spanish-speaker mistakes observed during the week",
+    )
+    language: Literal["es"] = "es"
+
+    @field_validator("student_first_name")
+    @classmethod
+    def _validate_first_name_only(cls, value: str) -> str:
+        stripped = " ".join(value.strip().split())
+        if not stripped:
+            raise ValueError("student_first_name must not be blank.")
+        if "@" in stripped:
+            raise ValueError("student_first_name must not contain an email address.")
+        if len(stripped.split()) > 2:
+            raise ValueError(
+                "student_first_name must contain only the student's first name "
+                "(no surnames)."
+            )
+        return stripped
+
+    @field_validator("level_name", "week_label")
+    @classmethod
+    def _strip_required_labels(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("Field must not be blank.")
+        return stripped
+
+    @field_validator(
+        "topics_covered",
+        "mastered_topics",
+        "review_topics",
+        "common_traps_hit",
+    )
+    @classmethod
+    def _clean_topic_lists(cls, values: list[str]) -> list[str]:
+        cleaned: list[str] = []
+        seen: set[str] = set()
+        for raw in values:
+            stripped = raw.strip()
+            if not stripped:
+                continue
+            norm = _normalize_text(stripped)
+            if norm not in seen:
+                seen.add(norm)
+                cleaned.append(stripped)
+        return cleaned
+
+    @model_validator(mode="after")
+    def _validate_non_empty_topics(self) -> Self:
+        if not self.topics_covered:
+            raise ValueError("topics_covered must contain at least one topic.")
+        return self
+
+
+class FamilySummaryOutput(BaseModel):
+    """4-block warm Spanish weekly family summary (mobile reading < 40 seconds)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    what_we_worked_on: str = Field(
+        ...,
+        min_length=15,
+        max_length=420,
+        description="Clear jargon-free summary of the week's topics in Spanish",
+    )
+    effort_and_consistency: str = Field(
+        ...,
+        min_length=15,
+        max_length=420,
+        description="Empathetic recognition of habit or guilt-free invitation",
+    )
+    strengths_and_next_steps: str = Field(
+        ...,
+        min_length=15,
+        max_length=420,
+        description="What the student masters and what we will reinforce next week",
+    )
+    home_tip_2min: str = Field(
+        ...,
+        min_length=15,
+        max_length=420,
+        description="Concrete 2-minute micro-activity for parents at home",
+    )
+    model_used: str = Field(..., min_length=1, max_length=100)
+    prompt_version: str = Field(..., min_length=1, max_length=50)
+    token_usage: HomeworkTokenUsage
+
+    @field_validator(
+        "what_we_worked_on",
+        "effort_and_consistency",
+        "strengths_and_next_steps",
+        "home_tip_2min",
+        "model_used",
+        "prompt_version",
+    )
+    @classmethod
+    def _strip_blocks(cls, value: str) -> str:
+        stripped = " ".join(value.strip().split())
+        if not stripped:
+            raise ValueError("Summary blocks and metadata must not be blank.")
+        return stripped

@@ -1,0 +1,54 @@
+{
+  "$schema": "../../.agent-system/contracts/task_spec.schema.json",
+  "task_id": "HW-AI-03",
+  "backlog_ref": "HW-AI-03",
+  "title": "Grafo de Resumen Semanal para Familias (family_summary_graph)",
+  "target_module": "ai_service",
+  "related_requirements": [
+    "HW-PRINCIPLE-1.2",
+    "HW-PRINCIPLE-1.5",
+    "HW-AI-03"
+  ],
+  "summary": "Implementación de contratos anonimizados FamilySummaryRequest y FamilySummaryOutput (4 bloques en castellano + BE-14 token_usage), grafo LangGraph family_summary_graph (fam_sum_v1.0) con ZDR, validación de longitud móvil (<40s), tono cálido sin culpa ni jerga y fidelidad estricta a datos reales, y endpoint interno POST /internal/homework/family-summary.",
+  "status": "PLANNED",
+  "database_changes": {
+    "migration_required": false,
+    "tables_affected": [],
+    "breaking_changes": false
+  },
+  "api_endpoints": [
+    {
+      "method": "POST",
+      "path": "/internal/homework/family-summary",
+      "status_code": 200,
+      "request_schema": "FamilySummaryRequest",
+      "response_schema": "FamilySummaryOutput"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "scenario": "Generación en castellano para semana estándar y perfecta (5/5)",
+      "given": "Un FamilySummaryRequest con 5 días practicados, nota de Mini-Quiz y temas dominados/a repasar.",
+      "when": "Se invoca POST /internal/homework/family-summary.",
+      "then": "Devuelve 200 OK con 4 bloques en castellano claros (<40s móvil), sin jerga ni mención de bandas, fieles a los datos reales y con token_usage."
+    },
+    {
+      "scenario": "Caso extremo de 0 días practicados y sin Mini-Quiz",
+      "given": "Un FamilySummaryRequest con days_practiced=0, total_minutes=0 y friday_quiz_score=null.",
+      "when": "Se ejecuta family_summary_graph.",
+      "then": "Genera una invitación amable sin culpa, sin inventar notas ni práctica inexistente y proponiendo un consejo de 2 minutos en casa."
+    },
+    {
+      "scenario": "Guardrail de fidelidad, longitud móvil y privacidad",
+      "given": "Un borrador con tono culpabilizador, exceso de longitud, fuga de banda (support/core/plus) o nota inventada.",
+      "when": "Pasa por validate_family_summary.",
+      "then": "Rechaza el borrador y activa reintento con retroalimentación (máx. 2 reintentos) o devuelve HTTP 502 si se agotan."
+    }
+  ],
+  "security_considerations": [
+    "Solo acepta student_first_name (sin apellidos ni emails; valida ausencia de @).",
+    "ZDR obligatorio vía ZDRClientManager y enforce_zdr_policy.",
+    "Cero mención de learning_band (support/core/plus) y cero PII en logs o salidas.",
+    "Endpoint protegido con verify_internal_api_key (X-Internal-API-Key)."
+  ]
+}

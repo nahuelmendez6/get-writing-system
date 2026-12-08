@@ -360,6 +360,82 @@
         }
       }
     },
+    "/internal/v1/homework/family-summary": {
+      "post": {
+        "tags": [
+          "Homework"
+        ],
+        "summary": "Generate a warm, factual Spanish weekly summary for families",
+        "description": "Executes family_summary_graph (fam_sum_v1.0) with ZDR enforcement, mobile reading cap (<40s), guilt-free Spanish tone, zero learning_band leakage, factual fidelity, bounded retries (max 2), and BE-14 token_usage.",
+        "operationId": "generate_family_summary_internal_v1_homework_family_summary_post",
+        "parameters": [
+          {
+            "name": "X-Internal-API-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Internal-Api-Key"
+            }
+          },
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FamilySummaryRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FamilySummaryOutput"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/internal/homework/generate": {
       "post": {
         "tags": [
@@ -419,6 +495,82 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HomeworkPackOutput"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/homework/family-summary": {
+      "post": {
+        "tags": [
+          "Homework"
+        ],
+        "summary": "Generate a warm, factual Spanish weekly summary for families",
+        "description": "Executes family_summary_graph (fam_sum_v1.0) with ZDR enforcement, mobile reading cap (<40s), guilt-free Spanish tone, zero learning_band leakage, factual fidelity, bounded retries (max 2), and BE-14 token_usage.",
+        "operationId": "generate_family_summary_internal_homework_family_summary_post",
+        "parameters": [
+          {
+            "name": "X-Internal-API-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Internal-Api-Key"
+            }
+          },
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FamilySummaryRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FamilySummaryOutput"
                 }
               }
             }
@@ -1103,7 +1255,7 @@
             },
             "type": "array",
             "title": "Praise Highlights",
-            "description": "Target grammar or vocabulary highlights worthy of praise (✓)"
+            "description": "Target grammar or vocabulary highlights worthy of praise (\u2713)"
           },
           "correction_mode": {
             "anyOf": [
@@ -1205,6 +1357,179 @@
           "execution_time_seconds"
         ],
         "title": "EvaluationResponse"
+      },
+      "FamilySummaryOutput": {
+        "properties": {
+          "what_we_worked_on": {
+            "type": "string",
+            "maxLength": 420,
+            "minLength": 15,
+            "title": "What We Worked On",
+            "description": "Clear jargon-free summary of the week's topics in Spanish"
+          },
+          "effort_and_consistency": {
+            "type": "string",
+            "maxLength": 420,
+            "minLength": 15,
+            "title": "Effort And Consistency",
+            "description": "Empathetic recognition of habit or guilt-free invitation"
+          },
+          "strengths_and_next_steps": {
+            "type": "string",
+            "maxLength": 420,
+            "minLength": 15,
+            "title": "Strengths And Next Steps",
+            "description": "What the student masters and what we will reinforce next week"
+          },
+          "home_tip_2min": {
+            "type": "string",
+            "maxLength": 420,
+            "minLength": 15,
+            "title": "Home Tip 2Min",
+            "description": "Concrete 2-minute micro-activity for parents at home"
+          },
+          "model_used": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Model Used"
+          },
+          "prompt_version": {
+            "type": "string",
+            "maxLength": 50,
+            "minLength": 1,
+            "title": "Prompt Version"
+          },
+          "token_usage": {
+            "$ref": "#/components/schemas/HomeworkTokenUsage"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "what_we_worked_on",
+          "effort_and_consistency",
+          "strengths_and_next_steps",
+          "home_tip_2min",
+          "model_used",
+          "prompt_version",
+          "token_usage"
+        ],
+        "title": "FamilySummaryOutput",
+        "description": "4-block warm Spanish weekly family summary (mobile reading < 40 seconds)."
+      },
+      "FamilySummaryRequest": {
+        "properties": {
+          "student_first_name": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Student First Name",
+            "description": "Student first name only (no surname, email, or ID)"
+          },
+          "level_name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 2,
+            "title": "Level Name",
+            "description": "Human-readable level name (e.g. GET 3)"
+          },
+          "week_label": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 3,
+            "title": "Week Label",
+            "description": "Human-readable week label (e.g. 'Semana del 5 al 9 de octubre')"
+          },
+          "days_practiced": {
+            "type": "integer",
+            "maximum": 7.0,
+            "minimum": 0.0,
+            "title": "Days Practiced"
+          },
+          "total_minutes": {
+            "type": "integer",
+            "maximum": 600.0,
+            "minimum": 0.0,
+            "title": "Total Minutes"
+          },
+          "current_streak": {
+            "type": "integer",
+            "maximum": 365.0,
+            "minimum": 0.0,
+            "title": "Current Streak"
+          },
+          "topics_covered": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Topics Covered",
+            "description": "Weekly topics taught in class"
+          },
+          "friday_quiz_score": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Friday Quiz Score",
+            "description": "Friday Mini-Quiz percentage score (0-100), or None if not taken"
+          },
+          "mastered_topics": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Mastered Topics",
+            "description": "Topics mastered (>= 80% accuracy)"
+          },
+          "review_topics": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Review Topics",
+            "description": "Topics to reinforce automatically next week (< 80% accuracy)"
+          },
+          "common_traps_hit": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 15,
+            "title": "Common Traps Hit",
+            "description": "Typical Spanish-speaker mistakes observed during the week"
+          },
+          "language": {
+            "type": "string",
+            "const": "es",
+            "title": "Language",
+            "default": "es"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "student_first_name",
+          "level_name",
+          "week_label",
+          "days_practiced",
+          "total_minutes",
+          "current_streak",
+          "topics_covered"
+        ],
+        "title": "FamilySummaryRequest",
+        "description": "Anonymized weekly activity payload for generating a Spanish family summary."
       },
       "FillBlankBankExercise": {
         "properties": {
@@ -2147,7 +2472,7 @@
             "maxLength": 40,
             "minLength": 1,
             "title": "Target Phoneme",
-            "description": "Target phoneme or grapheme (e.g. '/ʃ/' or 'sh')"
+            "description": "Target phoneme or grapheme (e.g. '/\u0283/' or 'sh')"
           },
           "audio_asset_key": {
             "type": "string",

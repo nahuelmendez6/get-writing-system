@@ -17,6 +17,8 @@ from app.schemas.homework import (
     DialogueResponseExercise,
     ExerciseUnion,
     ExerciseUnionAdapter,
+    FamilySummaryOutput,
+    FamilySummaryRequest,
     FillBlankBankExercise,
     HomeworkArchetype,
     HomeworkGenerationRequest,
@@ -90,4 +92,6 @@ __all__ = [
     "HomeworkGenerationRequest",
     "HomeworkTokenUsage",
     "HomeworkPackOutput",
+    "FamilySummaryRequest",
+    "FamilySummaryOutput",
 ]
