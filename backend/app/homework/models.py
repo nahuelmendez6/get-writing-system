@@ -9,6 +9,7 @@ from sqlalchemy import (
     Date,
     DateTime,
     Enum,
+    Float,
     ForeignKey,
     Index,
     Integer,
@@ -470,6 +471,10 @@ class HomeworkPack(BaseModel):
         JSON().with_variant(JSONB(), "postgresql"),
         nullable=True,
     )
+    quiz_result_json: Mapped[dict[str, Any] | None] = mapped_column(
+        JSON().with_variant(JSONB(), "postgresql"),
+        nullable=True,
+    )
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
     status: Mapped[HomeworkPackStatus] = mapped_column(
         Enum(
@@ -659,3 +664,96 @@ class StudentGamificationStats(Base, TimestampMixin):
     last_practice_date: Mapped[date | None] = mapped_column(Date, nullable=True)
 
     student: Mapped["User"] = relationship("User")
+
+
+class StudentConceptMastery(BaseModel):
+    """Per-student spaced-repetition (SRS) mastery state for a CurriculumItem."""
+
+    __tablename__ = "student_concept_mastery"
+    __table_args__ = (
+        UniqueConstraint(
+            "student_id",
+            "curriculum_item_id",
+            name="uq_student_concept_mastery_student_item",
+        ),
+        CheckConstraint(
+            "mastery_score >= 0.0 AND mastery_score <= 100.0",
+            name="ck_student_concept_mastery_score_range",
+        ),
+        CheckConstraint(
+            "consecutive_correct >= 0",
+            name="ck_student_concept_mastery_consecutive_non_negative",
+        ),
+        CheckConstraint(
+            "total_attempts >= 0 AND total_errors >= 0",
+            name="ck_student_concept_mastery_counts_non_negative",
+        ),
+        CheckConstraint(
+            "interval_days >= 1",
+            name="ck_student_concept_mastery_interval_positive",
+        ),
+        Index(
+            "ix_student_concept_mastery_student_due",
+            "student_id",
+            "next_review_at",
+            "mastery_score",
+        ),
+    )
+
+    student_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    curriculum_item_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("curriculum_items.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    mastery_score: Mapped[float] = mapped_column(
+        Float,
+        default=50.0,
+        server_default="50.0",
+        nullable=False,
+    )
+    consecutive_correct: Mapped[int] = mapped_column(
+        Integer,
+        default=0,
+        server_default="0",
+        nullable=False,
+    )
+    total_attempts: Mapped[int] = mapped_column(
+        Integer,
+        default=0,
+        server_default="0",
+        nullable=False,
+    )
+    total_errors: Mapped[int] = mapped_column(
+        Integer,
+        default=0,
+        server_default="0",
+        nullable=False,
+    )
+    interval_days: Mapped[int] = mapped_column(
+        Integer,
+        default=1,
+        server_default="1",
+        nullable=False,
+    )
+    next_review_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        index=True,
+    )
+    last_practiced_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+
+    student: Mapped["User"] = relationship("User")
+    curriculum_item: Mapped["CurriculumItem"] = relationship(
+        "CurriculumItem",
+        lazy="selectin",
+    )

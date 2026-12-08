@@ -14,6 +14,7 @@ from app.homework.models import (  # noqa: F401
     CurriculumUnit,
     HomeworkAttempt,
     HomeworkPack,
+    StudentConceptMastery,
     StudentGamificationStats,
     WeeklyAccessToken,
     WeeklyClassLog,

@@ -1,6 +1,6 @@
 """Deterministic answer submission, attempt persistence, and gamification (HW-BE-04)."""
 
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, time
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -10,11 +10,13 @@ from app.core.exceptions import (
     NotFoundError,
 )
 from app.homework.exercise_schemas import ExerciseUnion, ExerciseUnionAdapter
+from app.homework.friday_quiz_service import FridayQuizService
 from app.homework.gamification import GamificationService
 from app.homework.grader import ExerciseGraderService
 from app.homework.models import (
     HomeworkAttempt,
     HomeworkPack,
+    HomeworkPackKind,
     HomeworkPackStatus,
     WeeklyLogStatus,
 )
@@ -27,9 +29,11 @@ from app.homework.repositories import (
     StudentGamificationRepository,
     WeeklyAccessTokenRepository,
 )
+from app.homework.srs_service import SRSService
 from app.homework.student_schemas import (
     BucketSortItemGradeSchema,
     ClozeGapGradeSchema,
+    FridayQuizResultSchema,
     HomeworkAnswerResultResponse,
     HomeworkAnswerSubmitRequest,
     StudentGamificationSummarySchema,
@@ -165,11 +169,35 @@ class HomeworkAnswerService:
         exercise_finalized = grade.is_correct or not grade.allow_retry
         pack_completed = total_exercises > 0 and completed_exercises >= total_exercises
 
+        # Update deterministic SRS mastery on finalized exercise outcome (HW-BE-05)
+        if exercise_finalized and curriculum_item is not None:
+            practiced_timestamp = (
+                datetime.combine(practice_date, time(12, 0), tzinfo=UTC)
+                if practice_date is not None
+                else datetime.now(UTC)
+            )
+            await SRSService.record_finalized_exercise(
+                db,
+                student_id=student.id,
+                curriculum_item_id=curriculum_item.id,
+                is_correct=grade.is_correct,
+                attempt_number=attempt_number,
+                practiced_at=practiced_timestamp,
+            )
+
         if pack_completed:
             pack.status = HomeworkPackStatus.COMPLETED
             pack.completed_at = datetime.now(UTC)
         elif pack.status == HomeworkPackStatus.READY:
             pack.status = HomeworkPackStatus.IN_PROGRESS
+
+        friday_quiz_result: FridayQuizResultSchema | None = None
+        if pack_completed and pack.pack_type == HomeworkPackKind.FRIDAY_QUIZ:
+            friday_quiz_result = await FridayQuizService.compute_and_persist_result(
+                db,
+                student_id=student.id,
+                friday_pack=pack,
+            )
 
         full_week_completed = False
         if pack_completed:
@@ -254,6 +282,7 @@ class HomeworkAnswerService:
                 total_stars=gamification_delta.total_stars,
                 badges=gamification_delta.badges,
             ),
+            friday_quiz_result=friday_quiz_result,
         )
 
     @classmethod

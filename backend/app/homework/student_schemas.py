@@ -153,6 +153,31 @@ class StudentGamificationSummarySchema(BaseModel):
     badges: list[str] = Field(default_factory=list)
 
 
+class FridayQuizTopicOutcomeSchema(BaseModel):
+    """Per-concept mastery classification produced at Friday Mini-Quiz closure."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    curriculum_item_id: uuid.UUID | None = None
+    curriculum_item_code: str
+    title: str
+    accuracy_pct: float = Field(..., ge=0.0, le=100.0)
+    correct_attempts: int = Field(..., ge=0)
+    total_attempts: int = Field(..., ge=0)
+
+
+class FridayQuizResultSchema(BaseModel):
+    """Structured Friday Mini-Quiz summary for student, teacher, and family reports."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    total_score_pct: float = Field(..., ge=0.0, le=100.0)
+    correct_count: int = Field(..., ge=0)
+    total_count: int = Field(..., ge=0)
+    lo_que_dominas: list[FridayQuizTopicOutcomeSchema] = Field(default_factory=list)
+    lo_que_repasar: list[FridayQuizTopicOutcomeSchema] = Field(default_factory=list)
+
+
 class StudentHomeworkPackPublicSchema(BaseModel):
     """Student-facing active HomeworkPack — never leaks band or answer keys."""
 
@@ -167,6 +192,7 @@ class StudentHomeworkPackPublicSchema(BaseModel):
     status: HomeworkPackStatus
     completed_at: datetime | None = None
     exercises: list[StudentExercisePublicSchema] = Field(default_factory=list)
+    friday_quiz_result: FridayQuizResultSchema | None = None
 
 
 class StudentHomeworkSessionResponse(BaseModel):
@@ -290,6 +316,7 @@ class HomeworkAnswerResultResponse(BaseModel):
     completed_exercises_count: int = Field(..., ge=0)
     total_exercises_count: int = Field(..., ge=0)
     gamification: StudentGamificationSummarySchema
+    friday_quiz_result: FridayQuizResultSchema | None = None
 
 
 def sanitize_exercise_for_student(
@@ -392,6 +419,11 @@ def sanitize_pack_for_student(pack: HomeworkPack) -> StudentHomeworkPackPublicSc
     sanitized_exercises = [
         sanitize_exercise_for_student(raw_ex) for raw_ex in (pack.exercises_json or [])
     ]
+    quiz_result = (
+        FridayQuizResultSchema.model_validate(pack.quiz_result_json)
+        if pack.quiz_result_json is not None
+        else None
+    )
     return StudentHomeworkPackPublicSchema(
         id=pack.id,
         pack_type=pack.pack_type,
@@ -402,4 +434,5 @@ def sanitize_pack_for_student(pack: HomeworkPack) -> StudentHomeworkPackPublicSc
         status=pack.status,
         completed_at=pack.completed_at,
         exercises=sanitized_exercises,
+        friday_quiz_result=quiz_result,
     )

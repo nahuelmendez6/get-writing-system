@@ -52,6 +52,7 @@ from app.homework.repositories import (
     WeeklyAccessTokenRepository,
     WeeklyClassLogRepository,
 )
+from app.homework.srs_service import SRSSelectorService
 from app.models.academic import Course, LearningBand
 from app.schemas.consumption import TokenUsageCreate
 
@@ -181,12 +182,12 @@ def build_generation_request(
     exercise_count = max(1, min(exercise_count, 15))
 
     weekly_contexts = [_item_to_prompt_context(item) for item in weekly_items]
-    weekly_codes = {item.code for item in weekly_items}
-    srs_contexts = [
-        _item_to_prompt_context(item)
-        for item in srs_review_items
-        if item.code not in weekly_codes
-    ]
+    seen_srs_codes: set[str] = set()
+    srs_contexts: list[CurriculumItemPromptContext] = []
+    for item in srs_review_items:
+        if item.code not in seen_srs_codes:
+            seen_srs_codes.add(item.code)
+            srs_contexts.append(_item_to_prompt_context(item))
 
     band_literal: DifficultyBand = difficulty_band.value
     return HomeworkGenerationRequest(
@@ -517,13 +518,16 @@ class HomeworkPackGenerationService:
         if not active_enrollments:
             return result
 
-        baseline_srs = await cls.resolve_recycled_srs_items(db, weekly_items)
+        weekly_item_ids = [item.id for item in weekly_items]
         client: HomeworkAIClientProtocol = ai_client or HomeworkAIServiceClient()
 
         # Band-level output cache keyed by (band, sorted_srs_codes)
         band_cache: dict[tuple[str, tuple[str, ...]], HomeworkPackOutput] = {}
         day_index = 1
         target_date = log.week_start_date
+        srs_reference_time = datetime.combine(
+            target_date, time(23, 59, 59), tzinfo=UTC
+        )
 
         for enrollment, student in active_enrollments:
             _, raw_token = await cls.ensure_weekly_access_token(
@@ -551,11 +555,16 @@ class HomeworkPackGenerationService:
                 result.packs_skipped_existing += 1
                 continue
 
-            student_srs = (
-                srs_items_by_student[student.id]
-                if srs_items_by_student and student.id in srs_items_by_student
-                else baseline_srs
-            )
+            if srs_items_by_student and student.id in srs_items_by_student:
+                student_srs = srs_items_by_student[student.id]
+            else:
+                student_srs = await SRSSelectorService.get_review_items(
+                    db,
+                    student_id=student.id,
+                    weekly_item_ids=weekly_item_ids,
+                    limit=3,
+                    reference_time=srs_reference_time,
+                )
             srs_signature = tuple(sorted({item.code for item in student_srs}))
             cache_key = (enrollment.learning_band.value, srs_signature)
 
@@ -689,10 +698,20 @@ class HomeworkPackGenerationService:
                 if isinstance(prompt_val, str) and prompt_val.strip():
                     previous_prompts.append(prompt_val.strip())
 
+        weekly_item_ids = [item.id for item in weekly_items]
+        srs_reference_time = datetime.combine(
+            target_date, time(23, 59, 59), tzinfo=UTC
+        )
         srs_items = (
             []
             if pack_type_literal == "friday_quiz"
-            else await cls.resolve_recycled_srs_items(db, weekly_items)
+            else await SRSSelectorService.get_review_items(
+                db,
+                student_id=student_id,
+                weekly_item_ids=weekly_item_ids,
+                limit=3,
+                reference_time=srs_reference_time,
+            )
         )
         gen_request = build_generation_request(
             profile=profile,

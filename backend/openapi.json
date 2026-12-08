@@ -2077,6 +2077,100 @@
         "title": "EnrollmentStatus",
         "description": "Lifecycle states for a student's course enrollment."
       },
+      "FridayQuizResultSchema": {
+        "properties": {
+          "total_score_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Total Score Pct"
+          },
+          "correct_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Correct Count"
+          },
+          "total_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total Count"
+          },
+          "lo_que_dominas": {
+            "items": {
+              "$ref": "#/components/schemas/FridayQuizTopicOutcomeSchema"
+            },
+            "type": "array",
+            "title": "Lo Que Dominas"
+          },
+          "lo_que_repasar": {
+            "items": {
+              "$ref": "#/components/schemas/FridayQuizTopicOutcomeSchema"
+            },
+            "type": "array",
+            "title": "Lo Que Repasar"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "total_score_pct",
+          "correct_count",
+          "total_count"
+        ],
+        "title": "FridayQuizResultSchema",
+        "description": "Structured Friday Mini-Quiz summary for student, teacher, and family reports."
+      },
+      "FridayQuizTopicOutcomeSchema": {
+        "properties": {
+          "curriculum_item_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Curriculum Item Id"
+          },
+          "curriculum_item_code": {
+            "type": "string",
+            "title": "Curriculum Item Code"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "accuracy_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Accuracy Pct"
+          },
+          "correct_attempts": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Correct Attempts"
+          },
+          "total_attempts": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total Attempts"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "curriculum_item_code",
+          "title",
+          "accuracy_pct",
+          "correct_attempts",
+          "total_attempts"
+        ],
+        "title": "FridayQuizTopicOutcomeSchema",
+        "description": "Per-concept mastery classification produced at Friday Mini-Quiz closure."
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -2246,6 +2340,16 @@
           },
           "gamification": {
             "$ref": "#/components/schemas/StudentGamificationSummarySchema"
+          },
+          "friday_quiz_result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FridayQuizResultSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -3252,6 +3356,16 @@
             },
             "type": "array",
             "title": "Exercises"
+          },
+          "friday_quiz_result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FridayQuizResultSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,

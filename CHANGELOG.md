@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added - 2026-12-08 (HW-BE-05 — Agente 3: Deberes Inteligentes · Fase 4)
+- **Spaced-Repetition Mastery Model & Migration (`backend/app/homework/models.py`, Alembic `006`)**:
+  - Implemented `StudentConceptMastery` (`student_id`, `curriculum_item_id`, `mastery_score` 0–100, `consecutive_correct`, `total_attempts`, `total_errors`, `interval_days`, `next_review_at`, `last_practiced_at`) with unique constraint `uq_student_concept_mastery_student_item` and due-item composite index.
+  - Added nullable `HomeworkPack.quiz_result_json` in reversible Alembic migration `006_create_student_concept_mastery_and_quiz_result.py`.
+- **Deterministic Leitner / SM-2 Engine & Selector (`backend/app/homework/srs_service.py`)**:
+  - Built `SRSService` updating `StudentConceptMastery` automatically on every finalized exercise outcome: 1st-attempt win advances `interval_days` along `1 → 3 → 7 → 14 → 30` and increases `mastery_score`; 2nd-attempt win (with hint) maintains mastery neutrally with `interval_days = 2`; final failure drops mastery, resets `consecutive_correct = 0`, and sets `interval_days = 1` so the concept reappears the next day.
+  - Built `SRSSelectorService.get_review_items(student_id, weekly_item_ids, limit=3)` selecting due items (`next_review_at <= reference_time`) ordered by lowest `mastery_score` first with `recycles_item_codes` recall-opener fallback, wired directly into `HomeworkPackGenerationService`.
+- **Friday Mini-Quiz Structured Outcome (`backend/app/homework/friday_quiz_service.py`, `answer_service.py`, `student_schemas.py`)**:
+  - Built `FridayQuizService.compute_and_persist_result` calculating total Friday quiz score and classifying week/quiz items into `lo_que_dominas` (`>= 80%`) and `lo_que_repasar` (`< 80%`), persisted in `HomeworkPack.quiz_result_json` and exposed via `friday_quiz_result` on answer and session responses.
+  - Synchronized `backend/openapi.json` and added unit + integration tests in `backend/tests/unit/test_homework_srs_and_friday_quiz.py`.
+
 ### Added - 2026-12-08 (HW-FE-02 — Agente 3: Deberes Inteligentes · Fase 3 MVP Vertical Completa)
 - **Student Homework Player & Routes (`frontend/src/features/homework/pages/HomeworkPlayerPage.tsx`, `routes/AppRoutes.tsx`, `Sidebar.tsx`)**:
   - Mounted public weekly-link route `/hw/:token` (direct mobile/tablet access for primary students without login redirect) and JWT-authenticated `/student/homework` route (`STUDENT` role, with `"Mis Deberes"` nav item in `Sidebar.tsx` keeping teacher-only `/homework` strictly isolated).

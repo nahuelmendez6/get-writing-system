@@ -14,6 +14,7 @@ from app.homework.models import (
     HomeworkPack,
     HomeworkPackKind,
     HomeworkPackStatus,
+    StudentConceptMastery,
     StudentGamificationStats,
     WeeklyAccessToken,
     WeeklyClassLog,
@@ -554,6 +555,26 @@ class HomeworkAttemptRepository:
         return list(result.scalars().all())
 
     @staticmethod
+    async def list_for_student_week(
+        db: AsyncSession,
+        *,
+        weekly_log_id: uuid.UUID,
+        student_id: uuid.UUID,
+    ) -> list[HomeworkAttempt]:
+        """List all attempts across all packs for a student in a weekly log."""
+        stmt = (
+            select(HomeworkAttempt)
+            .join(HomeworkPack, HomeworkAttempt.pack_id == HomeworkPack.id)
+            .where(
+                HomeworkPack.weekly_log_id == weekly_log_id,
+                HomeworkPack.student_id == student_id,
+            )
+            .order_by(HomeworkAttempt.created_at.asc())
+        )
+        result = await db.execute(stmt)
+        return list(result.scalars().all())
+
+    @staticmethod
     async def create_attempt(
         db: AsyncSession,
         *,
@@ -616,3 +637,82 @@ class StudentGamificationRepository:
         db.add(stats)
         await db.flush()
         return stats
+
+
+class StudentConceptMasteryRepository:
+    """Data access layer for per-student spaced-repetition (SRS) mastery records."""
+
+    @staticmethod
+    async def get_by_student_and_item(
+        db: AsyncSession,
+        *,
+        student_id: uuid.UUID,
+        curriculum_item_id: uuid.UUID,
+    ) -> StudentConceptMastery | None:
+        """Fetch existing SRS mastery row for (student_id, curriculum_item_id)."""
+        stmt = select(StudentConceptMastery).where(
+            StudentConceptMastery.student_id == student_id,
+            StudentConceptMastery.curriculum_item_id == curriculum_item_id,
+        )
+        result = await db.execute(stmt)
+        return result.scalar_one_or_none()
+
+    @staticmethod
+    async def get_or_create(
+        db: AsyncSession,
+        *,
+        student_id: uuid.UUID,
+        curriculum_item_id: uuid.UUID,
+        default_next_review_at: datetime,
+    ) -> StudentConceptMastery:
+        """Fetch existing mastery row or initialize a neutral baseline row."""
+        existing = await StudentConceptMasteryRepository.get_by_student_and_item(
+            db,
+            student_id=student_id,
+            curriculum_item_id=curriculum_item_id,
+        )
+        if existing is not None:
+            return existing
+
+        record = StudentConceptMastery(
+            student_id=student_id,
+            curriculum_item_id=curriculum_item_id,
+            mastery_score=50.0,
+            consecutive_correct=0,
+            total_attempts=0,
+            total_errors=0,
+            interval_days=1,
+            next_review_at=default_next_review_at,
+            last_practiced_at=None,
+        )
+        db.add(record)
+        await db.flush()
+        return record
+
+    @staticmethod
+    async def list_due_for_student(
+        db: AsyncSession,
+        *,
+        student_id: uuid.UUID,
+        reference_time: datetime,
+        limit: int = 3,
+    ) -> list[tuple[StudentConceptMastery, CurriculumItem]]:
+        """List due SRS items (next_review_at <= reference_time) weakest first."""
+        stmt = (
+            select(StudentConceptMastery, CurriculumItem)
+            .join(
+                CurriculumItem,
+                StudentConceptMastery.curriculum_item_id == CurriculumItem.id,
+            )
+            .where(
+                StudentConceptMastery.student_id == student_id,
+                StudentConceptMastery.next_review_at <= reference_time,
+            )
+            .order_by(
+                StudentConceptMastery.mastery_score.asc(),
+                StudentConceptMastery.next_review_at.asc(),
+            )
+            .limit(limit)
+        )
+        result = await db.execute(stmt)
+        return [(row[0], row[1]) for row in result.all()]

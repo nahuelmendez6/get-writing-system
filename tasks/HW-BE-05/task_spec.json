@@ -1,0 +1,64 @@
+{
+  "$schema": "../../.agent-system/contracts/task_spec.schema.json",
+  "task_id": "HW-BE-05",
+  "backlog_ref": "HW-BE-05",
+  "title": "Motor de Repetición Espaciada (SRS) y Mini-Quiz del Viernes",
+  "target_module": "backend",
+  "related_requirements": [
+    "HW-PRINCIPLE-1.1",
+    "HW-PRINCIPLE-1.3",
+    "HW-PRINCIPLE-1.5",
+    "HW-PRINCIPLE-1.6",
+    "HW-BE-05"
+  ],
+  "summary": "Implementación de StudentConceptMastery y HomeworkPack.quiz_result_json (migración Alembic 006), algoritmo determinista Leitner/SM-2 simplificado (1->3->7->14->30, 2º intento=2 días, fallo definitivo=1 día), SRSSelectorService conectado a la generación diaria de packs y cierre estructurado del Mini-Quiz del viernes con lo_que_dominas (>=80%) y lo_que_repasar (<80%).",
+  "status": "PLANNED",
+  "database_changes": {
+    "migration_required": true,
+    "tables_affected": [
+      "student_concept_mastery",
+      "homework_packs"
+    ],
+    "breaking_changes": false
+  },
+  "api_endpoints": [
+    {
+      "method": "POST",
+      "path": "/api/v1/homework/session/{token}/answer",
+      "status_code": 200,
+      "request_schema": "HomeworkAnswerSubmitRequest",
+      "response_schema": "HomeworkAnswerResultResponse"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/homework/my-session/answer",
+      "status_code": 200,
+      "request_schema": "HomeworkAnswerSubmitRequest",
+      "response_schema": "HomeworkAnswerResultResponse"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "scenario": "Actualización determinista de StudentConceptMastery según el resultado",
+      "given": "Un alumno respondiendo ejercicios de un pack diario o Mini-Quiz.",
+      "when": "Acierta al 1º intento, acierta al 2º intento con pista o falla definitivamente.",
+      "then": "Actualiza mastery_score, consecutive_correct, total_attempts, total_errors, interval_days (1->3->7->14->30 / 2 / 1) y next_review_at de forma determinista."
+    },
+    {
+      "scenario": "Inclusión automática en el día siguiente tras fallo definitivo",
+      "given": "Un error definitivo cometido el martes sobre un ítem curricular.",
+      "when": "SRSSelectorService selecciona los ítems SRS para la tanda del miércoles.",
+      "then": "El ítem fallado el martes se incluye automáticamente en srs_review_items del miércoles con prioridad por menor mastery_score."
+    },
+    {
+      "scenario": "Cierre estructurado del Mini-Quiz del viernes",
+      "given": "Un Mini-Quiz del viernes cubriendo los ítems del WeeklyClassLog.",
+      "when": "El alumno completa el último ejercicio del viernes.",
+      "then": "Se calcula y persiste total_score_pct, lo_que_dominas (>= 80%) y lo_que_repasar (< 80%) disponible en la respuesta y en el pack."
+    }
+  ],
+  "security_considerations": [
+    "learning_band nunca aparece en StudentConceptMastery ni en FridayQuizResultSchema.",
+    "Cero PII en los metadatos SRS enviados a ai_service."
+  ]
+}
