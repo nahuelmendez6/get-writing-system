@@ -1,4 +1,4 @@
-"""Asynchronous Celery tasks for Agente 3 Homework pack generation (HW-BE-03)."""
+"""Asynchronous Celery & Celery Beat tasks for Agente 3 Homework (HW-BE-03/06)."""
 
 import asyncio
 import uuid
@@ -7,6 +7,10 @@ from typing import Any
 from app.core.celery_app import celery_app
 from app.core.database import AsyncSessionLocal
 from app.core.logging import logger
+from app.homework.automation_service import (
+    AlertEvaluationMode,
+    HomeworkAutomationService,
+)
 from app.homework.pack_service import HomeworkPackGenerationService
 from app.homework.repositories import (
     CourseHomeworkRepository,
@@ -69,6 +73,25 @@ async def _run_generate_student_day_pack(
         }
 
 
+async def _run_nightly_pregeneration() -> dict[str, Any]:
+    async with AsyncSessionLocal() as session:
+        return await HomeworkAutomationService.run_nightly_pack_pregeneration(session)
+
+
+async def _run_evaluate_alerts(mode: AlertEvaluationMode) -> dict[str, Any]:
+    async with AsyncSessionLocal() as session:
+        return await HomeworkAutomationService.evaluate_active_weekly_alerts(
+            session, mode=mode
+        )
+
+
+async def _run_sunday_family_summaries() -> dict[str, Any]:
+    async with AsyncSessionLocal() as session:
+        return await HomeworkAutomationService.generate_all_sunday_family_summaries(
+            session
+        )
+
+
 @celery_app.task(  # type: ignore[untyped-decorator]
     name="homework.generate_initial_weekly_packs",
     bind=True,
@@ -129,5 +152,62 @@ def generate_student_day_pack(
                 "day_index": day_index,
                 "error_type": type(exc).__name__,
             },
+        )
+        raise self.retry(exc=exc) from exc
+
+
+@celery_app.task(  # type: ignore[untyped-decorator]
+    name="homework.nightly_pregenerate_homework_packs",
+    bind=True,
+    max_retries=2,
+    default_retry_delay=60,
+)
+def nightly_pregenerate_homework_packs(self: Any) -> dict[str, Any]:
+    """Celery Beat 03:00 Tue-Fri job pregenerating daily & Friday quiz packs."""
+    try:
+        return asyncio.run(_run_nightly_pregeneration())
+    except Exception as exc:
+        logger.error(
+            "Error in nightly_pregenerate_homework_packs",
+            extra={"error_type": type(exc).__name__},
+        )
+        raise self.retry(exc=exc) from exc
+
+
+@celery_app.task(  # type: ignore[untyped-decorator]
+    name="homework.evaluate_homework_teacher_alerts",
+    bind=True,
+    max_retries=2,
+    default_retry_delay=60,
+)
+def evaluate_homework_teacher_alerts(
+    self: Any,
+    mode: AlertEvaluationMode = "midweek",
+) -> dict[str, Any]:
+    """Celery Beat Wed 20:00 / Sat 10:00 job generating idempotent teacher alerts."""
+    try:
+        return asyncio.run(_run_evaluate_alerts(mode))
+    except Exception as exc:
+        logger.error(
+            "Error in evaluate_homework_teacher_alerts",
+            extra={"mode": mode, "error_type": type(exc).__name__},
+        )
+        raise self.retry(exc=exc) from exc
+
+
+@celery_app.task(  # type: ignore[untyped-decorator]
+    name="homework.generate_sunday_family_summaries",
+    bind=True,
+    max_retries=2,
+    default_retry_delay=120,
+)
+def generate_sunday_family_summaries(self: Any) -> dict[str, Any]:
+    """Celery Beat Sun 11:00 job generating Spanish weekly family summaries."""
+    try:
+        return asyncio.run(_run_sunday_family_summaries())
+    except Exception as exc:
+        logger.error(
+            "Error in generate_sunday_family_summaries",
+            extra={"error_type": type(exc).__name__},
         )
         raise self.retry(exc=exc) from exc

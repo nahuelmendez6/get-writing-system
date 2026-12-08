@@ -16,8 +16,10 @@ from app.homework.models import (  # noqa: F401
     HomeworkPack,
     StudentConceptMastery,
     StudentGamificationStats,
+    TeacherAlert,
     WeeklyAccessToken,
     WeeklyClassLog,
+    WeeklyFamilySummary,
     WeeklyLogItem,
 )
 from app.models.academic import (  # noqa: F401

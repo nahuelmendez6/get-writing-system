@@ -117,6 +117,12 @@ class Course(BaseModel):
         String(50), nullable=False, default="2026-2027"
     )
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    auto_send_family_summary: Mapped[bool] = mapped_column(
+        Boolean,
+        default=False,
+        server_default="false",
+        nullable=False,
+    )
     curriculum_profile_id: Mapped[uuid.UUID | None] = mapped_column(
         PG_UUID(as_uuid=True),
         ForeignKey("curriculum_profiles.id", ondelete="SET NULL"),

@@ -62,6 +62,15 @@ class Settings(BaseSettings):
         default=[0, 1, 2, 3, 4],
         description="ISO weekdays (0=Mon..6=Sun) counted for homework streaks",
     )
+    FRONTEND_PUBLIC_BASE_URL: str = "http://localhost:5173"
+
+    # Optional SMTP settings for family weekly summary delivery (HW-BE-06)
+    SMTP_HOST: str = ""
+    SMTP_PORT: int = 587
+    SMTP_USERNAME: str = ""
+    SMTP_PASSWORD: str = ""
+    SMTP_FROM_EMAIL: str = "no-reply@getidiomas.local"
+    SMTP_USE_TLS: bool = True
 
     # CORS settings
     ALLOWED_ORIGINS: Annotated[list[str], BeforeValidator(_parse_origins)] = Field(

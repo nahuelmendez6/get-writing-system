@@ -1302,6 +1302,549 @@
           }
         ]
       }
+    },
+    "/api/v1/homework/courses/{course_id}/dashboard": {
+      "get": {
+        "tags": [
+          "Homework"
+        ],
+        "summary": "Get teacher weekly course homework dashboard",
+        "description": "Return the student x Mon-Fri progress matrix, Friday Mini-Quiz scores, private learning bands, and course alerts for a weekly log. Restricted to ADMIN and assigned TEACHER.",
+        "operationId": "get_course_homework_dashboard_api_v1_homework_courses__course_id__dashboard_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "course_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Course Id"
+            }
+          },
+          {
+            "name": "weekly_log_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional WeeklyClassLog UUID (defaults to latest week)",
+              "title": "Weekly Log Id"
+            },
+            "description": "Optional WeeklyClassLog UUID (defaults to latest week)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseHomeworkDashboardResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/homework/courses/{course_id}/students/{student_id}/mirror": {
+      "get": {
+        "tags": [
+          "Homework"
+        ],
+        "summary": "Get teacher Mirror View for a student",
+        "description": "Return complete generated packs (including hints and solutions), every student attempt (1 & 2), and the student's SRS mastery table. Strictly restricted to ADMIN and assigned TEACHER.",
+        "operationId": "get_student_homework_mirror_api_v1_homework_courses__course_id__students__student_id__mirror_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "course_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Course Id"
+            }
+          },
+          {
+            "name": "student_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Student Id"
+            }
+          },
+          {
+            "name": "weekly_log_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional WeeklyClassLog UUID (defaults to latest week)",
+              "title": "Weekly Log Id"
+            },
+            "description": "Optional WeeklyClassLog UUID (defaults to latest week)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentMirrorViewResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/homework/alerts": {
+      "get": {
+        "tags": [
+          "Homework"
+        ],
+        "summary": "List teacher homework alerts",
+        "description": "List active (or all) individual and group pedagogical alerts scoped to ADMIN or the authenticated TEACHER's assigned courses.",
+        "operationId": "list_homework_alerts_api_v1_homework_alerts_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "course_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Course Id"
+            }
+          },
+          {
+            "name": "weekly_log_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Weekly Log Id"
+            }
+          },
+          {
+            "name": "include_resolved",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Include Resolved"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TeacherAlertSchema"
+                  },
+                  "title": "Response List Homework Alerts Api V1 Homework Alerts Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/homework/alerts/{alert_id}/resolve": {
+      "patch": {
+        "tags": [
+          "Homework"
+        ],
+        "summary": "Resolve a teacher homework alert",
+        "description": "Mark a teacher alert as seen/resolved with UTC timestamp and user.",
+        "operationId": "resolve_homework_alert_api_v1_homework_alerts__alert_id__resolve_patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "alert_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Alert Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherAlertSchema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/homework/family-summaries": {
+      "get": {
+        "tags": [
+          "Homework"
+        ],
+        "summary": "List weekly Spanish family summaries",
+        "description": "List generated WeeklyFamilySummary entries (draft, approved, sent) scoped to authorized courses.",
+        "operationId": "list_family_summaries_api_v1_homework_family_summaries_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "course_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Course Id"
+            }
+          },
+          {
+            "name": "weekly_log_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Weekly Log Id"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/FamilySummaryStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WeeklyFamilySummaryTeacherSchema"
+                  },
+                  "title": "Response List Family Summaries Api V1 Homework Family Summaries Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/homework/family-summaries/{summary_id}": {
+      "patch": {
+        "tags": [
+          "Homework"
+        ],
+        "summary": "Edit or approve a weekly family summary",
+        "description": "Persist teacher edits into teacher_edited_json and/or approve the summary while preserving the original AI summary_json strictly immutable.",
+        "operationId": "update_family_summary_api_v1_homework_family_summaries__summary_id__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "summary_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Summary Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WeeklyFamilySummaryUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeeklyFamilySummaryTeacherSchema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/homework/family-summaries/{summary_id}/send": {
+      "post": {
+        "tags": [
+          "Homework"
+        ],
+        "summary": "Send a weekly family summary via SMTP and generate public link",
+        "description": "Mark summary as sent, issue a zero-PII /family-report/{share_token} link, dispatch email via SMTP when configured, and return WhatsApp text.",
+        "operationId": "send_family_summary_api_v1_homework_family_summaries__summary_id__send_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "summary_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Summary Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/WeeklyFamilySummarySendRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeeklyFamilySummarySendResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/homework/family-report/{share_token}": {
+      "get": {
+        "tags": [
+          "Homework"
+        ],
+        "summary": "Public read-only weekly family report for parents",
+        "description": "Resolve a zero-PII parent share token, increment open_count, record opened_at on first access, and return the 4 Spanish summary blocks. NEVER exposes learning_band, surnames, or email addresses.",
+        "operationId": "get_public_family_report_api_v1_homework_family_report__share_token__get",
+        "parameters": [
+          {
+            "name": "share_token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Share Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicFamilyReportResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1553,6 +2096,85 @@
         ],
         "title": "ConsumptionSummaryResponse"
       },
+      "CourseDashboardStudentRowSchema": {
+        "properties": {
+          "student_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Student Id"
+          },
+          "first_name": {
+            "type": "string",
+            "title": "First Name"
+          },
+          "full_name": {
+            "type": "string",
+            "title": "Full Name"
+          },
+          "learning_band": {
+            "$ref": "#/components/schemas/LearningBand"
+          },
+          "current_streak": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Current Streak",
+            "default": 0
+          },
+          "total_stars": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total Stars",
+            "default": 0
+          },
+          "days_practiced": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 0.0,
+            "title": "Days Practiced",
+            "default": 0
+          },
+          "friday_quiz_score": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Friday Quiz Score"
+          },
+          "active_alerts_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Active Alerts Count",
+            "default": 0
+          },
+          "has_weekly_token": {
+            "type": "boolean",
+            "title": "Has Weekly Token",
+            "default": false
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/DashboardDayCellSchema"
+            },
+            "type": "array",
+            "title": "Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "student_id",
+          "first_name",
+          "full_name",
+          "learning_band"
+        ],
+        "title": "CourseDashboardStudentRowSchema",
+        "description": "One student row in the private teacher weekly course dashboard."
+      },
       "CourseEnrollmentTeacherSchema": {
         "properties": {
           "id": {
@@ -1599,6 +2221,57 @@
         ],
         "title": "CourseEnrollmentTeacherSchema",
         "description": "Private teacher/admin enrollment schema exposing learning_band."
+      },
+      "CourseHomeworkDashboardResponse": {
+        "properties": {
+          "course_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Course Id"
+          },
+          "course_code": {
+            "type": "string",
+            "title": "Course Code"
+          },
+          "course_name": {
+            "type": "string",
+            "title": "Course Name"
+          },
+          "weekly_log_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Weekly Log Id"
+          },
+          "week_start_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Week Start Date"
+          },
+          "students": {
+            "items": {
+              "$ref": "#/components/schemas/CourseDashboardStudentRowSchema"
+            },
+            "type": "array",
+            "title": "Students"
+          },
+          "alerts": {
+            "items": {
+              "$ref": "#/components/schemas/TeacherAlertSchema"
+            },
+            "type": "array",
+            "title": "Alerts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "course_id",
+          "course_code",
+          "course_name",
+          "weekly_log_id",
+          "week_start_date"
+        ],
+        "title": "CourseHomeworkDashboardResponse",
+        "description": "Weekly course matrix (student x Mon-Fri + Quiz + private bands + alerts)."
       },
       "CourseRosterResponse": {
         "properties": {
@@ -2067,6 +2740,69 @@
         "title": "CurriculumUnitTreeSchema",
         "description": "CurriculumUnit node in a course-annotated curriculum tree."
       },
+      "DashboardDayCellSchema": {
+        "properties": {
+          "day_index": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Day Index"
+          },
+          "target_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Target Date"
+          },
+          "pack_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pack Id"
+          },
+          "pack_type": {
+            "$ref": "#/components/schemas/HomeworkPackKind"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HomeworkPackStatus"
+              },
+              {
+                "type": "string",
+                "const": "not_generated"
+              }
+            ],
+            "title": "Status"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day_index",
+          "target_date",
+          "pack_type",
+          "status"
+        ],
+        "title": "DashboardDayCellSchema",
+        "description": "Single Mon-Fri day cell inside the course homework dashboard matrix."
+      },
       "EnrollmentStatus": {
         "type": "string",
         "enum": [
@@ -2076,6 +2812,54 @@
         ],
         "title": "EnrollmentStatus",
         "description": "Lifecycle states for a student's course enrollment."
+      },
+      "FamilySummaryBlocksSchema": {
+        "properties": {
+          "what_we_worked_on": {
+            "type": "string",
+            "maxLength": 600,
+            "minLength": 10,
+            "title": "What We Worked On"
+          },
+          "effort_and_consistency": {
+            "type": "string",
+            "maxLength": 600,
+            "minLength": 10,
+            "title": "Effort And Consistency"
+          },
+          "strengths_and_next_steps": {
+            "type": "string",
+            "maxLength": 600,
+            "minLength": 10,
+            "title": "Strengths And Next Steps"
+          },
+          "home_tip_2min": {
+            "type": "string",
+            "maxLength": 600,
+            "minLength": 10,
+            "title": "Home Tip 2Min"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "what_we_worked_on",
+          "effort_and_consistency",
+          "strengths_and_next_steps",
+          "home_tip_2min"
+        ],
+        "title": "FamilySummaryBlocksSchema",
+        "description": "4 warm Spanish text blocks shared with parents."
+      },
+      "FamilySummaryStatus": {
+        "type": "string",
+        "enum": [
+          "draft",
+          "approved",
+          "sent"
+        ],
+        "title": "FamilySummaryStatus",
+        "description": "Review and delivery lifecycle for weekly family summaries."
       },
       "FridayQuizResultSchema": {
         "properties": {
@@ -2515,6 +3299,260 @@
         "title": "LearningBandUpdateRequest",
         "description": "Private teacher/admin payload to update a student's learning_band."
       },
+      "MirrorAttemptSchema": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "exercise_id": {
+            "type": "string",
+            "title": "Exercise Id"
+          },
+          "curriculum_item_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Curriculum Item Id"
+          },
+          "student_answer_json": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Student Answer Json"
+          },
+          "is_correct": {
+            "type": "boolean",
+            "title": "Is Correct"
+          },
+          "attempt_number": {
+            "type": "integer",
+            "maximum": 2.0,
+            "minimum": 1.0,
+            "title": "Attempt Number"
+          },
+          "response_time_ms": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Response Time Ms"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "exercise_id",
+          "is_correct",
+          "attempt_number",
+          "response_time_ms",
+          "created_at"
+        ],
+        "title": "MirrorAttemptSchema",
+        "description": "Auditable attempt entry displayed inside the teacher Mirror View."
+      },
+      "MirrorConceptMasterySchema": {
+        "properties": {
+          "curriculum_item_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Curriculum Item Id"
+          },
+          "curriculum_item_code": {
+            "type": "string",
+            "title": "Curriculum Item Code"
+          },
+          "curriculum_item_title": {
+            "type": "string",
+            "title": "Curriculum Item Title"
+          },
+          "mastery_score": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Mastery Score"
+          },
+          "status_color": {
+            "type": "string",
+            "enum": [
+              "red",
+              "amber",
+              "green"
+            ],
+            "title": "Status Color"
+          },
+          "consecutive_correct": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Consecutive Correct"
+          },
+          "total_attempts": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total Attempts"
+          },
+          "total_errors": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total Errors"
+          },
+          "interval_days": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Interval Days"
+          },
+          "next_review_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Next Review At"
+          },
+          "last_practiced_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Practiced At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "curriculum_item_id",
+          "curriculum_item_code",
+          "curriculum_item_title",
+          "mastery_score",
+          "status_color",
+          "consecutive_correct",
+          "total_attempts",
+          "total_errors",
+          "interval_days",
+          "next_review_at"
+        ],
+        "title": "MirrorConceptMasterySchema",
+        "description": "Single SRS mastery row for a student inside the teacher Mirror View."
+      },
+      "MirrorPackSchema": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "pack_type": {
+            "$ref": "#/components/schemas/HomeworkPackKind"
+          },
+          "day_index": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Day Index"
+          },
+          "target_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Target Date"
+          },
+          "band_snapshot": {
+            "$ref": "#/components/schemas/LearningBand"
+          },
+          "pack_title": {
+            "type": "string",
+            "title": "Pack Title"
+          },
+          "estimated_minutes": {
+            "type": "integer",
+            "title": "Estimated Minutes"
+          },
+          "status": {
+            "$ref": "#/components/schemas/HomeworkPackStatus"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "prompt_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt Version"
+          },
+          "model_used": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Used"
+          },
+          "exercises_json": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Exercises Json"
+          },
+          "friday_quiz_result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FridayQuizResultSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "attempts": {
+            "items": {
+              "$ref": "#/components/schemas/MirrorAttemptSchema"
+            },
+            "type": "array",
+            "title": "Attempts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "pack_type",
+          "day_index",
+          "target_date",
+          "band_snapshot",
+          "pack_title",
+          "estimated_minutes",
+          "status"
+        ],
+        "title": "MirrorPackSchema",
+        "description": "Complete pack with full internal exercises (hints & keys) and attempts."
+      },
       "ModelConsumptionBreakdown": {
         "properties": {
           "prompt_tokens": {
@@ -2570,6 +3608,90 @@
           "count"
         ],
         "title": "OperationConsumptionBreakdown"
+      },
+      "PublicFamilyReportResponse": {
+        "properties": {
+          "student_first_name": {
+            "type": "string",
+            "title": "Student First Name"
+          },
+          "level_name": {
+            "type": "string",
+            "title": "Level Name"
+          },
+          "course_name": {
+            "type": "string",
+            "title": "Course Name"
+          },
+          "week_label": {
+            "type": "string",
+            "title": "Week Label"
+          },
+          "week_start_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Week Start Date"
+          },
+          "days_practiced": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 0.0,
+            "title": "Days Practiced"
+          },
+          "total_minutes": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total Minutes"
+          },
+          "current_streak": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Current Streak"
+          },
+          "friday_quiz_score": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Friday Quiz Score"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/FamilySummaryBlocksSchema"
+          },
+          "opened_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Opened At"
+          },
+          "open_count": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Open Count"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "student_first_name",
+          "level_name",
+          "course_name",
+          "week_label",
+          "week_start_date",
+          "days_practiced",
+          "total_minutes",
+          "current_streak",
+          "summary",
+          "opened_at",
+          "open_count"
+        ],
+        "title": "PublicFamilyReportResponse",
+        "description": "Zero-PII public mobile parent report \u2014 NEVER exposes learning_band or surname."
       },
       "RubricCreate": {
         "properties": {
@@ -3460,6 +4582,92 @@
         "title": "StudentHomeworkSessionResponse",
         "description": "Complete student homework session payload for /session and /my-session."
       },
+      "StudentMirrorViewResponse": {
+        "properties": {
+          "course_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Course Id"
+          },
+          "weekly_log_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Weekly Log Id"
+          },
+          "week_start_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Week Start Date"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Student Id"
+          },
+          "first_name": {
+            "type": "string",
+            "title": "First Name"
+          },
+          "full_name": {
+            "type": "string",
+            "title": "Full Name"
+          },
+          "learning_band": {
+            "$ref": "#/components/schemas/LearningBand"
+          },
+          "current_streak": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Current Streak",
+            "default": 0
+          },
+          "longest_streak": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Longest Streak",
+            "default": 0
+          },
+          "total_stars": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total Stars",
+            "default": 0
+          },
+          "badges": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Badges"
+          },
+          "packs": {
+            "items": {
+              "$ref": "#/components/schemas/MirrorPackSchema"
+            },
+            "type": "array",
+            "title": "Packs"
+          },
+          "srs_mastery": {
+            "items": {
+              "$ref": "#/components/schemas/MirrorConceptMasterySchema"
+            },
+            "type": "array",
+            "title": "Srs Mastery"
+          }
+        },
+        "type": "object",
+        "required": [
+          "course_id",
+          "weekly_log_id",
+          "week_start_date",
+          "student_id",
+          "first_name",
+          "full_name",
+          "learning_band"
+        ],
+        "title": "StudentMirrorViewResponse",
+        "description": "Full teacher Mirror View: packs, exercises, attempts, and SRS mastery."
+      },
       "StudentMultipleChoicePublicSchema": {
         "properties": {
           "exercise_id": {
@@ -3716,6 +4924,146 @@
         ],
         "title": "StudentWordUnscramblePublicSchema",
         "description": "Archetype 4 (student-safe): scrambled tokens without accepted_sentences."
+      },
+      "TeacherAlertSchema": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "course_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Course Id"
+          },
+          "weekly_log_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Weekly Log Id"
+          },
+          "student_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Student Id"
+          },
+          "student_first_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Student First Name"
+          },
+          "curriculum_item_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Curriculum Item Id"
+          },
+          "curriculum_item_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Curriculum Item Code"
+          },
+          "alert_type": {
+            "$ref": "#/components/schemas/TeacherAlertType"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/TeacherAlertSeverity"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "payload_json": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Payload Json"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At"
+          },
+          "resolved_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved By"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "course_id",
+          "weekly_log_id",
+          "alert_type",
+          "severity",
+          "message",
+          "created_at"
+        ],
+        "title": "TeacherAlertSchema",
+        "description": "Serialized individual or group pedagogical alert for ADMIN / TEACHER."
+      },
+      "TeacherAlertSeverity": {
+        "type": "string",
+        "enum": [
+          "warning",
+          "high"
+        ],
+        "title": "TeacherAlertSeverity",
+        "description": "Severity tiers for teacher homework alerts."
+      },
+      "TeacherAlertType": {
+        "type": "string",
+        "enum": [
+          "inactive_student",
+          "high_error_student",
+          "high_error_group"
+        ],
+        "title": "TeacherAlertType",
+        "description": "Automated pedagogical alert categories for teachers (HW-BE-06)."
       },
       "TokenAlertResponse": {
         "properties": {
@@ -4383,6 +5731,232 @@
         ],
         "title": "WeeklyDayProgressSchema",
         "description": "Single day (Monday-Friday) status indicator in the student's weekly bar."
+      },
+      "WeeklyFamilySummarySendRequest": {
+        "properties": {
+          "recipient_email": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recipient Email",
+            "description": "Optional parent/guardian email for SMTP delivery"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "WeeklyFamilySummarySendRequest",
+        "description": "Optional email recipient when dispatching a family summary."
+      },
+      "WeeklyFamilySummarySendResponse": {
+        "properties": {
+          "summary": {
+            "$ref": "#/components/schemas/WeeklyFamilySummaryTeacherSchema"
+          },
+          "share_token": {
+            "type": "string",
+            "title": "Share Token"
+          },
+          "share_url": {
+            "type": "string",
+            "title": "Share Url"
+          },
+          "whatsapp_text": {
+            "type": "string",
+            "title": "Whatsapp Text"
+          },
+          "email_sent": {
+            "type": "boolean",
+            "title": "Email Sent"
+          },
+          "delivery_channel": {
+            "type": "string",
+            "title": "Delivery Channel"
+          },
+          "delivery_detail": {
+            "type": "string",
+            "title": "Delivery Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "summary",
+          "share_token",
+          "share_url",
+          "whatsapp_text",
+          "email_sent",
+          "delivery_channel",
+          "delivery_detail"
+        ],
+        "title": "WeeklyFamilySummarySendResponse",
+        "description": "Delivery outcome with public /family-report/{token} link & WhatsApp text."
+      },
+      "WeeklyFamilySummaryTeacherSchema": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Student Id"
+          },
+          "student_first_name": {
+            "type": "string",
+            "title": "Student First Name"
+          },
+          "student_full_name": {
+            "type": "string",
+            "title": "Student Full Name"
+          },
+          "weekly_log_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Weekly Log Id"
+          },
+          "week_start_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Week Start Date"
+          },
+          "status": {
+            "$ref": "#/components/schemas/FamilySummaryStatus"
+          },
+          "summary_json": {
+            "$ref": "#/components/schemas/FamilySummaryBlocksSchema"
+          },
+          "teacher_edited_json": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FamilySummaryBlocksSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "effective_summary": {
+            "$ref": "#/components/schemas/FamilySummaryBlocksSchema"
+          },
+          "prompt_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt Version"
+          },
+          "model_used": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Used"
+          },
+          "sent_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent At"
+          },
+          "opened_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opened At"
+          },
+          "open_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Open Count",
+            "default": 0
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "student_id",
+          "student_first_name",
+          "student_full_name",
+          "weekly_log_id",
+          "week_start_date",
+          "status",
+          "summary_json",
+          "effective_summary",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "WeeklyFamilySummaryTeacherSchema",
+        "description": "Teacher-facing weekly family summary preserving immutable AI original."
+      },
+      "WeeklyFamilySummaryUpdateRequest": {
+        "properties": {
+          "teacher_edited_json": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FamilySummaryBlocksSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "draft",
+                  "approved"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "WeeklyFamilySummaryUpdateRequest",
+        "description": "Teacher edit/approval request; never mutates immutable summary_json."
       },
       "WeeklyLogStatus": {
         "type": "string",

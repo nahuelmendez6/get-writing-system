@@ -11,7 +11,7 @@
 
 **Source**: `docs/backlog/homework-backlog.md`  
 **Strategy**: Vertical Features + AI-First (Curriculum & Teacher Checklist → AI Engine & Pedagogical Benchmark → Student Player → SRS & Families → Privacy/Hetzner)  
-**Overall Completion**: 63% (12 / 19 tasks — 12 / 17 Must Have Pilot tasks)
+**Overall Completion**: 68% (13 / 19 tasks — 13 / 17 Must Have Pilot tasks)
 
 ---
 
@@ -56,7 +56,7 @@
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `HW-BE-05` | Motor de Repetición Espaciada (SRS) y Mini-Quiz del Viernes | Must Have | `HW-BE-04` | `COMPLETED` | Committer |
 | `HW-AI-03` | Grafo de Resumen Semanal para Familias (`family_summary_graph`) | Must Have | `HW-BE-05`, `HW-AI-01` | `COMPLETED` | Committer |
-| `HW-BE-06` | Automatización (Celery Beat), Alertas Docentes y Entrega a Familias | Must Have | `HW-BE-05`, `HW-AI-03` | `PENDING` | - |
+| `HW-BE-06` | Automatización (Celery Beat), Alertas Docentes y Entrega a Familias | Must Have | `HW-BE-05`, `HW-AI-03` | `COMPLETED` | Committer |
 | `HW-FE-03` | Panel Docente de Seguimiento (Vista Espejo) e Informe Familiar Móvil | Must Have | `HW-BE-06` | `PENDING` | - |
 
 ---

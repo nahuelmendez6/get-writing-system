@@ -9,9 +9,11 @@ from app.core.config import settings
 from app.core.database import get_db_session
 from app.core.security import require_role
 from app.homework.answer_service import HomeworkAnswerService
-from app.homework.models import CurriculumProfile, WeeklyClassLog
+from app.homework.dashboard_service import HomeworkDashboardService
+from app.homework.models import CurriculumProfile, FamilySummaryStatus, WeeklyClassLog
 from app.homework.schemas import (
     CourseEnrollmentTeacherSchema,
+    CourseHomeworkDashboardResponse,
     CourseRosterResponse,
     CurriculumProfileSummarySchema,
     CurriculumProfileTreeSchema,
@@ -19,11 +21,18 @@ from app.homework.schemas import (
     HomeworkAnswerSubmitRequest,
     HomeworkModuleHealthResponse,
     LearningBandUpdateRequest,
+    PublicFamilyReportResponse,
     StudentHomeworkSessionResponse,
+    StudentMirrorViewResponse,
+    TeacherAlertSchema,
     WeeklyClassLogCreateRequest,
     WeeklyClassLogPublishResponse,
     WeeklyClassLogSchema,
     WeeklyClassLogUpdateRequest,
+    WeeklyFamilySummarySendRequest,
+    WeeklyFamilySummarySendResponse,
+    WeeklyFamilySummaryTeacherSchema,
+    WeeklyFamilySummaryUpdateRequest,
 )
 from app.homework.services import HomeworkCurriculumService
 from app.homework.session_service import HomeworkSessionService
@@ -384,4 +393,213 @@ async def submit_my_homework_answer(
         db,
         current_user=current_user,
         payload=payload,
+    )
+
+
+@router.get(
+    "/courses/{course_id}/dashboard",
+    response_model=CourseHomeworkDashboardResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Get teacher weekly course homework dashboard",
+    description=(
+        "Return the student x Mon-Fri progress matrix, Friday Mini-Quiz scores, "
+        "private learning bands, and course alerts for a weekly log. Restricted "
+        "to ADMIN and assigned TEACHER."
+    ),
+)
+async def get_course_homework_dashboard(
+    course_id: uuid.UUID,
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+    current_user: Annotated[User, Depends(require_teacher_or_admin)],
+    weekly_log_id: Annotated[
+        uuid.UUID | None,
+        Query(description="Optional WeeklyClassLog UUID (defaults to latest week)"),
+    ] = None,
+) -> CourseHomeworkDashboardResponse:
+    """Return private teacher weekly course homework matrix and alerts."""
+    return await HomeworkDashboardService.get_course_dashboard(
+        db,
+        course_id=course_id,
+        weekly_log_id=weekly_log_id,
+        current_user=current_user,
+    )
+
+
+@router.get(
+    "/courses/{course_id}/students/{student_id}/mirror",
+    response_model=StudentMirrorViewResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Get teacher Mirror View for a student",
+    description=(
+        "Return complete generated packs (including hints and solutions), every "
+        "student attempt (1 & 2), and the student's SRS mastery table. Strictly "
+        "restricted to ADMIN and assigned TEACHER."
+    ),
+)
+async def get_student_homework_mirror(
+    course_id: uuid.UUID,
+    student_id: uuid.UUID,
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+    current_user: Annotated[User, Depends(require_teacher_or_admin)],
+    weekly_log_id: Annotated[
+        uuid.UUID | None,
+        Query(description="Optional WeeklyClassLog UUID (defaults to latest week)"),
+    ] = None,
+) -> StudentMirrorViewResponse:
+    """Return full teacher Mirror View for an enrolled student."""
+    return await HomeworkDashboardService.get_student_mirror(
+        db,
+        course_id=course_id,
+        student_id=student_id,
+        weekly_log_id=weekly_log_id,
+        current_user=current_user,
+    )
+
+
+@router.get(
+    "/alerts",
+    response_model=list[TeacherAlertSchema],
+    status_code=status.HTTP_200_OK,
+    summary="List teacher homework alerts",
+    description=(
+        "List active (or all) individual and group pedagogical alerts scoped to "
+        "ADMIN or the authenticated TEACHER's assigned courses."
+    ),
+)
+async def list_homework_alerts(
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+    current_user: Annotated[User, Depends(require_teacher_or_admin)],
+    course_id: Annotated[uuid.UUID | None, Query()] = None,
+    weekly_log_id: Annotated[uuid.UUID | None, Query()] = None,
+    include_resolved: Annotated[bool, Query()] = False,
+) -> list[TeacherAlertSchema]:
+    """List teacher alerts filtered by course, weekly_log, and resolution state."""
+    return await HomeworkDashboardService.list_alerts(
+        db,
+        current_user=current_user,
+        course_id=course_id,
+        weekly_log_id=weekly_log_id,
+        include_resolved=include_resolved,
+    )
+
+
+@router.patch(
+    "/alerts/{alert_id}/resolve",
+    response_model=TeacherAlertSchema,
+    status_code=status.HTTP_200_OK,
+    summary="Resolve a teacher homework alert",
+    description="Mark a teacher alert as seen/resolved with UTC timestamp and user.",
+)
+async def resolve_homework_alert(
+    alert_id: uuid.UUID,
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+    current_user: Annotated[User, Depends(require_teacher_or_admin)],
+) -> TeacherAlertSchema:
+    """Mark an alert resolved by an authorized ADMIN or assigned TEACHER."""
+    return await HomeworkDashboardService.resolve_alert(
+        db,
+        alert_id=alert_id,
+        current_user=current_user,
+    )
+
+
+@router.get(
+    "/family-summaries",
+    response_model=list[WeeklyFamilySummaryTeacherSchema],
+    status_code=status.HTTP_200_OK,
+    summary="List weekly Spanish family summaries",
+    description=(
+        "List generated WeeklyFamilySummary entries (draft, approved, sent) "
+        "scoped to authorized courses."
+    ),
+)
+async def list_family_summaries(
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+    current_user: Annotated[User, Depends(require_teacher_or_admin)],
+    course_id: Annotated[uuid.UUID | None, Query()] = None,
+    weekly_log_id: Annotated[uuid.UUID | None, Query()] = None,
+    summary_status: Annotated[
+        FamilySummaryStatus | None,
+        Query(alias="status"),
+    ] = None,
+) -> list[WeeklyFamilySummaryTeacherSchema]:
+    """List weekly family summaries for teacher review and delivery."""
+    return await HomeworkDashboardService.list_family_summaries(
+        db,
+        current_user=current_user,
+        course_id=course_id,
+        weekly_log_id=weekly_log_id,
+        status=summary_status,
+    )
+
+
+@router.patch(
+    "/family-summaries/{summary_id}",
+    response_model=WeeklyFamilySummaryTeacherSchema,
+    status_code=status.HTTP_200_OK,
+    summary="Edit or approve a weekly family summary",
+    description=(
+        "Persist teacher edits into teacher_edited_json and/or approve the summary "
+        "while preserving the original AI summary_json strictly immutable."
+    ),
+)
+async def update_family_summary(
+    summary_id: uuid.UUID,
+    payload: WeeklyFamilySummaryUpdateRequest,
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+    current_user: Annotated[User, Depends(require_teacher_or_admin)],
+) -> WeeklyFamilySummaryTeacherSchema:
+    """Update teacher_edited_json or approve a WeeklyFamilySummary."""
+    return await HomeworkDashboardService.update_family_summary(
+        db,
+        summary_id=summary_id,
+        payload=payload,
+        current_user=current_user,
+    )
+
+
+@router.post(
+    "/family-summaries/{summary_id}/send",
+    response_model=WeeklyFamilySummarySendResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Send a weekly family summary via SMTP and generate public link",
+    description=(
+        "Mark summary as sent, issue a zero-PII /family-report/{share_token} "
+        "link, dispatch email via SMTP when configured, and return WhatsApp text."
+    ),
+)
+async def send_family_summary(
+    summary_id: uuid.UUID,
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+    current_user: Annotated[User, Depends(require_teacher_or_admin)],
+    payload: WeeklyFamilySummarySendRequest | None = None,
+) -> WeeklyFamilySummarySendResponse:
+    """Send a weekly family summary and return shareable link + WhatsApp text."""
+    return await HomeworkDashboardService.send_family_summary(
+        db,
+        summary_id=summary_id,
+        payload=payload or WeeklyFamilySummarySendRequest(),
+        current_user=current_user,
+    )
+
+
+@router.get(
+    "/family-report/{share_token}",
+    response_model=PublicFamilyReportResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Public read-only weekly family report for parents",
+    description=(
+        "Resolve a zero-PII parent share token, increment open_count, record "
+        "opened_at on first access, and return the 4 Spanish summary blocks. "
+        "NEVER exposes learning_band, surnames, or email addresses."
+    ),
+)
+async def get_public_family_report(
+    share_token: str,
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+) -> PublicFamilyReportResponse:
+    """Public mobile-friendly parent report endpoint."""
+    return await HomeworkDashboardService.get_public_family_report(
+        db,
+        raw_share_token=share_token,
     )

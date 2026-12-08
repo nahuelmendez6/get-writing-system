@@ -261,6 +261,24 @@ from app.homework.exercise_schemas import (  # noqa: E402
     WordUnscrambleExercise,
 )
 
+# Re-export HW-BE-06 teacher monitoring, Mirror View & family report schemas
+from app.homework.monitoring_schemas import (  # noqa: E402
+    CourseDashboardStudentRowSchema,
+    CourseHomeworkDashboardResponse,
+    DashboardDayCellSchema,
+    FamilySummaryBlocksSchema,
+    MirrorAttemptSchema,
+    MirrorConceptMasterySchema,
+    MirrorPackSchema,
+    PublicFamilyReportResponse,
+    StudentMirrorViewResponse,
+    TeacherAlertSchema,
+    WeeklyFamilySummarySendRequest,
+    WeeklyFamilySummarySendResponse,
+    WeeklyFamilySummaryTeacherSchema,
+    WeeklyFamilySummaryUpdateRequest,
+)
+
 # Re-export HW-BE-03 / HW-BE-04 / HW-BE-05 student-safe session & answer schemas
 from app.homework.student_schemas import (  # noqa: E402
     BucketSortItemGradeSchema,
@@ -355,4 +373,18 @@ __all__ = [
     "HomeworkAnswerResultResponse",
     "sanitize_exercise_for_student",
     "sanitize_pack_for_student",
+    "TeacherAlertSchema",
+    "DashboardDayCellSchema",
+    "CourseDashboardStudentRowSchema",
+    "CourseHomeworkDashboardResponse",
+    "MirrorAttemptSchema",
+    "MirrorPackSchema",
+    "MirrorConceptMasterySchema",
+    "StudentMirrorViewResponse",
+    "FamilySummaryBlocksSchema",
+    "WeeklyFamilySummaryTeacherSchema",
+    "WeeklyFamilySummaryUpdateRequest",
+    "WeeklyFamilySummarySendRequest",
+    "WeeklyFamilySummarySendResponse",
+    "PublicFamilyReportResponse",
 ]

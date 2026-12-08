@@ -13,6 +13,8 @@ from pydantic import ValidationError
 from app.core.config import settings
 from app.core.logging import logger
 from app.homework.exercise_schemas import (
+    FamilySummaryOutput,
+    FamilySummaryRequest,
     HomeworkGenerationRequest,
     HomeworkPackOutput,
 )
@@ -44,10 +46,21 @@ class HomeworkAIClientProtocol(Protocol):
         ...
 
 
+class FamilySummaryAIClientProtocol(Protocol):
+    """Minimal async interface for family summary generation via ai_service."""
+
+    async def generate_family_summary(
+        self, request: FamilySummaryRequest
+    ) -> FamilySummaryOutput:
+        """Request a validated Spanish FamilySummaryOutput from ai_service."""
+        ...
+
+
 class HomeworkAIServiceClient:
-    """Async HTTP client calling ``POST /internal/homework/generate``."""
+    """Async HTTP client calling internal ai_service homework endpoints."""
 
     GENERATE_PATH = "/internal/homework/generate"
+    FAMILY_SUMMARY_PATH = "/internal/homework/family-summary"
 
     def __init__(
         self,
@@ -158,6 +171,67 @@ class HomeworkAIServiceClient:
             )
             raise HomeworkAIServiceError(
                 "La respuesta de ai_service no cumple el contrato HomeworkPackOutput.",
+                status_code=response.status_code,
+                retryable=False,
+            ) from exc
+
+    async def generate_family_summary(
+        self, request: FamilySummaryRequest
+    ) -> FamilySummaryOutput:
+        """Send an anonymized FamilySummaryRequest and validate FamilySummaryOutput."""
+        timeout = httpx.Timeout(
+            timeout=self.timeout_seconds,
+            connect=min(5.0, self.timeout_seconds),
+        )
+        payload = request.model_dump(mode="json")
+
+        try:
+            async with httpx.AsyncClient(
+                base_url=self.base_url,
+                timeout=timeout,
+                transport=self._transport,
+            ) as client:
+                response = await client.post(
+                    self.FAMILY_SUMMARY_PATH,
+                    json=payload,
+                    headers=self._build_headers(),
+                )
+        except httpx.TimeoutException as exc:
+            logger.warning(
+                "Timeout calling ai_service family summary generator",
+                extra={"level_name": request.level_name},
+            )
+            raise HomeworkAIServiceError(
+                "Tiempo de espera agotado al generar el resumen familiar.",
+                retryable=True,
+            ) from exc
+        except httpx.HTTPError as exc:
+            logger.warning(
+                "Network error calling ai_service family summary generator",
+                extra={
+                    "level_name": request.level_name,
+                    "error_type": type(exc).__name__,
+                },
+            )
+            raise HomeworkAIServiceError(
+                "No se pudo conectar con ai_service para el resumen familiar.",
+                retryable=True,
+            ) from exc
+
+        if response.status_code >= 400:
+            retryable = response.status_code >= 500 or response.status_code == 429
+            raise HomeworkAIServiceError(
+                f"ai_service devolvió HTTP {response.status_code} en family-summary.",
+                status_code=response.status_code,
+                retryable=retryable,
+            )
+
+        try:
+            raw_body = response.json()
+            return FamilySummaryOutput.model_validate(raw_body)
+        except (ValueError, ValidationError) as exc:
+            raise HomeworkAIServiceError(
+                "La respuesta de ai_service no cumple el contrato FamilySummaryOutput.",
                 status_code=response.status_code,
                 retryable=False,
             ) from exc

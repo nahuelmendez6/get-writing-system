@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added - 2026-12-08 (HW-BE-06 — Agente 3: Deberes Inteligentes · Fase 4)
+- **Teacher Alerts & Weekly Family Summaries Persistence (`backend/app/homework/models.py`, `backend/app/models/academic.py`, Alembic `007`)**:
+  - Added `Course.auto_send_family_summary` (`Boolean`, default `False` during pilot for teacher review).
+  - Implemented `TeacherAlert` (`inactive_student | high_error_student | high_error_group`, `warning | high`, `payload_json`, `resolved_at`, `resolved_by`) and `WeeklyFamilySummary` (immutable `summary_json`, optional `teacher_edited_json`, unique SHA-256 `share_token_hash`, `draft | approved | sent`, `sent_at`, `opened_at`, `open_count`, unique `(weekly_log_id, student_id)`).
+  - Added reversible Alembic migration `007_create_teacher_alerts_and_family_summaries.py`.
+- **Celery Beat Weekly Automation (`backend/app/core/celery_app.py`, `automation_service.py`, `tasks.py`, `docker-compose.yml`)**:
+  - Configured Celery Beat (`Europe/Madrid`) and `celery_beat` container with 4 idempotent jobs: `03:00` Tue–Fri nightly SRS pack pre-generation (`friday_quiz` on Fridays), Wed `20:00` / Sat `10:00` alert detection (`inactive_student`, `high_error_student` >60% with >=3 attempts, `high_error_group` >40% class), and Sun `11:00` Spanish family summary generation (`BE-14` logged).
+- **Teacher Dashboard, Mirror View, Alerts & Family Delivery APIs (`backend/app/homework/dashboard_service.py`, `monitoring_schemas.py`, `email_delivery.py`, `routers.py`)**:
+  - Exposed 8 REST endpoints: `GET /courses/{course_id}/dashboard`, `GET /courses/{course_id}/students/{student_id}/mirror`, `GET /alerts`, `PATCH /alerts/{alert_id}/resolve`, `GET /family-summaries`, `PATCH /family-summaries/{summary_id}`, `POST /family-summaries/{summary_id}/send` (SMTP + `/family-report/{token}` URL + WhatsApp text), and public zero-PII `GET /family-report/{share_token}` (increments `open_count` & sets `opened_at`, never leaks `learning_band` or surname).
+  - Synchronized `backend/openapi.json` (31 paths), `.env.example`, and added integration tests in `backend/tests/integration/test_homework_automation_and_dashboard.py`.
+
 ### Added - 2026-12-08 (HW-AI-03 — Agente 3: Deberes Inteligentes · Fase 4)
 - **Anonymized Weekly Family Summary Contracts (`ai_service/app/schemas/homework.py`, decoupled mirror in `backend/app/homework/exercise_schemas.py`)**:
   - Defined `FamilySummaryRequest` (`student_first_name` only — rejecting emails/surnames, `level_name`, `week_label`, `days_practiced`, `total_minutes`, `current_streak`, `topics_covered`, nullable `friday_quiz_score`, `mastered_topics`, `review_topics`, `common_traps_hit`, `language: "es"`).

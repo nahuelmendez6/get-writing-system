@@ -1,0 +1,103 @@
+{
+  "$schema": "../../.agent-system/contracts/task_spec.schema.json",
+  "task_id": "HW-BE-06",
+  "backlog_ref": "HW-BE-06",
+  "title": "Automatización (Celery Beat), Alertas Docentes y Entrega a Familias",
+  "target_module": "backend",
+  "related_requirements": [
+    "HW-PRINCIPLE-1.1",
+    "HW-PRINCIPLE-1.2",
+    "HW-PRINCIPLE-1.3",
+    "HW-PRINCIPLE-1.5",
+    "HW-PRINCIPLE-1.6",
+    "HW-BE-06"
+  ],
+  "summary": "Implementación de TeacherAlert, WeeklyFamilySummary y Course.auto_send_family_summary (migración Alembic 007), programación Celery Beat en Europe/Madrid (pregeneración nocturna SRS, alertas miércoles/sábado y resúmenes dominicales), cliente SMTP y 8 endpoints REST de dashboard docente, Vista Espejo, gestión de alertas, edición/envío de resúmenes familiares y lectura pública móvil.",
+  "status": "PLANNED",
+  "database_changes": {
+    "migration_required": true,
+    "tables_affected": [
+      "courses",
+      "teacher_alerts",
+      "weekly_family_summaries"
+    ],
+    "breaking_changes": false
+  },
+  "api_endpoints": [
+    {
+      "method": "GET",
+      "path": "/api/v1/homework/courses/{course_id}/dashboard",
+      "status_code": 200,
+      "response_schema": "CourseHomeworkDashboardResponse"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/homework/courses/{course_id}/students/{student_id}/mirror",
+      "status_code": 200,
+      "response_schema": "StudentMirrorViewResponse"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/homework/alerts",
+      "status_code": 200,
+      "response_schema": "list[TeacherAlertSchema]"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/homework/alerts/{alert_id}/resolve",
+      "status_code": 200,
+      "response_schema": "TeacherAlertSchema"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/homework/family-summaries",
+      "status_code": 200,
+      "response_schema": "list[WeeklyFamilySummaryTeacherSchema]"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/homework/family-summaries/{summary_id}",
+      "status_code": 200,
+      "request_schema": "WeeklyFamilySummaryUpdateRequest",
+      "response_schema": "WeeklyFamilySummaryTeacherSchema"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/homework/family-summaries/{summary_id}/send",
+      "status_code": 200,
+      "request_schema": "WeeklyFamilySummarySendRequest",
+      "response_schema": "WeeklyFamilySummarySendResponse"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/homework/family-report/{share_token}",
+      "status_code": 200,
+      "response_schema": "PublicFamilyReportResponse"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "scenario": "Ciclo automático semanal con Celery Beat (Europe/Madrid)",
+      "given": "Un curso activo con parte semanal publicado y alumnos con actividad/SRS.",
+      "when": "Se ejecutan los jobs nocturnos (mar-vie), de alertas (mié/sáb) y de resúmenes dominicales.",
+      "then": "Se pregeneran packs diarios/viernes con SRS, se crean alertas sin duplicados y se generan informes familiares en draft (o sent según auto_send_family_summary)."
+    },
+    {
+      "scenario": "Dashboard docente, Vista Espejo y resolución de alertas",
+      "given": "Un docente asignado al curso con alumnos, intentos y alertas activas.",
+      "when": "Consulta /dashboard, /mirror y resuelve una alerta vía PATCH /alerts/{id}/resolve.",
+      "then": "Recibe la matriz alumno×L-V, packs/intentos/tabla SRS completos y marca resolved_at/resolved_by con RBAC estricto."
+    },
+    {
+      "scenario": "Edición, envío y apertura pública del informe familiar",
+      "given": "Un WeeklyFamilySummary generado por IA.",
+      "when": "El docente edita teacher_edited_json, envía con /send y la familia abre /family-report/{share_token}.",
+      "then": "summary_json original permanece inmutable, el envío registra sent_at y la apertura pública incrementa open_count y fija opened_at sin exponer learning_band ni PII."
+    }
+  ],
+  "security_considerations": [
+    "Todos los endpoints docentes exigen JWT ADMIN/TEACHER con verificación de titularidad del curso.",
+    "GET /family-report/{share_token} usa SHA-256 hash y nunca expone learning_band, apellidos ni email.",
+    "summary_json original de IA permanece inmutable cuando el docente guarda teacher_edited_json."
+  ]
+}

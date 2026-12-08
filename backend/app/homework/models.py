@@ -73,6 +73,29 @@ class HomeworkPackStatus(StrEnum):
     FAILED = "failed"
 
 
+class TeacherAlertType(StrEnum):
+    """Automated pedagogical alert categories for teachers (HW-BE-06)."""
+
+    INACTIVE_STUDENT = "inactive_student"
+    HIGH_ERROR_STUDENT = "high_error_student"
+    HIGH_ERROR_GROUP = "high_error_group"
+
+
+class TeacherAlertSeverity(StrEnum):
+    """Severity tiers for teacher homework alerts."""
+
+    WARNING = "warning"
+    HIGH = "high"
+
+
+class FamilySummaryStatus(StrEnum):
+    """Review and delivery lifecycle for weekly family summaries."""
+
+    DRAFT = "draft"
+    APPROVED = "approved"
+    SENT = "sent"
+
+
 def _enum_values(enum_cls: type[StrEnum]) -> list[str]:
     return [member.value for member in enum_cls]
 
@@ -757,3 +780,188 @@ class StudentConceptMastery(BaseModel):
         "CurriculumItem",
         lazy="selectin",
     )
+
+
+class TeacherAlert(BaseModel):
+    """Individual or group pedagogical alert generated for assigned teachers."""
+
+    __tablename__ = "teacher_alerts"
+    __table_args__ = (
+        CheckConstraint(
+            "alert_type IN ('inactive_student', 'high_error_student', "
+            "'high_error_group')",
+            name="ck_teacher_alerts_alert_type_valid",
+        ),
+        CheckConstraint(
+            "severity IN ('warning', 'high')",
+            name="ck_teacher_alerts_severity_valid",
+        ),
+        Index(
+            "ix_teacher_alerts_course_log_resolved",
+            "course_id",
+            "weekly_log_id",
+            "resolved_at",
+        ),
+        Index(
+            "ix_teacher_alerts_log_type",
+            "weekly_log_id",
+            "alert_type",
+        ),
+    )
+
+    course_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("courses.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    weekly_log_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("weekly_class_logs.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    student_id: Mapped[uuid.UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=True,
+        index=True,
+    )
+    curriculum_item_id: Mapped[uuid.UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("curriculum_items.id", ondelete="RESTRICT"),
+        nullable=True,
+        index=True,
+    )
+    alert_type: Mapped[TeacherAlertType] = mapped_column(
+        Enum(
+            TeacherAlertType,
+            native_enum=False,
+            length=30,
+            values_callable=_enum_values,
+            validate_strings=True,
+        ),
+        nullable=False,
+        index=True,
+    )
+    severity: Mapped[TeacherAlertSeverity] = mapped_column(
+        Enum(
+            TeacherAlertSeverity,
+            native_enum=False,
+            length=20,
+            values_callable=_enum_values,
+            validate_strings=True,
+        ),
+        nullable=False,
+    )
+    message: Mapped[str] = mapped_column(Text, nullable=False)
+    payload_json: Mapped[dict[str, Any]] = mapped_column(
+        JSON().with_variant(JSONB(), "postgresql"),
+        default=dict,
+        nullable=False,
+    )
+    resolved_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+    resolved_by: Mapped[uuid.UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+
+    course: Mapped["Course"] = relationship("Course")
+    weekly_log: Mapped["WeeklyClassLog"] = relationship("WeeklyClassLog")
+    student: Mapped["User | None"] = relationship(
+        "User", foreign_keys=[student_id]
+    )
+    curriculum_item: Mapped["CurriculumItem | None"] = relationship(
+        "CurriculumItem"
+    )
+    resolver: Mapped["User | None"] = relationship(
+        "User", foreign_keys=[resolved_by]
+    )
+
+
+class WeeklyFamilySummary(BaseModel):
+    """Immutable AI family summary + optional teacher edit + public share tracking."""
+
+    __tablename__ = "weekly_family_summaries"
+    __table_args__ = (
+        UniqueConstraint(
+            "weekly_log_id",
+            "student_id",
+            name="uq_weekly_family_summaries_log_student",
+        ),
+        CheckConstraint(
+            "status IN ('draft', 'approved', 'sent')",
+            name="ck_weekly_family_summaries_status_valid",
+        ),
+        CheckConstraint(
+            "open_count >= 0",
+            name="ck_weekly_family_summaries_open_count_non_negative",
+        ),
+    )
+
+    student_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    weekly_log_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("weekly_class_logs.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    summary_json: Mapped[dict[str, Any]] = mapped_column(
+        JSON().with_variant(JSONB(), "postgresql"),
+        nullable=False,
+    )
+    share_token_hash: Mapped[str] = mapped_column(
+        String(64),
+        unique=True,
+        nullable=False,
+        index=True,
+    )
+    status: Mapped[FamilySummaryStatus] = mapped_column(
+        Enum(
+            FamilySummaryStatus,
+            native_enum=False,
+            length=20,
+            values_callable=_enum_values,
+            validate_strings=True,
+        ),
+        default=FamilySummaryStatus.DRAFT,
+        server_default=FamilySummaryStatus.DRAFT.value,
+        nullable=False,
+        index=True,
+    )
+    teacher_edited_json: Mapped[dict[str, Any] | None] = mapped_column(
+        JSON().with_variant(JSONB(), "postgresql"),
+        nullable=True,
+    )
+    prompt_version: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    model_used: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    token_usage_json: Mapped[dict[str, Any] | None] = mapped_column(
+        JSON().with_variant(JSONB(), "postgresql"),
+        nullable=True,
+    )
+    sent_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+    opened_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+    open_count: Mapped[int] = mapped_column(
+        Integer,
+        default=0,
+        server_default="0",
+        nullable=False,
+    )
+
+    student: Mapped["User"] = relationship("User")
+    weekly_log: Mapped["WeeklyClassLog"] = relationship("WeeklyClassLog")
