@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added - 2026-12-08 (HW-FE-03 — Agente 3: Deberes Inteligentes · Fase 4 Completa)
+- **Teacher Weekly Monitoring Dashboard & Mirror View (`frontend/src/features/homework/pages/HomeworkCourseDashboardPage.tsx`, `components/monitoring/StudentMirrorDrawer.tsx`, `components/monitoring/FamilySummariesTab.tsx`)**:
+  - Built role-guarded `/homework/dashboard` (`ADMIN` and `TEACHER` only; accessible from `Sidebar.tsx` `"Seguimiento Deberes"` and quick link `"Seguimiento y Familias"` in `WeeklyLogChecklistPage.tsx`).
+  - Added top Active Alerts banner (`inactive_student`, `high_error_student`, `high_error_group`) with one-click `"Marcar como vista"` (`PATCH /alerts/{id}/resolve`).
+  - Built Student × L–J weekly practice matrix with private `learning_band` badge, Friday Mini-Quiz score, streak, `"Copiar enlace semanal"` action, and `"Vista Espejo"` drawer displaying exact packs, exercises, Attempt 1 & Attempt 2 answers, hints shown, and Rojo/Ámbar/Verde SRS concept mastery table.
+  - Built `"Resúmenes para familias"` tab allowing teachers to review, edit (preserving immutable original AI `summary_json`), `"Guardar y aprobar"`, `"Enviar por email"`, `"Copiar texto para WhatsApp"`, and see `"Abierto por la familia"` badge (`opened_at` / `open_count`).
+- **Public Mobile-First Family Report (`frontend/src/features/homework/pages/FamilyReportPage.tsx`, `routes/AppRoutes.tsx`)**:
+  - Mounted unauthenticated public route `/family-report/:token` with Get Idiomas branding, days practiced, current streak, Friday Mini-Quiz score, and 4 warm Spanish blocks optimized for `< 5s` mobile reading.
+  - Strictly exposes first name only (`student_first_name`), zero surnames/emails, and zero `learning_band`.
+- **Typed Monitoring API, DEV Preview & Automated Suite (`types/monitoring.ts`, `api/monitoringApi.ts`, `tests/homework.test.tsx`)**:
+  - Synchronized strict TypeScript contracts (0 `any`) 1:1 with `HW-BE-06` (`HttpHomeworkMonitoringApiClient` covering all 8 endpoints + DEV-only `DevPreviewHomeworkMonitoringApiClient` disabled in `PROD`).
+  - Expanded frontend test suite to 19/19 passing tests (`npm test`) and verified clean `tsc -b && vite build`.
+
 ### Added - 2026-12-08 (HW-BE-06 — Agente 3: Deberes Inteligentes · Fase 4)
 - **Teacher Alerts & Weekly Family Summaries Persistence (`backend/app/homework/models.py`, `backend/app/models/academic.py`, Alembic `007`)**:
   - Added `Course.auto_send_family_summary` (`Boolean`, default `False` during pilot for teacher review).

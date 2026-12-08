@@ -17,11 +17,17 @@ import {
   HttpStudentHomeworkApiClient,
 } from '../src/features/homework/api/studentHomeworkApi';
 import {
+  DevPreviewHomeworkMonitoringApiClient,
+  HttpHomeworkMonitoringApiClient,
+} from '../src/features/homework/api/monitoringApi';
+import {
   CourseBandsDrawer,
   PRIVATE_BAND_DISCLAIMER,
 } from '../src/features/homework/components/CourseBandsDrawer';
 import { CurriculumUnitAccordion } from '../src/features/homework/components/CurriculumUnitAccordion';
 import { PublishWeeklyLogModal } from '../src/features/homework/components/PublishWeeklyLogModal';
+import { FamilySummariesTab } from '../src/features/homework/components/monitoring/FamilySummariesTab';
+import { StudentMirrorDrawer } from '../src/features/homework/components/monitoring/StudentMirrorDrawer';
 import { BucketSortCard } from '../src/features/homework/components/player/BucketSortCard';
 import { DialogueResponseCard } from '../src/features/homework/components/player/DialogueResponseCard';
 import { FillBlankBankCard } from '../src/features/homework/components/player/FillBlankBankCard';
@@ -29,6 +35,8 @@ import { MultipleChoiceCard } from '../src/features/homework/components/player/M
 import { PhonicsSoundMatchCard } from '../src/features/homework/components/player/PhonicsSoundMatchCard';
 import { ShortTextClozeCard } from '../src/features/homework/components/player/ShortTextClozeCard';
 import { WordUnscrambleCard } from '../src/features/homework/components/player/WordUnscrambleCard';
+import { FamilyReportPage } from '../src/features/homework/pages/FamilyReportPage';
+import { HomeworkCourseDashboardPage } from '../src/features/homework/pages/HomeworkCourseDashboardPage';
 import {
   DAILY_MISSION_COMPLETE_MESSAGE,
   HomeworkPlayerPage,
@@ -471,21 +479,26 @@ test('WeeklyLogChecklistPage renders initial header, selectors, and Loading stat
     const client = new DevPreviewHomeworkApiClient();
     const html = renderToStaticMarkup(
       React.createElement(
-        ToastProvider,
-        null,
+        MemoryRouter,
+        { initialEntries: ['/homework'] },
         React.createElement(
-          AuthProvider,
+          ToastProvider,
           null,
           React.createElement(
-            DataProvider,
+            AuthProvider,
             null,
-            React.createElement(WeeklyLogChecklistPage, { apiClient: client }),
+            React.createElement(
+              DataProvider,
+              null,
+              React.createElement(WeeklyLogChecklistPage, { apiClient: client }),
+            ),
           ),
         ),
       ),
     );
 
     assert.match(html, /Deberes IA — Visto esta semana/);
+    assert.match(html, /Seguimiento y Familias/);
     assert.match(html, /Bandas del curso/);
     assert.match(html, /Semana activa \(lunes\)/);
     assert.match(html, /Cargando catálogo curricular y parte semanal/);
@@ -908,4 +921,252 @@ test('all closed archetype cards and HomeworkPlayerPage render cleanly with zero
   );
   assert.match(routesSource, /path="\/hw\/:token"/);
   assert.match(routesSource, /path="student\/homework"/);
+});
+
+// ---------------------------------------------------------------------------
+// 8. HW-FE-03 Teacher Monitoring Dashboard, Mirror View & Public Family Report
+// ---------------------------------------------------------------------------
+
+test('HttpHomeworkMonitoringApiClient calls all 8 HW-BE-06 endpoints with proper auth', async () => {
+  const calls: { url: string; method: string; auth: string | null }[] = [];
+  const fakeFetch: typeof fetch = async (input, init) => {
+    const headers = (init?.headers ?? {}) as Record<string, string>;
+    calls.push({
+      url: String(input),
+      method: init?.method ?? 'GET',
+      auth: headers.Authorization ?? null,
+    });
+    return new Response(JSON.stringify({ ok: true }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  };
+
+  const client = new HttpHomeworkMonitoringApiClient({
+    baseUrl: 'http://localhost:8000/api/v1',
+    getToken: () => 'jwt-teacher-token',
+    fetchImpl: fakeFetch,
+  });
+
+  await client.getCourseDashboard('course-1', 'log-1');
+  await client.getStudentMirror('course-1', 'student-1', 'log-1');
+  await client.listAlerts({ courseId: 'course-1', includeResolved: true });
+  await client.resolveAlert('alert-1');
+  await client.listFamilySummaries({ courseId: 'course-1', weeklyLogId: 'log-1' });
+  await client.updateFamilySummary('sum-1', {
+    teacher_edited_json: {
+      what_we_worked_on: 'A',
+      effort_and_consistency: 'B',
+      strengths_and_next_steps: 'C',
+      home_tip_2min: 'D',
+    },
+    status: 'approved',
+  });
+  await client.sendFamilySummary('sum-1', { recipient_email: 'parent@example.com' });
+  await client.getPublicFamilyReport('share-tok-123');
+
+  assert.equal(calls.length, 8);
+  assert.equal(
+    calls[0].url,
+    'http://localhost:8000/api/v1/homework/courses/course-1/dashboard?weekly_log_id=log-1',
+  );
+  assert.equal(calls[0].auth, 'Bearer jwt-teacher-token');
+  assert.equal(
+    calls[1].url,
+    'http://localhost:8000/api/v1/homework/courses/course-1/students/student-1/mirror?weekly_log_id=log-1',
+  );
+  assert.equal(
+    calls[2].url,
+    'http://localhost:8000/api/v1/homework/alerts?course_id=course-1&include_resolved=true',
+  );
+  assert.equal(
+    calls[3].url,
+    'http://localhost:8000/api/v1/homework/alerts/alert-1/resolve',
+  );
+  assert.equal(calls[3].method, 'PATCH');
+  assert.equal(
+    calls[4].url,
+    'http://localhost:8000/api/v1/homework/family-summaries?course_id=course-1&weekly_log_id=log-1',
+  );
+  assert.equal(
+    calls[5].url,
+    'http://localhost:8000/api/v1/homework/family-summaries/sum-1',
+  );
+  assert.equal(calls[5].method, 'PATCH');
+  assert.equal(
+    calls[6].url,
+    'http://localhost:8000/api/v1/homework/family-summaries/sum-1/send',
+  );
+  assert.equal(calls[6].method, 'POST');
+  assert.equal(
+    calls[7].url,
+    'http://localhost:8000/api/v1/homework/family-report/share-tok-123',
+  );
+  assert.equal(calls[7].auth, null);
+});
+
+test('DevPreviewHomeworkMonitoringApiClient resolves alerts, preserves immutable AI summary, and tracks report opens', async () => {
+  const preview = new DevPreviewHomeworkMonitoringApiClient();
+  const dashboard = await preview.getCourseDashboard('course-demo');
+  assert.equal(dashboard.students.length, 3);
+  assert.ok(dashboard.alerts.length >= 2);
+
+  // Resolve an alert
+  const alertId = dashboard.alerts[0].id;
+  const resolved = await preview.resolveAlert(alertId);
+  assert.ok(resolved.resolved_at !== null);
+  const refreshedDash = await preview.getCourseDashboard('course-demo');
+  assert.equal(
+    refreshedDash.alerts.some((a) => a.id === alertId),
+    false,
+  );
+
+  // Edit summary & verify original AI summary_json remains immutable
+  const summaries = await preview.listFamilySummaries({ courseId: 'course-demo' });
+  const first = summaries[0];
+  const originalWorkedOn = first.summary_json.what_we_worked_on;
+  const edited = await preview.updateFamilySummary(first.id, {
+    teacher_edited_json: {
+      ...first.effective_summary,
+      what_we_worked_on: 'Editado por la docente para la familia.',
+    },
+    status: 'approved',
+  });
+  assert.equal(edited.status, 'approved');
+  assert.equal(edited.summary_json.what_we_worked_on, originalWorkedOn);
+  assert.equal(
+    edited.effective_summary.what_we_worked_on,
+    'Editado por la docente para la familia.',
+  );
+
+  // Send summary -> returns share_url + WhatsApp fallback text
+  const sent = await preview.sendFamilySummary(first.id, {
+    recipient_email: 'familia.demo@example.com',
+  });
+  assert.equal(sent.summary.status, 'sent');
+  assert.match(sent.share_url, /\/family-report\//);
+  assert.match(sent.whatsapp_text, /Resumen semanal/);
+
+  // Public family report increments open_count and exposes zero band/PII
+  const publicReport = await preview.getPublicFamilyReport('demo');
+  assert.equal(publicReport.student_first_name, 'Lucas');
+  assert.equal('learning_band' in publicReport, false);
+  assert.ok(publicReport.open_count >= 1);
+  const summariesAfterOpen = await preview.listFamilySummaries({
+    courseId: 'course-demo',
+  });
+  assert.ok(summariesAfterOpen[0].open_count >= publicReport.open_count);
+});
+
+test('HW-FE-03 Dashboard, Mirror Drawer, FamilySummariesTab & public FamilyReportPage render cleanly without PII/band leaks', async () => {
+  const preview = new DevPreviewHomeworkMonitoringApiClient();
+  const dashboard = await preview.getCourseDashboard('course-demo');
+  const summaries = await preview.listFamilySummaries({ courseId: 'course-demo' });
+  const mirror = await preview.getStudentMirror(
+    'course-demo',
+    dashboard.students[0].student_id,
+  );
+  const publicReport = await preview.getPublicFamilyReport('demo');
+
+  // 1. Teacher Course Dashboard
+  const dashHtml = renderToStaticMarkup(
+    React.createElement(
+      MemoryRouter,
+      { initialEntries: ['/homework/dashboard'] },
+      React.createElement(HomeworkCourseDashboardPage, {
+        courseId: dashboard.course_id,
+        apiClient: preview,
+        initialDashboard: dashboard,
+        initialSummaries: summaries,
+      }),
+    ),
+  );
+  assert.match(dashHtml, /Seguimiento Semanal y Familias \(Deberes IA\)/);
+  assert.match(dashHtml, /Alertas activas/);
+  assert.match(dashHtml, /Marcar como vista/);
+  assert.match(dashHtml, /Copiar enlace semanal/);
+  assert.match(dashHtml, /Vista Espejo/);
+  assert.match(dashHtml, /Resúmenes para familias/);
+
+  // 2. Student Mirror Drawer
+  const mirrorHtml = renderToStaticMarkup(
+    React.createElement(StudentMirrorDrawer, {
+      isOpen: true,
+      loading: false,
+      error: null,
+      mirror,
+      onClose: () => undefined,
+    }),
+  );
+  assert.match(mirrorHtml, /Vista Espejo/);
+  assert.match(mirrorHtml, /Banda privada/);
+  assert.match(mirrorHtml, /Dominio SRS por concepto/);
+  assert.match(mirrorHtml, /Reforzar/);
+  assert.match(mirrorHtml, /En progreso/);
+  assert.match(mirrorHtml, /Dominado/);
+  assert.match(mirrorHtml, /Intento 1/);
+  assert.match(mirrorHtml, /Intento 2/);
+  assert.match(mirrorHtml, /Pista \(mostrada tras 1º fallo\):/);
+
+  // 3. Family Summaries Tab
+  const familyTabHtml = renderToStaticMarkup(
+    React.createElement(FamilySummariesTab, {
+      summaries,
+      onSaveEdit: async () => undefined,
+      onSendSummary: async () => ({
+        summary: summaries[0],
+        share_token: 'demo',
+        share_url: '/family-report/demo',
+        whatsapp_text: 'Resumen semanal',
+        email_sent: false,
+        delivery_channel: 'mock',
+        delivery_detail: 'Mock',
+      }),
+    }),
+  );
+  assert.match(familyTabHtml, /Abierto por la familia/);
+  assert.match(familyTabHtml, /Enviar por email/);
+  assert.match(familyTabHtml, /Copiar texto para WhatsApp/);
+
+  // 4. Public Mobile-First Family Report (/family-report/:token)
+  const reportHtml = renderToStaticMarkup(
+    React.createElement(
+      MemoryRouter,
+      { initialEntries: ['/family-report/demo'] },
+      React.createElement(FamilyReportPage, {
+        tokenOverride: 'demo',
+        apiClient: preview,
+        initialReport: publicReport,
+      }),
+    ),
+  );
+  assert.match(reportHtml, /Get Idiomas/);
+  assert.match(reportHtml, /Semana de Lucas/);
+  assert.match(reportHtml, /Qué hemos trabajado esta semana/);
+  assert.match(reportHtml, /Esfuerzo y constancia/);
+  assert.match(reportHtml, /Fortalezas y próximos pasos/);
+  assert.match(reportHtml, /Idea de 2 minutos en casa/);
+  assert.match(reportHtml, /5\/5/);
+  assert.match(reportHtml, /90%/);
+  // Strict privacy checks: zero learning_band, zero surname/email PII
+  assert.equal(reportHtml.includes('learning_band'), false);
+  assert.equal(reportHtml.includes('Banda privada'), false);
+  assert.equal(reportHtml.includes('Martín'), false);
+  assert.equal(reportHtml.includes('@'), false);
+
+  // 5. Verify AppRoutes & Sidebar RBAC for HW-FE-03 routes
+  const routesSource = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/routes/AppRoutes.tsx'),
+    'utf-8',
+  );
+  const sidebarSource = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/layout/Sidebar.tsx'),
+    'utf-8',
+  );
+  assert.match(routesSource, /path="\/family-report\/:token"/);
+  assert.match(routesSource, /path="homework\/dashboard"/);
+  const studentStart = sidebarSource.indexOf('const studentSections');
+  const studentEnd = sidebarSource.indexOf('const sections =', studentStart);
+  const studentBlock = sidebarSource.slice(studentStart, studentEnd);
+  assert.equal(studentBlock.includes('/homework/dashboard'), false);
 });

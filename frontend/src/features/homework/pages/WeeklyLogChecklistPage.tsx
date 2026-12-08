@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   AlertCircle,
+  BarChart3,
   BookOpen,
   Calendar,
   CheckCircle2,
@@ -477,7 +479,14 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Link
+            to="/homework/dashboard"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+          >
+            <BarChart3 className="w-4 h-4 text-[#0d3471]" />
+            Seguimiento y Familias
+          </Link>
           <Button
             type="button"
             variant="outline"

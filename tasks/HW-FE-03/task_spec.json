@@ -1,0 +1,91 @@
+{
+  "$schema": "../../.agent-system/contracts/task_spec.schema.json",
+  "task_id": "HW-FE-03",
+  "backlog_ref": "HW-FE-03",
+  "title": "Panel Docente de Seguimiento (Vista Espejo) e Informe Familiar Móvil",
+  "target_module": "frontend",
+  "related_requirements": [
+    "HW-PRINCIPLE-1.1",
+    "HW-PRINCIPLE-1.5",
+    "HW-PRINCIPLE-1.6",
+    "HW-FE-03"
+  ],
+  "summary": "Implementación del dashboard semanal docente HomeworkCourseDashboardPage (alertas activas, matriz alumno x L-V, banda privada, copiar enlace), Vista Espejo StudentMirrorDrawer (packs, intentos 1 y 2, pistas y tabla SRS rojo/ámbar/verde), pestaña FamilySummariesTab (edición, envío email, WhatsApp y estado de apertura) y página pública móvil FamilyReportPage (/family-report/:token).",
+  "status": "COMPLETED",
+  "database_changes": {
+    "migration_required": false,
+    "tables_affected": [],
+    "breaking_changes": false
+  },
+  "api_endpoints": [
+    {
+      "method": "GET",
+      "path": "/api/v1/homework/courses/{course_id}/dashboard",
+      "status_code": 200,
+      "response_schema": "CourseHomeworkDashboardResponse"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/homework/courses/{course_id}/students/{student_id}/mirror",
+      "status_code": 200,
+      "response_schema": "StudentMirrorViewResponse"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/homework/alerts/{alert_id}/resolve",
+      "status_code": 200,
+      "response_schema": "TeacherAlertSchema"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/homework/family-summaries",
+      "status_code": 200,
+      "response_schema": "list[WeeklyFamilySummaryTeacherSchema]"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/homework/family-summaries/{summary_id}",
+      "status_code": 200,
+      "request_schema": "WeeklyFamilySummaryUpdateRequest",
+      "response_schema": "WeeklyFamilySummaryTeacherSchema"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/homework/family-summaries/{summary_id}/send",
+      "status_code": 200,
+      "request_schema": "WeeklyFamilySummarySendRequest",
+      "response_schema": "WeeklyFamilySummarySendResponse"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/homework/family-report/{share_token}",
+      "status_code": 200,
+      "response_schema": "PublicFamilyReportResponse"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "scenario": "Supervisión grupal y resolución de alertas docentes",
+      "given": "Un profesor entra a /homework/dashboard en su curso GET 3.",
+      "when": "Visualiza las alertas activas y la matriz semanal.",
+      "then": "Puede marcar alertas como vistas, copiar el enlace semanal de cualquier alumno y ver bandas privadas, rachas y notas del Mini-Quiz."
+    },
+    {
+      "scenario": "Vista Espejo exacta de packs, intentos y SRS",
+      "given": "El profesor pulsa sobre un alumno en la matriz.",
+      "when": "Se abre StudentMirrorDrawer.",
+      "then": "Muestra cada ejercicio del día, las respuestas del intento 1 y 2, la pista pedagógica y la tabla SRS en rojo/ámbar/verde."
+    },
+    {
+      "scenario": "Edición, envío y visualización móvil del informe familiar",
+      "given": "El profesor edita y envía un resumen familiar y el padre abre /family-report/:token.",
+      "when": "Se renderiza FamilyReportPage en móvil.",
+      "then": "Muestra branding de Get Idiomas, días practicados, nota de Mini-Quiz y los 4 bloques en castellano sin learning_band ni apellidos."
+    }
+  ],
+  "security_considerations": [
+    "/homework/dashboard restringido a ADMIN y TEACHER (STUDENT redirigido).",
+    "FamilyReportPage (/family-report/:token) nunca renderiza learning_band, apellidos ni emails.",
+    "El modo preview se deshabilita estrictamente en builds de producción."
+  ]
+}

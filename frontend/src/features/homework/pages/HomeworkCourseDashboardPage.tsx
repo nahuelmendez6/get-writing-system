@@ -1,0 +1,460 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  AlertTriangle,
+  Bell,
+  Check,
+  CheckCircle2,
+  ClipboardCheck,
+  Copy,
+  Eye,
+  Flame,
+  Loader2,
+  Mail,
+  Users,
+} from 'lucide-react';
+import { HomeworkApiError } from '../api/homeworkApi';
+import {
+  resolveMonitoringApiClient,
+  type HomeworkMonitoringApiClient,
+} from '../api/monitoringApi';
+import { FamilySummariesTab } from '../components/monitoring/FamilySummariesTab';
+import { StudentMirrorDrawer } from '../components/monitoring/StudentMirrorDrawer';
+import type {
+  CourseDashboardStudentRow,
+  CourseHomeworkDashboardResponse,
+  FamilySummaryBlocks,
+  StudentMirrorViewResponse,
+  WeeklyFamilySummaryTeacher,
+} from '../types/monitoring';
+
+const DEFAULT_PILOT_COURSE_ID = '22222222-2222-4222-8222-222222222201';
+const DAY_HEADERS = ['L', 'M', 'X', 'J'] as const;
+
+type DashboardTab = 'matrix' | 'families';
+
+export interface HomeworkCourseDashboardPageProps {
+  courseId?: string;
+  apiClient?: HomeworkMonitoringApiClient;
+  initialDashboard?: CourseHomeworkDashboardResponse | null;
+  initialSummaries?: WeeklyFamilySummaryTeacher[];
+}
+
+export const HomeworkCourseDashboardPage: React.FC<
+  HomeworkCourseDashboardPageProps
+> = ({
+  courseId = DEFAULT_PILOT_COURSE_ID,
+  apiClient: injectedClient,
+  initialDashboard = null,
+  initialSummaries = [],
+}) => {
+  const client = useMemo<HomeworkMonitoringApiClient>(
+    () => injectedClient ?? resolveMonitoringApiClient(),
+    [injectedClient],
+  );
+
+  const [dashboard, setDashboard] =
+    useState<CourseHomeworkDashboardResponse | null>(initialDashboard);
+  const [summaries, setSummaries] =
+    useState<WeeklyFamilySummaryTeacher[]>(initialSummaries);
+  const [loading, setLoading] = useState<boolean>(initialDashboard === null);
+  const [error, setError] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<DashboardTab>('matrix');
+  const [copiedStudentId, setCopiedStudentId] = useState<string | null>(null);
+  const [resolvingAlertId, setResolvingAlertId] = useState<string | null>(null);
+
+  // Mirror drawer state
+  const [mirrorOpen, setMirrorOpen] = useState<boolean>(false);
+  const [mirrorLoading, setMirrorLoading] = useState<boolean>(false);
+  const [mirrorError, setMirrorError] = useState<string | null>(null);
+  const [mirrorData, setMirrorData] =
+    useState<StudentMirrorViewResponse | null>(null);
+
+  const loadAll = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const dash = await client.getCourseDashboard(courseId);
+      setDashboard(dash);
+      const fam = await client.listFamilySummaries({
+        courseId: dash.course_id,
+        weeklyLogId: dash.weekly_log_id,
+      });
+      setSummaries(fam);
+    } catch (err) {
+      setError(
+        err instanceof HomeworkApiError
+          ? err.message
+          : 'No se pudo cargar el panel de seguimiento de deberes.',
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [client, courseId]);
+
+  useEffect(() => {
+    if (initialDashboard !== null) {
+      return;
+    }
+    void loadAll();
+  }, [initialDashboard, loadAll]);
+
+  const activeAlerts = (dashboard?.alerts ?? []).filter(
+    (a) => a.resolved_at === null,
+  );
+
+  const handleResolveAlert = async (alertId: string) => {
+    setResolvingAlertId(alertId);
+    try {
+      const updated = await client.resolveAlert(alertId);
+      setDashboard((prev) =>
+        prev
+          ? {
+              ...prev,
+              alerts: prev.alerts.map((a) => (a.id === alertId ? updated : a)),
+            }
+          : prev,
+      );
+    } finally {
+      setResolvingAlertId(null);
+    }
+  };
+
+  const handleOpenMirror = async (student: CourseDashboardStudentRow) => {
+    if (!dashboard) return;
+    setMirrorOpen(true);
+    setMirrorLoading(true);
+    setMirrorError(null);
+    setMirrorData(null);
+    try {
+      const data = await client.getStudentMirror(
+        dashboard.course_id,
+        student.student_id,
+        dashboard.weekly_log_id,
+      );
+      setMirrorData(data);
+    } catch (err) {
+      setMirrorError(
+        err instanceof HomeworkApiError
+          ? err.message
+          : 'No se pudo cargar la Vista Espejo del alumno.',
+      );
+    } finally {
+      setMirrorLoading(false);
+    }
+  };
+
+  const handleCopyWeeklyLink = async (student: CourseDashboardStudentRow) => {
+    const origin =
+      typeof window !== 'undefined'
+        ? window.location.origin
+        : 'http://localhost:5173';
+    const link = `${origin}/hw/${client.mode === 'dev_preview' ? 'demo' : student.student_id}`;
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      await navigator.clipboard.writeText(link);
+    }
+    setCopiedStudentId(student.student_id);
+    setTimeout(
+      () =>
+        setCopiedStudentId((curr) =>
+          curr === student.student_id ? null : curr,
+        ),
+      2000,
+    );
+  };
+
+  const handleSaveSummaryEdit = async (
+    summaryId: string,
+    edited: FamilySummaryBlocks,
+    status: 'draft' | 'approved',
+  ) => {
+    const updated = await client.updateFamilySummary(summaryId, {
+      teacher_edited_json: edited,
+      status,
+    });
+    setSummaries((prev) => prev.map((s) => (s.id === summaryId ? updated : s)));
+  };
+
+  const handleSendSummary = async (
+    summaryId: string,
+    recipientEmail?: string,
+  ) => {
+    const res = await client.sendFamilySummary(summaryId, {
+      recipient_email: recipientEmail || null,
+    });
+    setSummaries((prev) =>
+      prev.map((s) => (s.id === summaryId ? res.summary : s)),
+    );
+    return res;
+  };
+
+  return (
+    <div className="max-w-7xl mx-auto space-y-6">
+      {/* Page header */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">
+            Seguimiento Semanal y Familias (Deberes IA)
+          </h1>
+          <p className="text-sm text-slate-500">
+            {dashboard
+              ? `${dashboard.course_name} · Semana del ${dashboard.week_start_date}`
+              : 'Supervisión grupal, Vista Espejo e informes familiares'}
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <Link
+            to="/homework"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50"
+          >
+            <ClipboardCheck className="w-4 h-4 text-[#0d3471]" />
+            Checklist semanal
+          </Link>
+        </div>
+      </div>
+
+      {/* Loading / Error states */}
+      {loading && (
+        <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center">
+          <Loader2 className="w-8 h-8 text-[#0d3471] animate-spin mx-auto mb-2" />
+          <p className="text-sm font-semibold text-slate-600">
+            Cargando seguimiento semanal...
+          </p>
+        </div>
+      )}
+
+      {!loading && error && (
+        <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-sm font-semibold text-rose-800">
+          {error}
+        </div>
+      )}
+
+      {!loading && !error && dashboard && (
+        <>
+          {/* Top Active Alerts section */}
+          <section
+            aria-label="Alertas activas"
+            className="bg-white border border-slate-200 rounded-2xl p-5 shadow-2xs space-y-3"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Bell className="w-4 h-4 text-[#c81414]" />
+                <h2 className="text-sm font-bold text-slate-900">
+                  Alertas activas ({activeAlerts.length})
+                </h2>
+              </div>
+              <span className="text-xs text-slate-500">
+                Individuales y grupales (miércoles 20:00 / sábado 10:00)
+              </span>
+            </div>
+
+            {activeAlerts.length === 0 ? (
+              <p className="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-3.5 py-2.5 font-semibold inline-flex items-center gap-1.5">
+                <CheckCircle2 className="w-4 h-4" />
+                Sin alertas pendientes esta semana.
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {activeAlerts.map((alert) => (
+                  <div
+                    key={alert.id}
+                    className={`flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-xl border ${
+                      alert.severity === 'high'
+                        ? 'bg-rose-50/70 border-rose-200 text-rose-950'
+                        : 'bg-amber-50/70 border-amber-200 text-amber-950'
+                    }`}
+                  >
+                    <div className="flex items-start gap-2.5 min-w-0">
+                      <AlertTriangle
+                        className={`w-4 h-4 mt-0.5 flex-shrink-0 ${
+                          alert.severity === 'high'
+                            ? 'text-rose-600'
+                            : 'text-amber-600'
+                        }`}
+                      />
+                      <div className="text-xs sm:text-sm">
+                        <span className="font-bold mr-2 uppercase text-[11px]">
+                          {alert.alert_type === 'high_error_group'
+                            ? 'Alerta grupal'
+                            : alert.alert_type === 'inactive_student'
+                              ? 'Inactividad'
+                              : 'Alto error'}
+                        </span>
+                        <span>{alert.message}</span>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={resolvingAlertId === alert.id}
+                      onClick={() => void handleResolveAlert(alert.id)}
+                      className="px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-bold text-slate-800 hover:bg-slate-50 disabled:opacity-50"
+                    >
+                      Marcar como vista
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
+          {/* Tabs: Seguimiento semanal vs Resúmenes para familias */}
+          <div className="flex items-center gap-2 border-b border-slate-200">
+            <button
+              type="button"
+              onClick={() => setActiveTab('matrix')}
+              className={`inline-flex items-center gap-2 px-4 py-2.5 text-sm font-bold border-b-2 transition-colors ${
+                activeTab === 'matrix'
+                  ? 'border-[#0d3471] text-[#0d3471]'
+                  : 'border-transparent text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              <Users className="w-4 h-4" />
+              Matriz semanal ({dashboard.students.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('families')}
+              className={`inline-flex items-center gap-2 px-4 py-2.5 text-sm font-bold border-b-2 transition-colors ${
+                activeTab === 'families'
+                  ? 'border-[#0d3471] text-[#0d3471]'
+                  : 'border-transparent text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              <Mail className="w-4 h-4" />
+              Resúmenes para familias ({summaries.length})
+            </button>
+          </div>
+
+          {activeTab === 'matrix' ? (
+            <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-2xs">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                      <th className="px-4 py-3">Alumno</th>
+                      <th className="px-3 py-3">Banda privada</th>
+                      {DAY_HEADERS.map((d) => (
+                        <th key={d} className="px-2 py-3 text-center">
+                          {d}
+                        </th>
+                      ))}
+                      <th className="px-3 py-3 text-center">Quiz Viernes</th>
+                      <th className="px-3 py-3 text-center">Racha</th>
+                      <th className="px-4 py-3 text-right">Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 text-sm">
+                    {dashboard.students.map((row) => (
+                      <tr
+                        key={row.student_id}
+                        className="hover:bg-slate-50/80 transition-colors"
+                      >
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => void handleOpenMirror(row)}
+                              className="font-bold text-slate-900 hover:text-[#0d3471] text-left"
+                            >
+                              {row.full_name}
+                            </button>
+                            {row.active_alerts_count > 0 && (
+                              <span className="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-extrabold">
+                                {row.active_alerts_count} alerta
+                                {row.active_alerts_count > 1 ? 's' : ''}
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="px-3 py-3">
+                          <span className="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase bg-slate-100 text-slate-700">
+                            {row.learning_band}
+                          </span>
+                        </td>
+                        {row.days.slice(0, 4).map((cell) => (
+                          <td key={cell.day_index} className="px-2 py-3 text-center">
+                            {cell.status === 'completed' ? (
+                              <CheckCircle2 className="w-5 h-5 text-emerald-600 mx-auto" />
+                            ) : (
+                              <span className="inline-block w-2.5 h-2.5 rounded-full bg-slate-200" />
+                            )}
+                          </td>
+                        ))}
+                        <td className="px-3 py-3 text-center font-bold">
+                          {row.friday_quiz_score !== null ? (
+                            <span
+                              className={
+                                row.friday_quiz_score >= 80
+                                  ? 'text-emerald-700'
+                                  : 'text-amber-700'
+                              }
+                            >
+                              {Math.round(row.friday_quiz_score)}%
+                            </span>
+                          ) : (
+                            <span className="text-slate-400">—</span>
+                          )}
+                        </td>
+                        <td className="px-3 py-3 text-center">
+                          <span className="inline-flex items-center gap-1 font-bold text-orange-700">
+                            <Flame className="w-4 h-4" />
+                            {row.current_streak}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <div className="inline-flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => void handleCopyWeeklyLink(row)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                            >
+                              {copiedStudentId === row.student_id ? (
+                                <>
+                                  <Check className="w-3.5 h-3.5 text-emerald-600" />
+                                  Copiado
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="w-3.5 h-3.5" />
+                                  Copiar enlace semanal
+                                </>
+                              )}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void handleOpenMirror(row)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#0d3471] text-white text-xs font-bold hover:bg-[#092654]"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                              Vista Espejo
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ) : (
+            <FamilySummariesTab
+              summaries={summaries}
+              onSaveEdit={handleSaveSummaryEdit}
+              onSendSummary={handleSendSummary}
+            />
+          )}
+        </>
+      )}
+
+      {/* Mirror View slide-over drawer */}
+      <StudentMirrorDrawer
+        isOpen={mirrorOpen}
+        loading={mirrorLoading}
+        error={mirrorError}
+        mirror={mirrorData}
+        onClose={() => setMirrorOpen(false)}
+      />
+    </div>
+  );
+};

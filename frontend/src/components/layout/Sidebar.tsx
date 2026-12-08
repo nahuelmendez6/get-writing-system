@@ -54,6 +54,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
         { to: '/submissions', label: 'Submissions Inbox', icon: FileCheck2 },
         { to: '/assignments', label: 'Cambridge Assignments', icon: FileText },
         { to: '/homework', label: 'Deberes IA', icon: ClipboardCheck },
+        { to: '/homework/dashboard', label: 'Seguimiento Deberes', icon: BarChart3 },
       ],
     },
     {
@@ -88,6 +89,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
       title: 'Academic Management',
       items: [
         { to: '/homework', label: 'Deberes IA', icon: ClipboardCheck },
+        { to: '/homework/dashboard', label: 'Seguimiento Deberes', icon: BarChart3 },
         { to: '/assignments', label: 'Tasks & Essays', icon: FileText },
         { to: '/courses', label: 'My Courses', icon: BookOpen },
         { to: '/student-progress', label: 'Analytics & Students', icon: BarChart3 },

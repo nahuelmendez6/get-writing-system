@@ -32,9 +32,11 @@ import { StudentProfilePage } from '../features/students/StudentProfilePage';
 // Users
 import { UserManagementPage } from '../features/users/UserManagementPage';
 
-// Homework Agent (Agente 3 — Teacher/Admin checklist & Student Player)
+// Homework Agent (Agente 3 — Teacher/Admin checklist, dashboard & Student/Family views)
 import { WeeklyLogChecklistPage } from '../features/homework/pages/WeeklyLogChecklistPage';
+import { HomeworkCourseDashboardPage } from '../features/homework/pages/HomeworkCourseDashboardPage';
 import { HomeworkPlayerPage } from '../features/homework/pages/HomeworkPlayerPage';
+import { FamilyReportPage } from '../features/homework/pages/FamilyReportPage';
 
 export const AppRoutes: React.FC = () => {
   const { isAuthenticated, role } = useAuth();
@@ -58,6 +60,9 @@ export const AppRoutes: React.FC = () => {
 
       {/* Public token-based Homework Player for primary students (GET 1-4) */}
       <Route path="/hw/:token" element={<HomeworkPlayerPage mode="token" />} />
+
+      {/* Public mobile-first weekly report for parents (zero PII, zero learning_band) */}
+      <Route path="/family-report/:token" element={<FamilyReportPage />} />
 
       {/* Authenticated Layout */}
       <Route
@@ -94,6 +99,16 @@ export const AppRoutes: React.FC = () => {
           element={
             role === 'admin' || role === 'teacher' ? (
               <WeeklyLogChecklistPage />
+            ) : (
+              <Navigate to="/dashboard" replace />
+            )
+          }
+        />
+        <Route
+          path="homework/dashboard"
+          element={
+            role === 'admin' || role === 'teacher' ? (
+              <HomeworkCourseDashboardPage />
             ) : (
               <Navigate to="/dashboard" replace />
             )
