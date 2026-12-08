@@ -9,7 +9,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.core.exceptions import NotFoundError
+from app.core.config import settings
+from app.core.exceptions import BadRequestError, NotFoundError
 from app.homework.automation_service import format_spanish_week_label
 from app.homework.email_delivery import (
     FamilyEmailSender,
@@ -27,6 +28,7 @@ from app.homework.models import (
     WeeklyAccessToken,
     WeeklyClassLog,
     WeeklyFamilySummary,
+    WeeklyLogStatus,
 )
 from app.homework.monitoring_schemas import (
     CourseDashboardStudentRowSchema,
@@ -38,23 +40,35 @@ from app.homework.monitoring_schemas import (
     MirrorPackSchema,
     PublicFamilyReportResponse,
     StudentMirrorViewResponse,
+    StudentWeeklyLinkResponse,
     TeacherAlertSchema,
     WeeklyFamilySummarySendRequest,
     WeeklyFamilySummarySendResponse,
     WeeklyFamilySummaryTeacherSchema,
     WeeklyFamilySummaryUpdateRequest,
 )
-from app.homework.pack_service import generate_raw_access_token, hash_access_token
+from app.homework.pack_service import (
+    compute_token_expiry,
+    generate_raw_access_token,
+    hash_access_token,
+)
 from app.homework.repositories import (
     CourseHomeworkRepository,
     HomeworkAttemptRepository,
     HomeworkPackRepository,
     StudentGamificationRepository,
+    WeeklyAccessTokenRepository,
     WeeklyClassLogRepository,
 )
 from app.homework.services import HomeworkCurriculumService
 from app.homework.student_schemas import FridayQuizResultSchema
-from app.models.academic import Course, CourseTeacher, User, UserRole
+from app.models.academic import (
+    Course,
+    CourseTeacher,
+    EnrollmentStatus,
+    User,
+    UserRole,
+)
 
 
 def _mastery_color(score: float) -> Literal["red", "amber", "green"]:
@@ -735,4 +749,99 @@ class HomeworkDashboardService:
             summary=effective_blocks,
             opened_at=record.opened_at,
             open_count=record.open_count,
+        )
+
+    @classmethod
+    async def issue_student_weekly_link(
+        cls,
+        db: AsyncSession,
+        *,
+        course_id: uuid.UUID,
+        student_id: uuid.UUID,
+        weekly_log_id: uuid.UUID | None,
+        current_user: User,
+    ) -> StudentWeeklyLinkResponse:
+        """Issue or rotate a SHA-256 WeeklyAccessToken for an enrolled student."""
+        course = await HomeworkCurriculumService.assert_course_access(
+            db, course_id=course_id, current_user=current_user
+        )
+
+        if weekly_log_id is not None:
+            log = await WeeklyClassLogRepository.get_by_id(db, log_id=weekly_log_id)
+            if log is None or log.course_id != course.id:
+                raise NotFoundError(
+                    message="Parte semanal no encontrado para este curso.",
+                    details={
+                        "course_id": str(course_id),
+                        "weekly_log_id": str(weekly_log_id),
+                    },
+                )
+            if log.status != WeeklyLogStatus.PUBLISHED:
+                raise BadRequestError(
+                    message=(
+                        "Solo se pueden emitir enlaces para partes semanales "
+                        "publicados."
+                    ),
+                    error_code="WEEKLY_LOG_NOT_PUBLISHED",
+                )
+        else:
+            logs = await WeeklyClassLogRepository.list_by_course(
+                db, course_id=course.id
+            )
+            published_log = next(
+                (item for item in logs if item.status == WeeklyLogStatus.PUBLISHED),
+                None,
+            )
+            if published_log is None:
+                raise NotFoundError(
+                    message=(
+                        "Este curso aún no tiene un parte semanal publicado "
+                        "para generar enlaces."
+                    ),
+                    details={"course_id": str(course_id)},
+                )
+            log = published_log
+
+        enrollment = await CourseHomeworkRepository.get_enrollment(
+            db, course_id=course.id, student_id=student_id
+        )
+        if enrollment is None or enrollment.status != EnrollmentStatus.ACTIVE:
+            raise NotFoundError(
+                message="El alumno no está matriculado activamente en este curso.",
+                details={
+                    "course_id": str(course_id),
+                    "student_id": str(student_id),
+                },
+            )
+
+        raw_token = generate_raw_access_token()
+        token_hash = hash_access_token(raw_token)
+        expires_at = compute_token_expiry(log.week_start_date)
+
+        existing = await WeeklyAccessTokenRepository.get_by_log_and_student(
+            db, weekly_log_id=log.id, student_id=student_id
+        )
+        if existing is not None:
+            existing.token_hash = token_hash
+            existing.expires_at = expires_at
+            existing.revoked_at = None
+            await db.flush()
+        else:
+            await WeeklyAccessTokenRepository.create_token(
+                db,
+                student_id=student_id,
+                weekly_log_id=log.id,
+                token_hash=token_hash,
+                expires_at=expires_at,
+            )
+
+        await db.commit()
+        base = settings.FRONTEND_PUBLIC_BASE_URL.rstrip("/")
+        return StudentWeeklyLinkResponse(
+            course_id=course.id,
+            student_id=student_id,
+            weekly_log_id=log.id,
+            token=raw_token,
+            share_url=f"{base}/hw/{raw_token}",
+            expires_at=expires_at,
         )

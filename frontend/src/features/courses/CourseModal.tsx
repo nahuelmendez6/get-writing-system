@@ -1,199 +1,222 @@
-import React, { useState, useEffect } from 'react';
-import { Course, CEFRLevel } from '../../types';
-import { Modal } from '../../components/ui/Modal';
+import React, { useEffect, useState } from 'react';
 import { Button } from '../../components/ui/Button';
-import { useData } from '../../contexts/DataContext';
-import { mockCourseService } from '../../services/mockCourseService';
+import { Modal } from '../../components/ui/Modal';
 import { useToast } from '../../contexts/ToastContext';
+import { HomeworkApiError } from '../homework/api/homeworkApi';
+import type { CurriculumProfileSummary } from '../homework/types/homework';
+import { adminApi, type AdminUser } from '../../services/adminApi';
+import type { CEFRLevel } from '../../types';
 
 interface CourseModalProps {
   isOpen: boolean;
   onClose: () => void;
-  courseToEdit?: Course | null;
+  onSaved: () => void;
 }
 
 export const CourseModal: React.FC<CourseModalProps> = ({
   isOpen,
   onClose,
-  courseToEdit,
+  onSaved,
 }) => {
-  const { users, reloadAll } = useData();
   const { showToast } = useToast();
-  const teachers = users.filter(u => u.role === 'teacher');
+
+  const [profiles, setProfiles] = useState<CurriculumProfileSummary[]>([]);
+  const [teachers, setTeachers] = useState<AdminUser[]>([]);
 
   const [name, setName] = useState('');
   const [code, setCode] = useState('');
-  const [level, setLevel] = useState<CEFRLevel>('B2');
+  const [level, setLevel] = useState<CEFRLevel>('A1');
+  const [academicPeriod, setAcademicPeriod] = useState('2026-2027');
+  const [profileId, setProfileId] = useState('');
   const [teacherId, setTeacherId] = useState('');
-  const [schedule, setSchedule] = useState('');
-  const [academicPeriod, setAcademicPeriod] = useState('Academic Year 2026');
-  const [description, setDescription] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (courseToEdit) {
-      setName(courseToEdit.name);
-      setCode(courseToEdit.code);
-      setLevel(courseToEdit.level);
-      setTeacherId(courseToEdit.teacherId);
-      setSchedule(courseToEdit.schedule);
-      setAcademicPeriod(courseToEdit.academicPeriod);
-      setDescription(courseToEdit.description);
-    } else {
-      setName('');
-      setCode(`ENG-${Date.now().toString().slice(-4)}`);
-      setLevel('B2');
-      setTeacherId(teachers[0]?.id || '');
-      setSchedule('Mondays & Wednesdays 18:30 - 20:00');
-      setAcademicPeriod('Term 1 - 2026');
-      setDescription('');
-    }
-  }, [courseToEdit, isOpen, teachers]);
+    if (!isOpen) return;
+    setFormError(null);
+    setName('');
+    setCode(`GET3-${Date.now().toString().slice(-4)}`);
+    setLevel('A1');
+    setAcademicPeriod('2026-2027');
 
-  const handleSubmit = (e: React.FormEvent) => {
+    void (async () => {
+      try {
+        const [loadedProfiles, loadedTeachers] = await Promise.all([
+          adminApi.listCurriculumProfiles(),
+          adminApi.listUsers({ role: 'teacher' }),
+        ]);
+        setProfiles(loadedProfiles);
+        setTeachers(loadedTeachers.filter((t) => t.is_active));
+        setProfileId(loadedProfiles[0]?.id ?? '');
+        setTeacherId(loadedTeachers[0]?.id ?? '');
+      } catch {
+        setProfiles([]);
+        setTeachers([]);
+      }
+    })();
+  }, [isOpen]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const selectedTeacher = teachers.find(t => t.id === teacherId);
-    const teacherName = selectedTeacher?.name || 'Assigned Instructor';
-
-    if (courseToEdit) {
-      mockCourseService.updateCourse(courseToEdit.id, {
-        name,
-        code,
+    setFormError(null);
+    setIsSubmitting(true);
+    try {
+      await adminApi.createCourse({
+        name: name.trim(),
+        code: code.trim(),
         level,
-        teacherId,
-        teacherName,
-        schedule,
-        academicPeriod,
-        description,
+        academic_period: academicPeriod.trim(),
+        curriculum_profile_id: profileId || null,
+        teacher_ids: teacherId ? [teacherId] : [],
       });
-      showToast('success', 'Course Updated', `Course "${name}" was updated.`);
-    } else {
-      mockCourseService.createCourse({
-        name,
-        code,
-        level,
-        teacherId,
-        teacherName,
-        studentIds: [],
-        schedule,
-        academicPeriod,
-        description,
-      });
-      showToast('success', 'Course Created', `Course "${name}" was created successfully.`);
+      showToast(
+        'success',
+        'Curso creado',
+        `El curso "${name.trim()}" se creó correctamente.`,
+      );
+      onSaved();
+      onClose();
+    } catch (err) {
+      setFormError(
+        err instanceof HomeworkApiError
+          ? err.message
+          : 'No se pudo crear el curso.',
+      );
+    } finally {
+      setIsSubmitting(false);
     }
-
-    reloadAll();
-    onClose();
   };
 
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={courseToEdit ? 'Edit Course' : 'Create New Course'}
-      subtitle="Define CEFR standard, lead teacher, schedule, and course syllabus."
+      title="Crear nuevo curso"
+      subtitle="Vincula el curso a un perfil curricular de Deberes IA y asigna su docente."
       maxWidth="lg"
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+        {formError && (
+          <div
+            role="alert"
+            className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-800"
+          >
+            {formError}
+          </div>
+        )}
+
         <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1">Course Name</label>
+          <label className="block text-xs font-semibold text-slate-700 mb-1">
+            Nombre del curso
+          </label>
           <input
             type="text"
             required
             value={name}
-            onChange={e => setName(e.target.value)}
-            placeholder="e.g. Cambridge B2 First (FCE) - Preparation"
-            className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500 bg-slate-50 focus:bg-white"
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Ej. GET 3 Miércoles 17:40"
+            className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0d3471] bg-slate-50 focus:bg-white"
           />
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Course Code</label>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              Código del curso
+            </label>
             <input
               type="text"
               required
               value={code}
-              onChange={e => setCode(e.target.value)}
-              placeholder="e.g. FCE-B2-01"
-              className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500 bg-slate-50 focus:bg-white font-mono text-xs"
+              onChange={(e) => setCode(e.target.value)}
+              placeholder="Ej. GET3-WED-1740"
+              className="w-full px-3 py-2 text-xs font-mono rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0d3471] bg-slate-50 focus:bg-white"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">CEFR Level</label>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              Nivel CEFR
+            </label>
             <select
               value={level}
-              onChange={e => setLevel(e.target.value as CEFRLevel)}
-              className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500 bg-slate-50 focus:bg-white"
+              onChange={(e) => setLevel(e.target.value as CEFRLevel)}
+              className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0d3471] bg-slate-50 focus:bg-white"
             >
-              <option value="A1">A1 - Beginner (Breakthrough)</option>
-              <option value="A2">A2 - Elementary (Waystage)</option>
-              <option value="B1">B1 - Intermediate (PET / Threshold)</option>
-              <option value="B2">B2 - Upper Intermediate (FCE / Vantage)</option>
-              <option value="C1">C1 - Advanced (CAE / Effective Operational)</option>
-              <option value="C2">C2 - Proficiency (CPE / Mastery)</option>
+              <option value="A1">A1</option>
+              <option value="A2">A2</option>
+              <option value="B1">B1</option>
+              <option value="B2">B2</option>
+              <option value="C1">C1</option>
+              <option value="C2">C2</option>
             </select>
           </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Lead Instructor</label>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              Perfil curricular (Deberes IA)
+            </label>
             <select
-              value={teacherId}
-              onChange={e => setTeacherId(e.target.value)}
-              required
-              className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500 bg-slate-50 focus:bg-white"
+              value={profileId}
+              onChange={(e) => setProfileId(e.target.value)}
+              className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0d3471] bg-slate-50 focus:bg-white"
             >
-              {teachers.map(t => (
-                <option key={t.id} value={t.id}>
-                  {t.name} ({t.email})
+              <option value="">Sin perfil curricular</option>
+              {profiles.map((profile) => (
+                <option key={profile.id} value={profile.id}>
+                  {profile.code} — {profile.name}
                 </option>
               ))}
             </select>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Schedule & Days</label>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              Periodo académico
+            </label>
             <input
               type="text"
               required
-              value={schedule}
-              onChange={e => setSchedule(e.target.value)}
-              placeholder="e.g. Mondays & Wednesdays 18:30 - 20:00"
-              className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500 bg-slate-50 focus:bg-white"
+              value={academicPeriod}
+              onChange={(e) => setAcademicPeriod(e.target.value)}
+              placeholder="2026-2027"
+              className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0d3471] bg-slate-50 focus:bg-white"
             />
           </div>
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1">Academic Period</label>
-          <input
-            type="text"
-            required
-            value={academicPeriod}
-            onChange={e => setAcademicPeriod(e.target.value)}
-            className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500 bg-slate-50 focus:bg-white"
-          />
-        </div>
-
-        <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1">Description / Syllabus</label>
-          <textarea
-            rows={3}
-            value={description}
-            onChange={e => setDescription(e.target.value)}
-            placeholder="Course syllabus, target Cambridge exam, or writing genres covered."
-            className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500 bg-slate-50 focus:bg-white"
-          />
+          <label className="block text-xs font-semibold text-slate-700 mb-1">
+            Docente principal (opcional)
+          </label>
+          <select
+            value={teacherId}
+            onChange={(e) => setTeacherId(e.target.value)}
+            className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0d3471] bg-slate-50 focus:bg-white"
+          >
+            <option value="">Asignar más adelante</option>
+            {teachers.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.full_name} ({t.email})
+              </option>
+            ))}
+          </select>
         </div>
 
         <div className="pt-4 border-t border-slate-100 flex items-center justify-end gap-2.5">
           <Button type="button" variant="outline" size="sm" onClick={onClose}>
-            Cancel
+            Cancelar
           </Button>
-          <Button type="submit" variant="primary" size="sm">
-            {courseToEdit ? 'Save Changes' : 'Create Course'}
+          <Button
+            type="submit"
+            variant="primary"
+            size="sm"
+            isLoading={isSubmitting}
+          >
+            Crear curso
           </Button>
         </div>
       </form>

@@ -13,7 +13,7 @@
     "HW-FE-03"
   ],
   "summary": "Implementación de login JWT real (/api/v1/auth/*), backoffice admin de usuarios y cursos (/api/v1/users/*, /api/v1/courses/*) con contraseña inicial igual al DNI hasheada con scrypt, emisión real de enlace semanal por alumno, eliminación completa de controles demo/prototipo (DevRoleSwitcher, switcher de Navbar, 1-click demo login, Switch impersonation, banners preview) y Sidebar limitado a secciones funcionales conectadas a BD real.",
-  "status": "PLANNED",
+  "status": "COMPLETED",
   "database_changes": {
     "migration_required": false,
     "tables_affected": [

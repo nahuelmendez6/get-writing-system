@@ -149,7 +149,10 @@ export class HttpHomeworkApiClient implements HomeworkApiClient {
   private readonly fetchImpl: typeof fetch;
 
   constructor(options: HttpHomeworkClientOptions) {
-    this.baseUrl = options.baseUrl.replace(/\/+$/, '');
+    const clean = options.baseUrl.replace(/\/+$/, '');
+    this.baseUrl = clean.endsWith('/api/v1')
+      ? clean.slice(0, -'/api/v1'.length)
+      : clean;
     this.getToken = options.getToken;
     this.fetchImpl = options.fetchImpl ?? fetch.bind(globalThis);
   }
@@ -282,6 +285,25 @@ export class HttpHomeworkApiClient implements HomeworkApiClient {
         method: 'POST',
       },
     );
+  }
+
+  public async listTeacherCourses(): Promise<HomeworkCourseOption[]> {
+    const courses = await this.request<
+      Array<{
+        id: string;
+        code: string;
+        name: string;
+        level: string;
+        curriculum_profile_id: string | null;
+      }>
+    >('/api/v1/courses');
+    return courses.map((course) => ({
+      id: course.id,
+      code: course.code,
+      name: course.name,
+      level: course.level,
+      curriculum_profile_id: course.curriculum_profile_id,
+    }));
   }
 }
 

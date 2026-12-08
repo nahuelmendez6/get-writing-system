@@ -24,6 +24,7 @@ from app.homework.schemas import (
     PublicFamilyReportResponse,
     StudentHomeworkSessionResponse,
     StudentMirrorViewResponse,
+    StudentWeeklyLinkResponse,
     TeacherAlertSchema,
     WeeklyClassLogCreateRequest,
     WeeklyClassLogPublishResponse,
@@ -448,6 +449,41 @@ async def get_student_homework_mirror(
 ) -> StudentMirrorViewResponse:
     """Return full teacher Mirror View for an enrolled student."""
     return await HomeworkDashboardService.get_student_mirror(
+        db,
+        course_id=course_id,
+        student_id=student_id,
+        weekly_log_id=weekly_log_id,
+        current_user=current_user,
+    )
+
+
+@router.post(
+    "/courses/{course_id}/students/{student_id}/weekly-link",
+    response_model=StudentWeeklyLinkResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Issue or rotate real weekly access link for a student",
+    description=(
+        "Generate or rotate a high-entropy WeeklyAccessToken for an enrolled "
+        "student on the active published WeeklyClassLog, storing only its "
+        "SHA-256 digest in PostgreSQL. Restricted to ADMIN and assigned TEACHER."
+    ),
+)
+async def issue_student_weekly_link(
+    course_id: uuid.UUID,
+    student_id: uuid.UUID,
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+    current_user: Annotated[User, Depends(require_teacher_or_admin)],
+    weekly_log_id: Annotated[
+        uuid.UUID | None,
+        Query(
+            description=(
+                "Optional published WeeklyClassLog UUID (defaults to latest published)"
+            )
+        ),
+    ] = None,
+) -> StudentWeeklyLinkResponse:
+    """Issue or rotate a zero-PII /hw/{token} weekly link for a course student."""
+    return await HomeworkDashboardService.issue_student_weekly_link(
         db,
         course_id=course_id,
         student_id=student_id,

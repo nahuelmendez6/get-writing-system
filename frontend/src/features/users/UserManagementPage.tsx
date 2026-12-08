@@ -1,59 +1,103 @@
-import React, { useState } from 'react';
-import { useAuth } from '../../contexts/AuthContext';
-import { useData } from '../../contexts/DataContext';
-import { User, UserRole } from '../../types';
+import React, { useCallback, useEffect, useState } from 'react';
+import {
+  CheckCircle2,
+  Edit,
+  KeyRound,
+  Plus,
+  RefreshCw,
+  Search,
+  UserX,
+  Users,
+} from 'lucide-react';
 import { RoleBadge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
-import { UserModal } from './UserModal';
-import { mockUserService } from '../../services/mockUserService';
+import { LoadingSpinner } from '../../components/ui/LoadingSpinner';
+import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastContext';
-import { 
-  Users, 
-  Search, 
-  Plus, 
-  Edit, 
-  Trash2, 
-  KeyRound, 
-  UserCheck, 
-  ShieldCheck, 
-  Sparkles,
-  ArrowRight
-} from 'lucide-react';
+import { HomeworkApiError } from '../homework/api/homeworkApi';
+import {
+  adminApi,
+  type AdminUser,
+  type CourseSummary,
+} from '../../services/adminApi';
+import type { UserRole } from '../../types';
+import { UserModal } from './UserModal';
 
 export const UserManagementPage: React.FC = () => {
-  const { switchUser, currentUser } = useAuth();
-  const { users, reloadAll } = useData();
+  const { currentUser } = useAuth();
   const { showToast } = useToast();
 
+  const [users, setUsers] = useState<AdminUser[]>([]);
+  const [courses, setCourses] = useState<CourseSummary[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
   const [searchTerm, setSearchTerm] = useState('');
-  const [roleFilter, setRoleFilter] = useState<string>('all');
+  const [roleFilter, setRoleFilter] = useState<'all' | UserRole>('all');
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [userToEdit, setUserToEdit] = useState<User | null>(null);
+  const [userToEdit, setUserToEdit] = useState<AdminUser | null>(null);
 
-  let visibleUsers = users;
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [loadedUsers, loadedCourses] = await Promise.all([
+        adminApi.listUsers({
+          q: searchTerm.trim() || undefined,
+          role: roleFilter === 'all' ? undefined : roleFilter,
+        }),
+        adminApi.listCourses(),
+      ]);
+      setUsers(loadedUsers);
+      setCourses(loadedCourses);
+    } catch (err) {
+      setError(
+        err instanceof HomeworkApiError
+          ? err.message
+          : 'No se pudo cargar el listado de usuarios.',
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [searchTerm, roleFilter]);
 
-  if (searchTerm.trim()) {
-    const q = searchTerm.toLowerCase();
-    visibleUsers = visibleUsers.filter(u =>
-      u.name.toLowerCase().includes(q) ||
-      u.email.toLowerCase().includes(q) ||
-      u.dni.includes(q)
-    );
-  }
+  useEffect(() => {
+    void loadData();
+  }, [loadData]);
 
-  if (roleFilter !== 'all') {
-    visibleUsers = visibleUsers.filter(u => u.role === roleFilter);
-  }
-
-  const handleDeleteUser = (id: string, name: string) => {
-    if (id === currentUser?.id) {
-      showToast('error', 'Action Not Allowed', 'You cannot delete your own active user account.');
+  const handleToggleActive = async (user: AdminUser) => {
+    if (user.id === currentUser?.id) {
+      showToast(
+        'error',
+        'Acción no permitida',
+        'No puedes desactivar tu propia cuenta activa.',
+      );
       return;
     }
-    if (confirm(`Are you sure you want to delete user "${name}"?`)) {
-      mockUserService.deleteUser(id);
-      showToast('info', 'User Deleted', `User ${name} was successfully removed.`);
-      reloadAll();
+
+    try {
+      if (user.is_active) {
+        await adminApi.deleteUser(user.id);
+        showToast(
+          'info',
+          'Usuario desactivado',
+          `La cuenta de ${user.full_name} ha sido desactivada.`,
+        );
+      } else {
+        await adminApi.updateUser(user.id, { is_active: true });
+        showToast(
+          'success',
+          'Usuario reactivado',
+          `La cuenta de ${user.full_name} vuelve a estar activa.`,
+        );
+      }
+      void loadData();
+    } catch (err) {
+      const message =
+        err instanceof HomeworkApiError
+          ? err.message
+          : 'No se pudo actualizar el estado del usuario.';
+      showToast('error', 'Error', message);
     }
   };
 
@@ -63,10 +107,11 @@ export const UserManagementPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">
-            User & Access Management
+            Gestión de Usuarios
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            Central administration of teachers, students, and institutional administrators.
+            Administración real de cuentas de dirección, docentes y alumnos de Get
+            Idiomas.
           </p>
         </div>
 
@@ -79,49 +124,56 @@ export const UserManagementPage: React.FC = () => {
           }}
           icon={<Plus className="w-4 h-4" />}
         >
-          New User
+          Nuevo usuario
         </Button>
       </div>
 
-      {/* Password Rule Banner */}
+      {/* Password Policy Banner */}
       <div className="p-4 rounded-2xl bg-amber-50/80 border border-amber-200/90 flex items-start gap-3 shadow-2xs">
         <KeyRound className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
         <div className="text-xs text-amber-900 leading-relaxed">
-          <span className="font-bold">Institutional Credentials Policy:</span>
+          <span className="font-bold">Política institucional de credenciales:</span>
           <p className="mt-0.5 text-amber-800">
-            Each user's initial password is their <strong>ID (DNI)</strong>. When onboarding a new teacher or student, their ID number is the key used to access the platform for the first time.
+            La contraseña inicial de cada usuario al darse de alta es su{' '}
+            <strong>DNI</strong>, almacenado únicamente mediante hash seguro{' '}
+            <code className="font-mono">scrypt</code> (nunca visible en texto
+            plano).
           </p>
         </div>
       </div>
 
-      {/* Search & Filter Bar */}
+      {/* Search & Role Filter */}
       <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="relative flex-1 max-w-md">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
           <input
             type="text"
             value={searchTerm}
-            onChange={e => setSearchTerm(e.target.value)}
-            placeholder="Search by name, email, or ID (DNI)..."
-            className="w-full pl-9 pr-4 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500 bg-slate-50 focus:bg-white"
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder="Buscar por nombre o correo electrónico..."
+            className="w-full pl-9 pr-4 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0d3471] bg-slate-50 focus:bg-white"
           />
         </div>
 
-        {/* Role filter buttons */}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0">
-          <span className="text-xs text-slate-400 font-semibold mr-1">Filter:</span>
-          {[
-            { id: 'all', label: 'All' },
-            { id: 'student', label: 'Students' },
-            { id: 'teacher', label: 'Teachers' },
-            { id: 'admin', label: 'Admins' },
-          ].map(f => (
+          <span className="text-xs text-slate-400 font-semibold mr-1">
+            Rol:
+          </span>
+          {(
+            [
+              { id: 'all', label: 'Todos' },
+              { id: 'student', label: 'Alumnos' },
+              { id: 'teacher', label: 'Docentes' },
+              { id: 'admin', label: 'Admins' },
+            ] as const
+          ).map((f) => (
             <button
               key={f.id}
+              type="button"
               onClick={() => setRoleFilter(f.id)}
               className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                 roleFilter === f.id
-                  ? 'bg-teal-600 text-white'
+                  ? 'bg-[#0d3471] text-white'
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
               }`}
             >
@@ -131,105 +183,176 @@ export const UserManagementPage: React.FC = () => {
         </div>
       </div>
 
+      {error && (
+        <div
+          role="alert"
+          className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-800 flex items-center justify-between gap-3"
+        >
+          <span>{error}</span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => void loadData()}
+            icon={<RefreshCw className="w-3.5 h-3.5" />}
+          >
+            Reintentar
+          </Button>
+        </div>
+      )}
+
       {/* Users Table */}
       <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="border-b border-slate-100 bg-slate-50/75 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                <th className="py-3 px-4">User</th>
-                <th className="py-3 px-4">ID / DNI (Initial Password)</th>
-                <th className="py-3 px-4">Role</th>
-                <th className="py-3 px-4">Phone</th>
-                <th className="py-3 px-4">Joined Date</th>
-                <th className="py-3 px-4 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 text-xs text-slate-700">
-              {visibleUsers.map(user => {
-                const isCurrent = user.id === currentUser?.id;
+        {loading ? (
+          <div className="p-12 flex flex-col items-center gap-3 text-slate-500">
+            <LoadingSpinner size="md" />
+            <span className="text-xs font-medium">Cargando usuarios...</span>
+          </div>
+        ) : users.length === 0 ? (
+          <div className="p-12 text-center text-slate-500 space-y-2">
+            <Users className="w-8 h-8 text-slate-300 mx-auto" />
+            <p className="text-sm font-semibold text-slate-700">
+              No se encontraron usuarios
+            </p>
+            <p className="text-xs text-slate-400">
+              Ajusta la búsqueda o crea un nuevo usuario con el botón superior.
+            </p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-slate-100 bg-slate-50/75 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                  <th className="py-3 px-4">Usuario</th>
+                  <th className="py-3 px-4">Rol</th>
+                  <th className="py-3 px-4">Cursos</th>
+                  <th className="py-3 px-4">Estado</th>
+                  <th className="py-3 px-4">Alta</th>
+                  <th className="py-3 px-4 text-right">Acciones</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 text-xs text-slate-700">
+                {users.map((user) => {
+                  const isCurrent = user.id === currentUser?.id;
+                  const initials = user.first_name.slice(0, 2).toUpperCase();
 
-                return (
-                  <tr key={user.id} className="hover:bg-slate-50/60 transition-colors">
-                    <td className="py-3 px-4">
-                      <div className="flex items-center gap-3">
-                        <img
-                          src={user.avatar}
-                          alt={user.name}
-                          className="w-9 h-9 rounded-xl object-cover ring-1 ring-slate-200"
-                        />
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <span className="font-bold text-slate-900">{user.name}</span>
-                            {isCurrent && (
-                              <span className="text-[10px] bg-teal-100 text-teal-800 font-bold px-1.5 py-0.2 rounded">
-                                You
-                              </span>
-                            )}
+                  return (
+                    <tr
+                      key={user.id}
+                      className="hover:bg-slate-50/60 transition-colors"
+                    >
+                      <td className="py-3 px-4">
+                        <div className="flex items-center gap-3">
+                          <div className="w-9 h-9 rounded-xl bg-[#0d3471]/10 text-[#0d3471] font-bold text-xs flex items-center justify-center flex-shrink-0">
+                            {initials}
                           </div>
-                          <p className="text-[11px] text-slate-400">{user.email}</p>
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <span className="font-bold text-slate-900">
+                                {user.full_name}
+                              </span>
+                              {isCurrent && (
+                                <span className="text-[10px] bg-sky-100 text-[#0d3471] font-bold px-1.5 py-0.5 rounded">
+                                  Tú
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-[11px] text-slate-400">
+                              {user.email}
+                            </p>
+                          </div>
                         </div>
-                      </div>
-                    </td>
+                      </td>
 
-                    <td className="py-3 px-4 font-mono font-bold text-slate-800">
-                      {user.dni}
-                    </td>
+                      <td className="py-3 px-4">
+                        <RoleBadge role={user.role} size="sm" />
+                      </td>
 
-                    <td className="py-3 px-4">
-                      <RoleBadge role={user.role} size="sm" />
-                    </td>
-
-                    <td className="py-3 px-4 text-slate-500 text-[11px]">
-                      {user.phone || '—'}
-                    </td>
-
-                    <td className="py-3 px-4 text-slate-500 text-[11px]">
-                      {new Date(user.createdAt).toLocaleDateString()}
-                    </td>
-
-                    <td className="py-3 px-4 text-right">
-                      <div className="flex items-center justify-end gap-1.5">
-                        <button
-                          onClick={() => switchUser(user.id)}
-                          className="text-[11px] text-teal-700 hover:text-teal-900 font-semibold px-2 py-1 rounded bg-teal-50 hover:bg-teal-100 transition-colors cursor-pointer"
-                          title="Switch session to this user"
-                        >
-                          Switch
-                        </button>
-                        <button
-                          onClick={() => {
-                            setUserToEdit(user);
-                            setIsModalOpen(true);
-                          }}
-                          className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors cursor-pointer"
-                          title="Edit user"
-                        >
-                          <Edit className="w-4 h-4" />
-                        </button>
-                        {!isCurrent && (
-                          <button
-                            onClick={() => handleDeleteUser(user.id, user.name)}
-                            className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
-                            title="Delete user"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
+                      <td className="py-3 px-4">
+                        {user.courses.length === 0 ? (
+                          <span className="text-slate-400">—</span>
+                        ) : (
+                          <div className="flex flex-wrap gap-1">
+                            {user.courses.map((course) => (
+                              <span
+                                key={`${user.id}-${course.id}`}
+                                className="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-mono text-[11px] font-semibold"
+                              >
+                                {course.code}
+                              </span>
+                            ))}
+                          </div>
                         )}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                      </td>
+
+                      <td className="py-3 px-4">
+                        {user.is_active ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold text-[11px]">
+                            <CheckCircle2 className="w-3 h-3" />
+                            Activo
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 font-semibold text-[11px]">
+                            Inactivo
+                          </span>
+                        )}
+                      </td>
+
+                      <td className="py-3 px-4 text-slate-500 text-[11px]">
+                        {new Date(user.created_at).toLocaleDateString('es-ES')}
+                      </td>
+
+                      <td className="py-3 px-4 text-right">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setUserToEdit(user);
+                              setIsModalOpen(true);
+                            }}
+                            className="p-1.5 text-slate-400 hover:text-[#0d3471] hover:bg-sky-50 rounded-lg transition-colors cursor-pointer"
+                            title="Editar usuario"
+                          >
+                            <Edit className="w-4 h-4" />
+                          </button>
+                          {!isCurrent && (
+                            <button
+                              type="button"
+                              onClick={() => void handleToggleActive(user)}
+                              className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                                user.is_active
+                                  ? 'text-slate-400 hover:text-rose-600 hover:bg-rose-50'
+                                  : 'text-slate-400 hover:text-emerald-600 hover:bg-emerald-50'
+                              }`}
+                              title={
+                                user.is_active
+                                  ? 'Desactivar cuenta'
+                                  : 'Reactivar cuenta'
+                              }
+                            >
+                              {user.is_active ? (
+                                <UserX className="w-4 h-4" />
+                              ) : (
+                                <CheckCircle2 className="w-4 h-4" />
+                              )}
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
-      {/* Modal */}
       <UserModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
+        onSaved={() => void loadData()}
+        courses={courses}
         userToEdit={userToEdit}
       />
     </div>

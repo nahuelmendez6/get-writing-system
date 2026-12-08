@@ -221,3 +221,12 @@ export interface PublicFamilyReportResponse {
   opened_at: string;
   open_count: number;
 }
+
+export interface StudentWeeklyLinkResponse {
+  course_id: string;
+  student_id: string;
+  weekly_log_id: string;
+  token: string;
+  share_url: string;
+  expires_at: string;
+}

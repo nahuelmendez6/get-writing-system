@@ -4,7 +4,7 @@
 **Phase**: `HW FASE 4.5 — Preparación de Demo Real (Siguiente a ejecutar)`  
 **Title**: Login Real JWT, Backoffice de Usuarios/Cursos y Limpieza Total de Prototipo para Demo  
 **Target Modules**: `backend`, `frontend`  
-**Status**: `PLANNED (NEXT)`  
+**Status**: `COMPLETED`  
 **Dependencies**: `HW-BE-06`, `HW-FE-03`  
 **Date**: 2026-12-08
 
@@ -78,8 +78,8 @@ Una vez completada al 100% la Fase 4 de Agente 3 (Deberes Inteligentes), el obje
 
 ## 3. Criterios de Aceptación y Verificación
 
-- [ ] `pytest` backend pasa al 100% incluyendo nueva suite `test_auth_and_backoffice.py` (`login`, `/me`, RBAC 403 en `/users`, alta con DNI hasheado, cursos/matrículas y emisión de `weekly-link`).
-- [ ] `ruff check` y `mypy --strict` con 0 errores en backend.
-- [ ] `cd frontend && npm test && npm run build` en verde con 0 errores de TypeScript (`tsc -b`).
-- [ ] `DevRoleSwitcher.tsx` eliminado; búsqueda de `loginAsDemo`, `switchUser`, `Quick Demo Access`, `Modo vista previa local` devuelve 0 coincidencias en componentes productivos.
-- [ ] Entorno vivo reiniciado sobre BD real migrada (`001..007`) y sembrada (`seed_demo.py`) permitiendo recorrido E2E real: Admin crea usuario con DNI → Docente publica semana y copia enlace real `/hw/{token}` → Alumno completa sesión → Docente inspecciona Vista Espejo y comparte `/family-report/{token}`.
+- [x] `pytest` backend pasa al 100% incluyendo nueva suite `test_auth_and_backoffice.py` (`login`, `/me`, RBAC 403 en `/users`, alta con DNI hasheado, cursos/matrículas y emisión de `weekly-link`).
+- [x] `ruff check` y `mypy --strict` con 0 errores en backend.
+- [x] `cd frontend && npm test && npm run build` en verde con 0 errores de TypeScript (`tsc -b`).
+- [x] `DevRoleSwitcher.tsx` eliminado; búsqueda de `loginAsDemo`, `switchUser`, `Quick Demo Access`, `Modo vista previa local` devuelve 0 coincidencias en componentes productivos.
+- [x] Entorno vivo reiniciado sobre BD real migrada (`001..007`) y sembrada (`seed_demo.py`) permitiendo recorrido E2E real: Admin crea usuario con DNI → Docente publica semana y copia enlace real `/hw/{token}` → Alumno completa sesión → Docente inspecciona Vista Espejo y comparte `/family-report/{token}`.

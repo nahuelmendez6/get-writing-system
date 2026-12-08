@@ -1170,3 +1170,86 @@ test('HW-FE-03 Dashboard, Mirror Drawer, FamilySummariesTab & public FamilyRepor
   const studentBlock = sidebarSource.slice(studentStart, studentEnd);
   assert.equal(studentBlock.includes('/homework/dashboard'), false);
 });
+
+// ---------------------------------------------------------------------------
+// 9. HW-DEMO-01 Real Auth, Backoffice & Prototype Cleanup Verification
+// ---------------------------------------------------------------------------
+
+test('HW-DEMO-01 removes DevRoleSwitcher and all prototype/demo controls from productive UI', async () => {
+  const devSwitcherPath = path.resolve(
+    process.cwd(),
+    'src/components/layout/DevRoleSwitcher.tsx',
+  );
+  assert.equal(fs.existsSync(devSwitcherPath), false);
+
+  const productiveFiles = [
+    'src/App.tsx',
+    'src/contexts/AuthContext.tsx',
+    'src/routes/AppRoutes.tsx',
+    'src/components/layout/AppLayout.tsx',
+    'src/components/layout/Navbar.tsx',
+    'src/components/layout/Sidebar.tsx',
+    'src/features/auth/LoginPage.tsx',
+    'src/features/users/UserManagementPage.tsx',
+    'src/features/users/UserModal.tsx',
+    'src/features/courses/CourseListPage.tsx',
+    'src/features/courses/CourseModal.tsx',
+    'src/features/homework/pages/WeeklyLogChecklistPage.tsx',
+    'src/features/homework/pages/HomeworkCourseDashboardPage.tsx',
+    'src/features/homework/pages/HomeworkPlayerPage.tsx',
+    'src/features/homework/pages/FamilyReportPage.tsx',
+  ];
+
+  const forbiddenTokens = [
+    'loginAsDemo',
+    'switchUser',
+    'Quick Demo Access',
+    'Modo vista previa local',
+    'Modo Preview local',
+    'DevRoleSwitcher',
+    'DEFAULT_PILOT_COURSE_ID',
+  ];
+
+  for (const relPath of productiveFiles) {
+    const content = fs.readFileSync(path.resolve(process.cwd(), relPath), 'utf-8');
+    for (const token of forbiddenTokens) {
+      assert.equal(
+        content.includes(token),
+        false,
+        `Forbidden prototype token "${token}" found in ${relPath}`,
+      );
+    }
+  }
+
+  // Verify HttpHomeworkMonitoringApiClient calls real weekly-link endpoint
+  let capturedUrl = '';
+  let capturedMethod = '';
+  const fakeFetch: typeof fetch = async (input, init) => {
+    capturedUrl = String(input);
+    capturedMethod = init?.method ?? 'GET';
+    return new Response(
+      JSON.stringify({
+        course_id: 'course-1',
+        student_id: 'stu-1',
+        weekly_log_id: 'log-1',
+        token: 'real-tok-xyz',
+        share_url: 'http://localhost:3000/hw/real-tok-xyz',
+        expires_at: '2026-12-20T00:00:00Z',
+      }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } },
+    );
+  };
+
+  const client = new HttpHomeworkMonitoringApiClient({
+    baseUrl: 'http://localhost:8000',
+    getToken: () => 'jwt-teacher',
+    fetchImpl: fakeFetch,
+  });
+  const res = await client.issueStudentWeeklyLink('course-1', 'stu-1', 'log-1');
+  assert.equal(capturedMethod, 'POST');
+  assert.equal(
+    capturedUrl,
+    'http://localhost:8000/api/v1/homework/courses/course-1/students/stu-1/weekly-link?weekly_log_id=log-1',
+  );
+  assert.equal(res.token, 'real-tok-xyz');
+});

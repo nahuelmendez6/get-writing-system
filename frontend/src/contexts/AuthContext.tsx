@@ -1,64 +1,124 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { User, UserRole } from '../types';
-import { mockAuthService } from '../services/mockAuthService';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from 'react';
+import {
+  getStoredAccessToken,
+  HomeworkApiError,
+} from '../features/homework/api/homeworkApi';
+import {
+  authApi,
+  clearStoredAccessToken,
+  getStoredAuthUser,
+  type AuthenticatedUser,
+} from '../services/authApi';
+import type { User, UserRole } from '../types';
 import { useToast } from './ToastContext';
 
 interface AuthContextType {
   currentUser: User | null;
   role: UserRole;
   isAuthenticated: boolean;
+  isAuthLoading: boolean;
   login: (email: string, password: string) => Promise<boolean>;
-  loginAsDemo: (role: UserRole) => void;
-  switchUser: (userId: string) => void;
   logout: () => void;
-  refreshCurrentUser: () => void;
+  refreshCurrentUser: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [currentUser, setCurrentUser] = useState<User | null>(() => mockAuthService.getCurrentUser());
+function mapAuthenticatedUser(authUser: AuthenticatedUser): User {
+  const initials = encodeURIComponent(authUser.full_name || authUser.first_name);
+  return {
+    id: authUser.id,
+    name: authUser.full_name,
+    email: authUser.email,
+    dni: '',
+    role: authUser.role,
+    avatar: `https://ui-avatars.com/api/?name=${initials}&background=0d3471&color=fff&bold=true`,
+    status: authUser.is_active ? 'active' : 'inactive',
+    courseIds: [],
+    createdAt: authUser.created_at,
+  };
+}
+
+export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
+  children,
+}) => {
+  const [currentUser, setCurrentUser] = useState<User | null>(() => {
+    const token = getStoredAccessToken();
+    const cached = getStoredAuthUser();
+    if (!token || !cached) {
+      return null;
+    }
+    return mapAuthenticatedUser(cached);
+  });
+  const [isAuthLoading, setIsAuthLoading] = useState<boolean>(() =>
+    Boolean(getStoredAccessToken()),
+  );
   const { showToast } = useToast();
 
-  const refreshCurrentUser = useCallback(() => {
-    const user = mockAuthService.getCurrentUser();
-    setCurrentUser(user);
+  const refreshCurrentUser = useCallback(async () => {
+    const token = getStoredAccessToken();
+    if (!token) {
+      setCurrentUser(null);
+      setIsAuthLoading(false);
+      return;
+    }
+
+    try {
+      const me = await authApi.getMe(token);
+      setCurrentUser(mapAuthenticatedUser(me));
+    } catch (err) {
+      if (err instanceof HomeworkApiError && err.status === 401) {
+        clearStoredAccessToken();
+        setCurrentUser(null);
+      }
+    } finally {
+      setIsAuthLoading(false);
+    }
   }, []);
 
+  useEffect(() => {
+    if (!getStoredAccessToken()) {
+      setIsAuthLoading(false);
+      return;
+    }
+    void refreshCurrentUser();
+  }, [refreshCurrentUser]);
+
   const login = async (email: string, password: string): Promise<boolean> => {
-    const result = mockAuthService.login(email, password);
-    if (result.success && result.user) {
-      setCurrentUser(result.user);
-      showToast('success', 'Signed In', `Welcome, ${result.user.name} (${result.user.role.toUpperCase()})`);
+    try {
+      const result = await authApi.login({ email, password });
+      const mapped = mapAuthenticatedUser(result.user);
+      setCurrentUser(mapped);
+      showToast(
+        'success',
+        'Sesión iniciada',
+        `Bienvenido/a, ${result.user.first_name}.`,
+      );
       return true;
-    } else {
-      showToast('error', 'Sign In Failed', result.error || 'Invalid credentials');
+    } catch (err) {
+      const message =
+        err instanceof HomeworkApiError
+          ? err.message
+          : 'No se pudo iniciar sesión. Revisa tus credenciales.';
+      showToast('error', 'Acceso denegado', message);
       return false;
     }
   };
 
-  const loginAsDemo = useCallback((role: UserRole) => {
-    const user = mockAuthService.loginAsDemo(role);
-    setCurrentUser(user);
-    showToast('info', 'Active Role Changed', `Now acting as ${user.name} (${user.role.toUpperCase()})`);
-  }, [showToast]);
-
-  const switchUser = useCallback((userId: string) => {
-    const user = mockAuthService.switchUser(userId);
-    if (user) {
-      setCurrentUser(user);
-      showToast('info', 'User Switched', `Active session: ${user.name} (${user.role.toUpperCase()})`);
-    }
-  }, [showToast]);
-
   const logout = useCallback(() => {
-    mockAuthService.logout();
+    authApi.logout();
     setCurrentUser(null);
-    showToast('info', 'Signed Out', 'You have been signed out successfully.');
+    showToast('info', 'Sesión cerrada', 'Has cerrado sesión correctamente.');
   }, [showToast]);
 
-  const role: UserRole = currentUser?.role || 'student';
-  const isAuthenticated = !!currentUser;
+  const role: UserRole = currentUser?.role ?? 'student';
+  const isAuthenticated = Boolean(currentUser && getStoredAccessToken());
 
   return (
     <AuthContext.Provider
@@ -66,9 +126,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         currentUser,
         role,
         isAuthenticated,
+        isAuthLoading,
         login,
-        loginAsDemo,
-        switchUser,
         logout,
         refreshCurrentUser,
       }}

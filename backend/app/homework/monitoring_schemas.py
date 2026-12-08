@@ -226,3 +226,14 @@ class PublicFamilyReportResponse(BaseModel):
     summary: FamilySummaryBlocksSchema
     opened_at: datetime
     open_count: int = Field(..., ge=1)
+
+
+class StudentWeeklyLinkResponse(BaseModel):
+    """Issued or rotated real weekly magic-link response for a student."""
+
+    course_id: uuid.UUID
+    student_id: uuid.UUID
+    weekly_log_id: uuid.UUID
+    token: str
+    share_url: str
+    expires_at: datetime

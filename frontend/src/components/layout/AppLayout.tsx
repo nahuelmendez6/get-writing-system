@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import { Navbar } from './Navbar';
 import { Sidebar } from './Sidebar';
-import { DevRoleSwitcher } from './DevRoleSwitcher';
 
 export const AppLayout: React.FC = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -23,9 +22,6 @@ export const AppLayout: React.FC = () => {
           </div>
         </main>
       </div>
-
-      {/* Floating Demo Role Switcher */}
-      <DevRoleSwitcher />
     </div>
   );
 };

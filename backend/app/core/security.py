@@ -1,9 +1,10 @@
-"""Reusable JWT authentication and RBAC dependencies for FastAPI routes."""
+"""Reusable JWT authentication, password hashing, and RBAC dependencies."""
 
 import base64
 import hashlib
 import hmac
 import json
+import os
 import uuid
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
@@ -21,6 +22,67 @@ from app.core.exceptions import AuthenticationError, AuthorizationError
 from app.models.academic import User, UserRole
 
 bearer_scheme = HTTPBearer(auto_error=False)
+
+SCRYPT_N = 16384
+SCRYPT_R = 8
+SCRYPT_P = 1
+SCRYPT_DKLEN = 32
+SCRYPT_SALT_BYTES = 16
+
+
+def hash_password(plain: str) -> str:
+    """Hash a plaintext password using hashlib.scrypt with a random 16-byte salt."""
+    if not plain:
+        raise ValueError("Password cannot be empty.")
+
+    salt = os.urandom(SCRYPT_SALT_BYTES)
+    derived = hashlib.scrypt(
+        plain.encode("utf-8"),
+        salt=salt,
+        n=SCRYPT_N,
+        r=SCRYPT_R,
+        p=SCRYPT_P,
+        dklen=SCRYPT_DKLEN,
+    )
+    salt_b64 = base64.urlsafe_b64encode(salt).decode("ascii")
+    derived_b64 = base64.urlsafe_b64encode(derived).decode("ascii")
+    return f"scrypt${SCRYPT_N}${SCRYPT_R}${SCRYPT_P}${salt_b64}${derived_b64}"
+
+
+def verify_password(plain: str, stored_hash: str) -> bool:
+    """Verify a plaintext password against a stored scrypt hash in constant time."""
+    if not plain or not stored_hash:
+        return False
+
+    parts = stored_hash.split("$")
+    if len(parts) != 6 or parts[0] != "scrypt":
+        return False
+
+    try:
+        n_param = int(parts[1])
+        r_param = int(parts[2])
+        p_param = int(parts[3])
+        salt = base64.urlsafe_b64decode(parts[4].encode("ascii"))
+        expected = base64.urlsafe_b64decode(parts[5].encode("ascii"))
+    except (ValueError, TypeError):
+        return False
+
+    if n_param <= 1 or r_param <= 0 or p_param <= 0 or not salt or not expected:
+        return False
+
+    try:
+        candidate = hashlib.scrypt(
+            plain.encode("utf-8"),
+            salt=salt,
+            n=n_param,
+            r=r_param,
+            p=p_param,
+            dklen=len(expected),
+        )
+    except ValueError:
+        return False
+
+    return hmac.compare_digest(candidate, expected)
 
 
 class TokenPayload(BaseModel):

@@ -1,82 +1,84 @@
-import React, { useState } from 'react';
-import { useAuth } from '../../contexts/AuthContext';
-import { useData } from '../../contexts/DataContext';
-import { Course } from '../../types';
-import { CEFRBadge } from '../../components/ui/Badge';
-import { Button } from '../../components/ui/Button';
-import { CourseModal } from './CourseModal';
-import { CourseEnrollmentModal } from './CourseEnrollmentModal';
-import { mockCourseService } from '../../services/mockCourseService';
-import { useToast } from '../../contexts/ToastContext';
-import { useNavigate } from 'react-router-dom';
-import { 
-  BookOpen, 
-  Search, 
-  Plus, 
-  Users, 
-  Clock, 
-  Edit, 
-  Trash2, 
-  UserPlus, 
-  ArrowRight,
-  GraduationCap
+import React, { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  BarChart3,
+  BookOpen,
+  ClipboardCheck,
+  GraduationCap,
+  Plus,
+  RefreshCw,
+  Search,
+  UserPlus,
+  Users,
 } from 'lucide-react';
+import { Button } from '../../components/ui/Button';
+import { LoadingSpinner } from '../../components/ui/LoadingSpinner';
+import { useAuth } from '../../contexts/AuthContext';
+import { HomeworkApiError } from '../homework/api/homeworkApi';
+import { adminApi, type CourseSummary } from '../../services/adminApi';
+import { CourseMembersModal } from './CourseMembersModal';
+import { CourseModal } from './CourseModal';
 
 export const CourseListPage: React.FC = () => {
-  const { role, currentUser } = useAuth();
-  const { courses, reloadAll } = useData();
-  const { showToast } = useToast();
-  const navigate = useNavigate();
+  const { role } = useAuth();
 
+  const [courses, setCourses] = useState<CourseSummary[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
-  const [levelFilter, setLevelFilter] = useState<string>('all');
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [selectedCourseForEdit, setSelectedCourseForEdit] = useState<Course | null>(null);
-  const [enrollmentModalCourse, setEnrollmentModalCourse] = useState<Course | null>(null);
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [membersModalCourse, setMembersModalCourse] =
+    useState<CourseSummary | null>(null);
 
-  // Filter courses based on role & search
-  let visibleCourses = courses;
-  if (role === 'teacher') {
-    visibleCourses = courses.filter(c => c.teacherId === currentUser?.id);
-  } else if (role === 'student') {
-    visibleCourses = courses.filter(c => c.studentIds.includes(currentUser?.id || ''));
-  }
-
-  if (searchTerm.trim()) {
-    const q = searchTerm.toLowerCase();
-    visibleCourses = visibleCourses.filter(c => 
-      c.name.toLowerCase().includes(q) || 
-      c.code.toLowerCase().includes(q) ||
-      c.teacherName.toLowerCase().includes(q)
-    );
-  }
-
-  if (levelFilter !== 'all') {
-    visibleCourses = visibleCourses.filter(c => c.level === levelFilter);
-  }
-
-  const handleDeleteCourse = (id: string, name: string) => {
-    if (confirm(`Are you sure you want to delete course "${name}"?`)) {
-      mockCourseService.deleteCourse(id);
-      showToast('info', 'Course Deleted', `Course "${name}" was deleted.`);
-      reloadAll();
+  const loadCourses = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const loaded = await adminApi.listCourses();
+      setCourses(loaded);
+    } catch (err) {
+      setError(
+        err instanceof HomeworkApiError
+          ? err.message
+          : 'No se pudo cargar el listado de cursos.',
+      );
+    } finally {
+      setLoading(false);
     }
+  }, []);
+
+  useEffect(() => {
+    void loadCourses();
+  }, [loadCourses]);
+
+  const visibleCourses = courses.filter((course) => {
+    if (!searchTerm.trim()) return true;
+    const q = searchTerm.toLowerCase();
+    return (
+      course.name.toLowerCase().includes(q) ||
+      course.code.toLowerCase().includes(q) ||
+      (course.curriculum_profile_code ?? '').toLowerCase().includes(q) ||
+      course.teachers.some((t) => t.full_name.toLowerCase().includes(q))
+    );
+  });
+
+  const handleCourseUpdated = (updated: CourseSummary) => {
+    setCourses((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
+    setMembersModalCourse(updated);
   };
 
   return (
     <div className="space-y-6">
-      {/* Top Header */}
+      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">
-            {role === 'admin' ? 'Courses & Class Management' : 'Academic Courses & Programs'}
+            {role === 'admin' ? 'Gestión de Cursos' : 'Mis Cursos'}
           </h1>
           <p className="text-xs text-slate-500 mt-1">
             {role === 'admin'
-              ? 'Manage study programs, assigned faculty, and enrolled student rosters.'
-              : role === 'teacher'
-              ? 'View your assigned courses, enrolled students, and writing activities.'
-              : 'Your active courses and Cambridge writing modules.'}
+              ? 'Administra cursos, perfiles curriculares (GET 3), docentes asignados y matrículas.'
+              : 'Cursos asignados conectados a Deberes IA y seguimiento semanal.'}
           </p>
         </div>
 
@@ -84,155 +86,164 @@ export const CourseListPage: React.FC = () => {
           <Button
             variant="primary"
             size="sm"
-            onClick={() => {
-              setSelectedCourseForEdit(null);
-              setIsModalOpen(true);
-            }}
+            onClick={() => setIsCreateModalOpen(true)}
             icon={<Plus className="w-4 h-4" />}
           >
-            New Course
+            Nuevo curso
           </Button>
         )}
       </div>
 
-      {/* Filter & Search Bar */}
+      {/* Search */}
       <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="relative flex-1 max-w-md">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
           <input
             type="text"
             value={searchTerm}
-            onChange={e => setSearchTerm(e.target.value)}
-            placeholder="Search by course name, code, or teacher..."
-            className="w-full pl-9 pr-4 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500 bg-slate-50 focus:bg-white"
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder="Buscar por nombre, código, perfil o docente..."
+            className="w-full pl-9 pr-4 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0d3471] bg-slate-50 focus:bg-white"
           />
         </div>
-
-        {/* CEFR Level filter pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0">
-          <span className="text-xs text-slate-400 font-semibold mr-1">Level:</span>
-          {['all', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'].map(lvl => (
-            <button
-              key={lvl}
-              onClick={() => setLevelFilter(lvl)}
-              className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                levelFilter === lvl
-                  ? 'bg-teal-600 text-white'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
-            >
-              {lvl === 'all' ? 'All' : lvl}
-            </button>
-          ))}
-        </div>
+        <span className="text-xs font-semibold text-slate-500">
+          {visibleCourses.length} curso{visibleCourses.length === 1 ? '' : 's'}
+        </span>
       </div>
 
-      {/* Course Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-        {visibleCourses.map(course => (
-          <div
-            key={course.id}
-            className="bg-white rounded-3xl border border-slate-200/80 shadow-xs hover:shadow-md transition-all p-5 flex flex-col justify-between"
+      {error && (
+        <div
+          role="alert"
+          className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-800 flex items-center justify-between gap-3"
+        >
+          <span>{error}</span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => void loadCourses()}
+            icon={<RefreshCw className="w-3.5 h-3.5" />}
           >
-            <div>
-              {/* Header: Level & Code */}
-              <div className="flex items-center justify-between gap-2 mb-3">
-                <CEFRBadge level={course.level} />
-                <span className="font-mono text-[11px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded">
-                  {course.code}
-                </span>
-              </div>
-
-              {/* Course Title */}
-              <h3 className="text-base font-bold text-slate-900 leading-snug">
-                {course.name}
-              </h3>
-              <p className="text-xs text-slate-500 mt-2 line-clamp-2 leading-relaxed">
-                {course.description}
-              </p>
-
-              {/* Details: Teacher & Schedule */}
-              <div className="mt-4 pt-3 border-t border-slate-100 space-y-2 text-xs text-slate-600">
-                <div className="flex items-center gap-2">
-                  <GraduationCap className="w-4 h-4 text-teal-600 flex-shrink-0" />
-                  <span className="truncate"><strong>Teacher:</strong> {course.teacherName}</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Clock className="w-4 h-4 text-slate-400 flex-shrink-0" />
-                  <span className="truncate">{course.schedule}</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Users className="w-4 h-4 text-indigo-500 flex-shrink-0" />
-                  <span><strong>{course.studentIds.length}</strong> students enrolled</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Actions Footer */}
-            <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => navigate(`/courses/${course.id}`)}
-                className="text-xs py-1.5 flex-1 justify-center"
-              >
-                <span>View Details</span>
-                <ArrowRight className="w-3.5 h-3.5 ml-1" />
-              </Button>
-
-              {role === 'admin' && (
-                <div className="flex items-center gap-1">
-                  <button
-                    onClick={() => setEnrollmentModalCourse(course)}
-                    className="p-1.5 text-slate-500 hover:text-teal-600 hover:bg-teal-50 rounded-lg transition-colors"
-                    title="Enroll Students"
-                  >
-                    <UserPlus className="w-4 h-4" />
-                  </button>
-                  <button
-                    onClick={() => {
-                      setSelectedCourseForEdit(course);
-                      setIsModalOpen(true);
-                    }}
-                    className="p-1.5 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
-                    title="Edit Course"
-                  >
-                    <Edit className="w-4 h-4" />
-                  </button>
-                  <button
-                    onClick={() => handleDeleteCourse(course.id, course.name)}
-                    className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
-                    title="Delete Course"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {visibleCourses.length === 0 && (
-        <div className="text-center py-12 bg-white rounded-2xl border border-slate-200">
-          <BookOpen className="w-10 h-10 text-slate-300 mx-auto mb-2" />
-          <h3 className="text-sm font-semibold text-slate-700">No courses found</h3>
-          <p className="text-xs text-slate-400 mt-1">Adjust search terms or CEFR filters.</p>
+            Reintentar
+          </Button>
         </div>
       )}
 
-      {/* Course Create/Edit Modal */}
+      {loading ? (
+        <div className="bg-white rounded-2xl border border-slate-200 p-12 flex flex-col items-center gap-3 text-slate-500">
+          <LoadingSpinner size="md" />
+          <span className="text-xs font-medium">Cargando cursos...</span>
+        </div>
+      ) : visibleCourses.length === 0 ? (
+        <div className="text-center py-12 bg-white rounded-2xl border border-slate-200 space-y-2">
+          <BookOpen className="w-10 h-10 text-slate-300 mx-auto" />
+          <h3 className="text-sm font-semibold text-slate-700">
+            No hay cursos disponibles
+          </h3>
+          <p className="text-xs text-slate-400">
+            {role === 'admin'
+              ? 'Crea un curso y asígnalo a un perfil curricular para empezar.'
+              : 'Aún no tienes cursos asignados en tu cuenta.'}
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {visibleCourses.map((course) => (
+            <div
+              key={course.id}
+              className="bg-white rounded-3xl border border-slate-200/80 shadow-xs hover:shadow-md transition-all p-5 flex flex-col justify-between"
+            >
+              <div>
+                <div className="flex items-center justify-between gap-2 mb-3">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[11px] font-bold uppercase px-2 py-0.5 rounded-md bg-[#0d3471]/10 text-[#0d3471]">
+                      {course.level}
+                    </span>
+                    {course.curriculum_profile_code && (
+                      <span className="text-[11px] font-bold uppercase px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        {course.curriculum_profile_code}
+                      </span>
+                    )}
+                  </div>
+                  <span className="font-mono text-[11px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded">
+                    {course.code}
+                  </span>
+                </div>
+
+                <h3 className="text-base font-bold text-slate-900 leading-snug">
+                  {course.name}
+                </h3>
+                <p className="text-xs text-slate-500 mt-1">
+                  Periodo {course.academic_period}
+                </p>
+
+                <div className="mt-4 pt-3 border-t border-slate-100 space-y-2 text-xs text-slate-600">
+                  <div className="flex items-center gap-2">
+                    <GraduationCap className="w-4 h-4 text-[#0d3471] flex-shrink-0" />
+                    <span className="truncate">
+                      <strong>Docente:</strong>{' '}
+                      {course.teachers.length > 0
+                        ? course.teachers.map((t) => t.full_name).join(', ')
+                        : 'Sin asignar'}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Users className="w-4 h-4 text-sky-600 flex-shrink-0" />
+                    <span>
+                      <strong>{course.student_count}</strong> alumno
+                      {course.student_count === 1 ? '' : 's'} matriculado
+                      {course.student_count === 1 ? '' : 's'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center gap-2">
+                {(role === 'admin' || role === 'teacher') && (
+                  <>
+                    <Link
+                      to="/homework"
+                      className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex-1"
+                    >
+                      <ClipboardCheck className="w-3.5 h-3.5 text-[#0d3471]" />
+                      Deberes IA
+                    </Link>
+                    <Link
+                      to="/homework/dashboard"
+                      className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0d3471] text-white text-xs font-semibold hover:bg-[#092654] flex-1"
+                    >
+                      <BarChart3 className="w-3.5 h-3.5" />
+                      Seguimiento
+                    </Link>
+                  </>
+                )}
+                {role === 'admin' && (
+                  <button
+                    type="button"
+                    onClick={() => setMembersModalCourse(course)}
+                    className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-[#0d3471] hover:bg-sky-50 transition-colors cursor-pointer"
+                  >
+                    <UserPlus className="w-3.5 h-3.5" />
+                    Gestionar docentes y alumnos
+                  </button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
       <CourseModal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        courseToEdit={selectedCourseForEdit}
+        isOpen={isCreateModalOpen}
+        onClose={() => setIsCreateModalOpen(false)}
+        onSaved={() => void loadCourses()}
       />
 
-      {/* Course Enrollment Modal */}
-      <CourseEnrollmentModal
-        isOpen={!!enrollmentModalCourse}
-        onClose={() => setEnrollmentModalCourse(null)}
-        course={enrollmentModalCourse}
+      <CourseMembersModal
+        isOpen={Boolean(membersModalCourse)}
+        onClose={() => setMembersModalCourse(null)}
+        course={membersModalCourse}
+        onUpdated={handleCourseUpdated}
       />
     </div>
   );

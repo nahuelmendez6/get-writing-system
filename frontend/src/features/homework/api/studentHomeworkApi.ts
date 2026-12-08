@@ -48,7 +48,8 @@ export class HttpStudentHomeworkApiClient implements StudentHomeworkApiClient {
   private readonly fetchImpl: typeof fetch;
 
   constructor(options: HttpStudentHomeworkClientOptions = {}) {
-    this.baseUrl = (options.baseUrl ?? resolveApiBaseUrl()).replace(/\/$/, '');
+    const raw = (options.baseUrl ?? resolveApiBaseUrl()).replace(/\/+$/, '');
+    this.baseUrl = raw.endsWith('/api/v1') ? raw : `${raw}/api/v1`;
     this.getToken = options.getToken ?? getStoredAccessToken;
     this.fetchImpl = options.fetchImpl ?? globalThis.fetch.bind(globalThis);
   }
@@ -574,31 +575,6 @@ export class DevPreviewStudentHomeworkApiClient
   }
 }
 
-function isProductionBuild(): boolean {
-  const metaEnv = (
-    import.meta as unknown as { env?: Record<string, unknown> }
-  ).env;
-  return metaEnv?.PROD === true;
-}
-
-/**
- * Resolve StudentHomeworkApiClient:
- * - Production: ALWAYS uses HttpStudentHomeworkApiClient.
- * - Dev: uses DevPreviewStudentHomeworkApiClient for explicit "demo"/"teen-demo"
- *   tokens or when no backend JWT is present on /student/homework.
- */
-export function resolveStudentHomeworkApiClient(
-  mode: 'token' | 'jwt',
-  token?: string,
-): StudentHomeworkApiClient {
-  if (isProductionBuild()) {
-    return new HttpStudentHomeworkApiClient();
-  }
-  if (mode === 'token' && (token === 'demo' || token === 'teen-demo' || token === 'expired')) {
-    return new DevPreviewStudentHomeworkApiClient();
-  }
-  if (mode === 'jwt' && !getStoredAccessToken()) {
-    return new DevPreviewStudentHomeworkApiClient();
-  }
+export function resolveStudentHomeworkApiClient(): StudentHomeworkApiClient {
   return new HttpStudentHomeworkApiClient();
 }

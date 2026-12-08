@@ -9,7 +9,6 @@ import {
   ChevronLeft,
   ChevronRight,
   ClipboardCheck,
-  Info,
   Lock,
   RefreshCw,
   Save,
@@ -21,12 +20,14 @@ import {
 import { Button } from '../../../components/ui/Button';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
-import { useAuth } from '../../../contexts/AuthContext';
-import { useData } from '../../../contexts/DataContext';
 import { useToast } from '../../../contexts/ToastContext';
 import type { HomeworkApiClient } from '../api/homeworkApi';
-import { HomeworkApiError } from '../api/homeworkApi';
-import { createDefaultHomeworkApiClient } from '../api/homeworkPreviewClient';
+import {
+  getStoredAccessToken,
+  HomeworkApiError,
+  HttpHomeworkApiClient,
+  resolveApiBaseUrl,
+} from '../api/homeworkApi';
 import { CourseBandsDrawer } from '../components/CourseBandsDrawer';
 import { CurriculumUnitAccordion } from '../components/CurriculumUnitAccordion';
 import { PublishWeeklyLogModal } from '../components/PublishWeeklyLogModal';
@@ -61,11 +62,14 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
   apiClient: injectedClient,
 }) => {
   const apiClient = useMemo(
-    () => injectedClient ?? createDefaultHomeworkApiClient(),
+    () =>
+      injectedClient ??
+      new HttpHomeworkApiClient({
+        baseUrl: resolveApiBaseUrl(),
+        getToken: getStoredAccessToken,
+      }),
     [injectedClient],
   );
-  const { currentUser, role } = useAuth();
-  const { courses: dataCourses } = useData();
   const { showToast } = useToast();
 
   // Courses & profiles state
@@ -109,12 +113,12 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
     null,
   );
 
-  // 1. Bootstrap available profiles & courses
+  // 1. Bootstrap available profiles & courses from real API
   const bootstrap = useCallback(async () => {
     setIsBootstrapping(true);
     setPageError(null);
     try {
-      const [loadedProfiles, previewCourses] = await Promise.all([
+      const [loadedProfiles, loadedCourses] = await Promise.all([
         apiClient.listProfiles(),
         apiClient.listTeacherCourses
           ? apiClient.listTeacherCourses()
@@ -123,28 +127,10 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
       setProfiles(loadedProfiles);
 
       const defaultProfileId = loadedProfiles[0]?.id ?? '';
-      let resolvedCourses: HomeworkCourseOption[] = previewCourses;
-
-      if (resolvedCourses.length === 0) {
-        const visibleCourses =
-          role === 'admin'
-            ? dataCourses
-            : dataCourses.filter(
-                (course) => !currentUser || course.teacherId === currentUser.id,
-              );
-        resolvedCourses = visibleCourses.map((course) => ({
-          id: course.id,
-          code: course.code,
-          name: course.name,
-          level: course.level,
-          curriculum_profile_id: defaultProfileId || null,
-        }));
-      }
-
-      setCourseOptions(resolvedCourses);
-      const firstCourse = resolvedCourses[0];
+      setCourseOptions(loadedCourses);
+      const firstCourse = loadedCourses[0];
       setSelectedCourseId((prev) =>
-        prev && resolvedCourses.some((c) => c.id === prev)
+        prev && loadedCourses.some((c) => c.id === prev)
           ? prev
           : (firstCourse?.id ?? ''),
       );
@@ -162,7 +148,7 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
     } finally {
       setIsBootstrapping(false);
     }
-  }, [apiClient, currentUser, dataCourses, role]);
+  }, [apiClient]);
 
   useEffect(() => {
     void bootstrap();
@@ -504,17 +490,6 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
           </Button>
         </div>
       </div>
-
-      {/* Dev-only preview mode notice (never shown in PROD) */}
-      {apiClient.mode === 'dev_preview' && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-blue-200 bg-blue-50/70 px-4 py-2.5 text-xs text-[#0d3471]">
-          <Info className="w-4 h-4 flex-shrink-0 mt-0.5" />
-          <span>
-            <strong>Modo vista previa local (desarrollo):</strong> trabajando con currículo GET 3 de muestra sin token JWT activo. Con sesión JWT real se conectará directamente a{' '}
-            <code className="font-mono">/api/v1/homework</code>.
-          </span>
-        </div>
-      )}
 
       {/* Course & Week selectors */}
       <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-2xs grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">

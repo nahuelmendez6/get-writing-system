@@ -272,6 +272,7 @@ from app.homework.monitoring_schemas import (  # noqa: E402
     MirrorPackSchema,
     PublicFamilyReportResponse,
     StudentMirrorViewResponse,
+    StudentWeeklyLinkResponse,
     TeacherAlertSchema,
     WeeklyFamilySummarySendRequest,
     WeeklyFamilySummarySendResponse,
@@ -387,4 +388,5 @@ __all__ = [
     "WeeklyFamilySummarySendRequest",
     "WeeklyFamilySummarySendResponse",
     "PublicFamilyReportResponse",
+    "StudentWeeklyLinkResponse",
 ]

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
   Bell,
+  BookOpen,
   Check,
   CheckCircle2,
   ClipboardCheck,
@@ -13,9 +14,10 @@ import {
   Mail,
   Users,
 } from 'lucide-react';
+import { adminApi, type CourseSummary } from '../../../services/adminApi';
 import { HomeworkApiError } from '../api/homeworkApi';
 import {
-  resolveMonitoringApiClient,
+  HttpHomeworkMonitoringApiClient,
   type HomeworkMonitoringApiClient,
 } from '../api/monitoringApi';
 import { FamilySummariesTab } from '../components/monitoring/FamilySummariesTab';
@@ -28,7 +30,6 @@ import type {
   WeeklyFamilySummaryTeacher,
 } from '../types/monitoring';
 
-const DEFAULT_PILOT_COURSE_ID = '22222222-2222-4222-8222-222222222201';
 const DAY_HEADERS = ['L', 'M', 'X', 'J'] as const;
 
 type DashboardTab = 'matrix' | 'families';
@@ -43,14 +44,22 @@ export interface HomeworkCourseDashboardPageProps {
 export const HomeworkCourseDashboardPage: React.FC<
   HomeworkCourseDashboardPageProps
 > = ({
-  courseId = DEFAULT_PILOT_COURSE_ID,
+  courseId: explicitCourseId,
   apiClient: injectedClient,
   initialDashboard = null,
   initialSummaries = [],
 }) => {
   const client = useMemo<HomeworkMonitoringApiClient>(
-    () => injectedClient ?? resolveMonitoringApiClient(),
+    () => injectedClient ?? new HttpHomeworkMonitoringApiClient(),
     [injectedClient],
+  );
+
+  const [courses, setCourses] = useState<CourseSummary[]>([]);
+  const [selectedCourseId, setSelectedCourseId] = useState<string>(
+    explicitCourseId ?? initialDashboard?.course_id ?? '',
+  );
+  const [loadingCourses, setLoadingCourses] = useState<boolean>(
+    !explicitCourseId && initialDashboard === null,
   );
 
   const [dashboard, setDashboard] =
@@ -59,8 +68,13 @@ export const HomeworkCourseDashboardPage: React.FC<
     useState<WeeklyFamilySummaryTeacher[]>(initialSummaries);
   const [loading, setLoading] = useState<boolean>(initialDashboard === null);
   const [error, setError] = useState<string | null>(null);
+  const [emptyWeekMessage, setEmptyWeekMessage] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<DashboardTab>('matrix');
   const [copiedStudentId, setCopiedStudentId] = useState<string | null>(null);
+  const [copyingStudentId, setCopyingStudentId] = useState<string | null>(null);
+  const [copyFeedbackError, setCopyFeedbackError] = useState<string | null>(
+    null,
+  );
   const [resolvingAlertId, setResolvingAlertId] = useState<string | null>(null);
 
   // Mirror drawer state
@@ -70,11 +84,60 @@ export const HomeworkCourseDashboardPage: React.FC<
   const [mirrorData, setMirrorData] =
     useState<StudentMirrorViewResponse | null>(null);
 
+  // Load real courses from GET /api/v1/courses when no explicit courseId prop is passed
+  useEffect(() => {
+    if (explicitCourseId || initialDashboard !== null) {
+      setLoadingCourses(false);
+      return;
+    }
+
+    let cancelled = false;
+    setLoadingCourses(true);
+    void (async () => {
+      try {
+        const loadedCourses = await adminApi.listCourses();
+        if (cancelled) return;
+        setCourses(loadedCourses);
+        if (loadedCourses.length > 0) {
+          setSelectedCourseId((prev) =>
+            prev && loadedCourses.some((c) => c.id === prev)
+              ? prev
+              : loadedCourses[0].id,
+          );
+        } else {
+          setLoading(false);
+        }
+      } catch (err) {
+        if (cancelled) return;
+        setError(
+          err instanceof HomeworkApiError
+            ? err.message
+            : 'No se pudieron cargar los cursos disponibles.',
+        );
+        setLoading(false);
+      } finally {
+        if (!cancelled) {
+          setLoadingCourses(false);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [explicitCourseId, initialDashboard]);
+
   const loadAll = useCallback(async () => {
+    if (!selectedCourseId) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError(null);
+    setEmptyWeekMessage(null);
+    setCopyFeedbackError(null);
     try {
-      const dash = await client.getCourseDashboard(courseId);
+      const dash = await client.getCourseDashboard(selectedCourseId);
       setDashboard(dash);
       const fam = await client.listFamilySummaries({
         courseId: dash.course_id,
@@ -82,22 +145,30 @@ export const HomeworkCourseDashboardPage: React.FC<
       });
       setSummaries(fam);
     } catch (err) {
-      setError(
-        err instanceof HomeworkApiError
-          ? err.message
-          : 'No se pudo cargar el panel de seguimiento de deberes.',
-      );
+      setDashboard(null);
+      setSummaries([]);
+      if (err instanceof HomeworkApiError && err.status === 404) {
+        setEmptyWeekMessage(
+          'Este curso todavía no tiene un parte semanal publicado. Publica la primera semana desde Deberes IA para activar el seguimiento.',
+        );
+      } else {
+        setError(
+          err instanceof HomeworkApiError
+            ? err.message
+            : 'No se pudo cargar el panel de seguimiento de deberes.',
+        );
+      }
     } finally {
       setLoading(false);
     }
-  }, [client, courseId]);
+  }, [client, selectedCourseId]);
 
   useEffect(() => {
-    if (initialDashboard !== null) {
+    if (initialDashboard !== null || loadingCourses || !selectedCourseId) {
       return;
     }
     void loadAll();
-  }, [initialDashboard, loadAll]);
+  }, [initialDashboard, loadingCourses, selectedCourseId, loadAll]);
 
   const activeAlerts = (dashboard?.alerts ?? []).filter(
     (a) => a.resolved_at === null,
@@ -145,22 +216,38 @@ export const HomeworkCourseDashboardPage: React.FC<
   };
 
   const handleCopyWeeklyLink = async (student: CourseDashboardStudentRow) => {
-    const origin =
-      typeof window !== 'undefined'
-        ? window.location.origin
-        : 'http://localhost:5173';
-    const link = `${origin}/hw/${client.mode === 'dev_preview' ? 'demo' : student.student_id}`;
-    if (typeof navigator !== 'undefined' && navigator.clipboard) {
-      await navigator.clipboard.writeText(link);
+    if (!dashboard) return;
+    setCopyingStudentId(student.student_id);
+    setCopyFeedbackError(null);
+    try {
+      const res = await client.issueStudentWeeklyLink(
+        dashboard.course_id,
+        student.student_id,
+        dashboard.weekly_log_id,
+      );
+      const origin =
+        typeof window !== 'undefined' ? window.location.origin : '';
+      const link = origin ? `${origin}/hw/${res.token}` : res.share_url;
+      if (typeof navigator !== 'undefined' && navigator.clipboard) {
+        await navigator.clipboard.writeText(link);
+      }
+      setCopiedStudentId(student.student_id);
+      setTimeout(
+        () =>
+          setCopiedStudentId((curr) =>
+            curr === student.student_id ? null : curr,
+          ),
+        2500,
+      );
+    } catch (err) {
+      setCopyFeedbackError(
+        err instanceof HomeworkApiError
+          ? err.message
+          : 'No se pudo generar el enlace semanal del alumno.',
+      );
+    } finally {
+      setCopyingStudentId(null);
     }
-    setCopiedStudentId(student.student_id);
-    setTimeout(
-      () =>
-        setCopiedStudentId((curr) =>
-          curr === student.student_id ? null : curr,
-        ),
-      2000,
-    );
   };
 
   const handleSaveSummaryEdit = async (
@@ -203,7 +290,21 @@ export const HomeworkCourseDashboardPage: React.FC<
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2.5">
+          {courses.length > 0 && (
+            <select
+              aria-label="Seleccionar curso"
+              value={selectedCourseId}
+              onChange={(e) => setSelectedCourseId(e.target.value)}
+              className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0d3471]"
+            >
+              {courses.map((course) => (
+                <option key={course.id} value={course.id}>
+                  {course.code} — {course.name}
+                </option>
+              ))}
+            </select>
+          )}
           <Link
             to="/homework"
             className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50"
@@ -214,8 +315,8 @@ export const HomeworkCourseDashboardPage: React.FC<
         </div>
       </div>
 
-      {/* Loading / Error states */}
-      {loading && (
+      {/* Loading / Error / Empty states */}
+      {(loading || loadingCourses) && (
         <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center">
           <Loader2 className="w-8 h-8 text-[#0d3471] animate-spin mx-auto mb-2" />
           <p className="text-sm font-semibold text-slate-600">
@@ -224,13 +325,51 @@ export const HomeworkCourseDashboardPage: React.FC<
         </div>
       )}
 
-      {!loading && error && (
+      {!loading && !loadingCourses && error && (
         <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-sm font-semibold text-rose-800">
           {error}
         </div>
       )}
 
-      {!loading && !error && dashboard && (
+      {!loading && !loadingCourses && !error && !selectedCourseId && (
+        <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center space-y-3">
+          <BookOpen className="w-10 h-10 text-slate-300 mx-auto" />
+          <p className="text-sm font-bold text-slate-800">
+            No tienes cursos asignados todavía
+          </p>
+          <p className="text-xs text-slate-500">
+            Solicita a Dirección la asignación a un curso o créalo desde el
+            módulo de Cursos.
+          </p>
+        </div>
+      )}
+
+      {!loading && !loadingCourses && !error && emptyWeekMessage && (
+        <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center space-y-4">
+          <ClipboardCheck className="w-10 h-10 text-[#0d3471]/60 mx-auto" />
+          <div className="space-y-1 max-w-md mx-auto">
+            <h2 className="text-base font-bold text-slate-900">
+              Aún no hay semana publicada en este curso
+            </h2>
+            <p className="text-xs text-slate-600">{emptyWeekMessage}</p>
+          </div>
+          <Link
+            to="/homework"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#0d3471] text-white text-xs font-bold hover:bg-[#092654]"
+          >
+            <ClipboardCheck className="w-4 h-4" />
+            Ir a Deberes IA y publicar semana
+          </Link>
+        </div>
+      )}
+
+      {copyFeedbackError && (
+        <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-800">
+          {copyFeedbackError}
+        </div>
+      )}
+
+      {!loading && !loadingCourses && !error && dashboard && (
         <>
           {/* Top Active Alerts section */}
           <section
@@ -373,7 +512,10 @@ export const HomeworkCourseDashboardPage: React.FC<
                           </span>
                         </td>
                         {row.days.slice(0, 4).map((cell) => (
-                          <td key={cell.day_index} className="px-2 py-3 text-center">
+                          <td
+                            key={cell.day_index}
+                            className="px-2 py-3 text-center"
+                          >
                             {cell.status === 'completed' ? (
                               <CheckCircle2 className="w-5 h-5 text-emerald-600 mx-auto" />
                             ) : (
@@ -406,8 +548,9 @@ export const HomeworkCourseDashboardPage: React.FC<
                           <div className="inline-flex items-center gap-2">
                             <button
                               type="button"
+                              disabled={copyingStudentId === row.student_id}
                               onClick={() => void handleCopyWeeklyLink(row)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
                             >
                               {copiedStudentId === row.student_id ? (
                                 <>

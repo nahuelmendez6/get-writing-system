@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { HomeworkApiError } from '../api/homeworkApi';
 import {
-  resolveMonitoringApiClient,
+  HttpHomeworkMonitoringApiClient,
   type HomeworkMonitoringApiClient,
 } from '../api/monitoringApi';
 import type { PublicFamilyReportResponse } from '../types/monitoring';
@@ -39,8 +39,8 @@ export const FamilyReportPage: React.FC<FamilyReportPageProps> = ({
   const shareToken = tokenOverride ?? params.token ?? '';
 
   const client = useMemo<HomeworkMonitoringApiClient>(
-    () => injectedClient ?? resolveMonitoringApiClient(shareToken),
-    [injectedClient, shareToken],
+    () => injectedClient ?? new HttpHomeworkMonitoringApiClient(),
+    [injectedClient],
   );
 
   const [report, setReport] = useState<PublicFamilyReportResponse | null>(

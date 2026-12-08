@@ -61,12 +61,12 @@
 
 ---
 
-## HW FASE 4.5: Preparación de Demo Real *(SIGUIENTE A EJECUTAR)*
+## HW FASE 4.5: Preparación de Demo Real *(COMPLETADA)*
 *Objetivo: Login JWT real, backoffice de usuarios/cursos (contraseña inicial = DNI), eliminación total de controles demo/prototipo y navegación solo con secciones funcionales conectadas a BD real.*
 
 | ID | Tarea | Prioridad | Dependencias | Estado | Responsable |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `HW-DEMO-01` | Login Real JWT, Backoffice de Usuarios/Cursos y Limpieza Total de Prototipo para Demo | Must Have (Demo) | `HW-BE-06`, `HW-FE-03` | `PLANNED (NEXT)` | - |
+| `HW-DEMO-01` | Login Real JWT, Backoffice de Usuarios/Cursos y Limpieza Total de Prototipo para Demo | Must Have (Demo) | `HW-BE-06`, `HW-FE-03` | `COMPLETED` | Antigravity |
 
 ---
 

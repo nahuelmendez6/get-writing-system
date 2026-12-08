@@ -9,6 +9,7 @@ import type {
   FamilySummaryStatus,
   PublicFamilyReportResponse,
   StudentMirrorViewResponse,
+  StudentWeeklyLinkResponse,
   TeacherAlert,
   WeeklyFamilySummarySendPayload,
   WeeklyFamilySummarySendResponse,
@@ -48,6 +49,11 @@ export interface HomeworkMonitoringApiClient {
     payload?: WeeklyFamilySummarySendPayload,
   ): Promise<WeeklyFamilySummarySendResponse>;
   getPublicFamilyReport(shareToken: string): Promise<PublicFamilyReportResponse>;
+  issueStudentWeeklyLink(
+    courseId: string,
+    studentId: string,
+    weeklyLogId?: string,
+  ): Promise<StudentWeeklyLinkResponse>;
 }
 
 export interface HttpMonitoringClientOptions {
@@ -65,7 +71,8 @@ export class HttpHomeworkMonitoringApiClient
   private readonly fetchImpl: typeof fetch;
 
   constructor(options: HttpMonitoringClientOptions = {}) {
-    this.baseUrl = (options.baseUrl ?? resolveApiBaseUrl()).replace(/\/$/, '');
+    const raw = (options.baseUrl ?? resolveApiBaseUrl()).replace(/\/+$/, '');
+    this.baseUrl = raw.endsWith('/api/v1') ? raw : `${raw}/api/v1`;
     this.getToken = options.getToken ?? getStoredAccessToken;
     this.fetchImpl = options.fetchImpl ?? globalThis.fetch.bind(globalThis);
   }
@@ -214,6 +221,21 @@ export class HttpHomeworkMonitoringApiClient
       `/homework/family-report/${encodeURIComponent(shareToken)}`,
       { method: 'GET' },
       false,
+    );
+  }
+
+  public async issueStudentWeeklyLink(
+    courseId: string,
+    studentId: string,
+    weeklyLogId?: string,
+  ): Promise<StudentWeeklyLinkResponse> {
+    const q = weeklyLogId
+      ? `?weekly_log_id=${encodeURIComponent(weeklyLogId)}`
+      : '';
+    return this.request<StudentWeeklyLinkResponse>(
+      `/homework/courses/${encodeURIComponent(courseId)}/students/${encodeURIComponent(studentId)}/weekly-link${q}`,
+      { method: 'POST' },
+      true,
     );
   }
 }
@@ -660,24 +682,24 @@ export class DevPreviewHomeworkMonitoringApiClient
       open_count: this.openCount,
     };
   }
+
+  public async issueStudentWeeklyLink(
+    courseId: string,
+    studentId: string,
+    weeklyLogId?: string,
+  ): Promise<StudentWeeklyLinkResponse> {
+    const token = `test-weekly-${studentId}`;
+    return {
+      course_id: courseId,
+      student_id: studentId,
+      weekly_log_id: weeklyLogId ?? this.logId,
+      token,
+      share_url: `http://localhost:3000/hw/${token}`,
+      expires_at: new Date(Date.now() + 7 * 86400_000).toISOString(),
+    };
+  }
 }
 
-function isProdBuild(): boolean {
-  const metaEnv = (import.meta as unknown as { env?: Record<string, unknown> }).env;
-  return metaEnv?.PROD === true;
-}
-
-export function resolveMonitoringApiClient(
-  publicShareToken?: string,
-): HomeworkMonitoringApiClient {
-  if (isProdBuild()) {
-    return new HttpHomeworkMonitoringApiClient();
-  }
-  if (publicShareToken === 'demo' || publicShareToken === 'invalid') {
-    return new DevPreviewHomeworkMonitoringApiClient();
-  }
-  if (!publicShareToken && !getStoredAccessToken()) {
-    return new DevPreviewHomeworkMonitoringApiClient();
-  }
+export function resolveMonitoringApiClient(): HomeworkMonitoringApiClient {
   return new HttpHomeworkMonitoringApiClient();
 }

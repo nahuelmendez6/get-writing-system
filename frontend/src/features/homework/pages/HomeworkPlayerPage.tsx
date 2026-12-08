@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { HomeworkApiError } from '../api/homeworkApi';
 import {
-  resolveStudentHomeworkApiClient,
+  HttpStudentHomeworkApiClient,
   type StudentHomeworkApiClient,
 } from '../api/studentHomeworkApi';
 import { BucketSortCard } from '../components/player/BucketSortCard';
@@ -138,8 +138,8 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
   const resolvedToken = tokenOverride ?? params.token ?? '';
 
   const client = useMemo<StudentHomeworkApiClient>(
-    () => injectedClient ?? resolveStudentHomeworkApiClient(mode, resolvedToken),
-    [injectedClient, mode, resolvedToken],
+    () => injectedClient ?? new HttpStudentHomeworkApiClient(),
+    [injectedClient],
   );
 
   const [session, setSession] = useState<StudentHomeworkSessionResponse | null>(
@@ -383,16 +383,6 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
               </div>
             )}
           </header>
-        )}
-
-        {/* DEV preview banner (never shown in production) */}
-        {client.mode === 'dev_preview' && (
-          <div className="mb-4 px-3.5 py-2 rounded-xl bg-indigo-50 border border-indigo-200 text-xs font-semibold text-indigo-800 flex items-center justify-between gap-2">
-            <span>Modo Preview local (datos de demostración GET 3)</span>
-            <span className="uppercase tracking-wider text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-indigo-200/70">
-              DEV
-            </span>
-          </div>
         )}
 
         {/* Loading state */}
