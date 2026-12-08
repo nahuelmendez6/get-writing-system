@@ -1,0 +1,135 @@
+{
+  "$schema": "../../.agent-system/contracts/task_spec.schema.json",
+  "task_id": "HW-DEMO-01",
+  "backlog_ref": "HW-DEMO-01",
+  "title": "Login Real JWT, Backoffice de Usuarios/Cursos y Limpieza Total de Prototipo para Demo",
+  "target_module": "fullstack",
+  "related_requirements": [
+    "USER-RULE-INITIAL-PASSWORD-DNI",
+    "BE-03",
+    "BE-04",
+    "HW-FE-01",
+    "HW-FE-02",
+    "HW-FE-03"
+  ],
+  "summary": "Implementación de login JWT real (/api/v1/auth/*), backoffice admin de usuarios y cursos (/api/v1/users/*, /api/v1/courses/*) con contraseña inicial igual al DNI hasheada con scrypt, emisión real de enlace semanal por alumno, eliminación completa de controles demo/prototipo (DevRoleSwitcher, switcher de Navbar, 1-click demo login, Switch impersonation, banners preview) y Sidebar limitado a secciones funcionales conectadas a BD real.",
+  "status": "PLANNED",
+  "database_changes": {
+    "migration_required": false,
+    "tables_affected": [
+      "users",
+      "courses",
+      "course_teachers",
+      "course_enrollments",
+      "weekly_access_tokens"
+    ],
+    "breaking_changes": false
+  },
+  "api_endpoints": [
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/login",
+      "status_code": 200,
+      "request_schema": "LoginRequest",
+      "response_schema": "LoginResponse"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/me",
+      "status_code": 200,
+      "response_schema": "AuthenticatedUserSchema"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/change-password",
+      "status_code": 200,
+      "request_schema": "ChangePasswordRequest",
+      "response_schema": "MessageResponse"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/users",
+      "status_code": 200,
+      "response_schema": "list[AdminUserSchema]"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/users",
+      "status_code": 201,
+      "request_schema": "AdminUserCreateRequest",
+      "response_schema": "AdminUserSchema"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/users/{user_id}",
+      "status_code": 200,
+      "request_schema": "AdminUserUpdateRequest",
+      "response_schema": "AdminUserSchema"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/users/{user_id}",
+      "status_code": 200,
+      "response_schema": "MessageResponse"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/courses",
+      "status_code": 200,
+      "response_schema": "list[CourseSummarySchema]"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/courses",
+      "status_code": 201,
+      "request_schema": "CourseCreateRequest",
+      "response_schema": "CourseSummarySchema"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/courses/{course_id}/teachers",
+      "status_code": 201,
+      "request_schema": "CourseTeacherAssignRequest",
+      "response_schema": "CourseSummarySchema"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/courses/{course_id}/enrollments",
+      "status_code": 201,
+      "request_schema": "CourseEnrollmentCreateRequest",
+      "response_schema": "CourseSummarySchema"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/homework/courses/{course_id}/students/{student_id}/weekly-link",
+      "status_code": 200,
+      "response_schema": "StudentWeeklyLinkResponse"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "scenario": "Alta de usuario con DNI como contraseña inicial y login real",
+      "given": "Un administrador autenticado accede al backoffice /users.",
+      "when": "Crea un docente o alumno indicando su email, rol y DNI, y asignándolo al curso GET 3.",
+      "then": "El backend almacena el hash scrypt del DNI, y el nuevo usuario puede iniciar sesión en /login con su email y DNI recibiendo un JWT real."
+    },
+    {
+      "scenario": "Eliminación total de prototipo y menú exclusivamente funcional",
+      "given": "Cualquier usuario navega por /login o el layout autenticado.",
+      "when": "Inspecciona la interfaz.",
+      "then": "No existe DevRoleSwitcher, selector de rol en Navbar, acceso demo 1-click, botón Switch, banners de vista previa ni enlaces a pantallas mock de Writing."
+    },
+    {
+      "scenario": "Recorrido E2E real sin mocks en Deberes IA",
+      "given": "El entorno local corre sobre BD migrada (007) y sembrada con seed_demo.py.",
+      "when": "El docente publica la semana, copia el enlace real /hw/{token}, el alumno responde y el docente revisa Vista Espejo e Informe Familiar.",
+      "then": "Todo el flujo opera contra PostgreSQL/SQLite real, Celery y ai_service sin fallbacks DevPreview."
+    }
+  ],
+  "security_considerations": [
+    "Contraseña inicial (DNI) hasheada inmediatamente con scrypt + salt aleatorio por usuario; jamás almacenada en claro ni expuesta en JWT/logs/tablas.",
+    "Rutas /api/v1/users/* y /users restringidas estrictamente a ADMIN (403 en backend y redirect en frontend).",
+    "WeeklyAccessToken emitido vía POST .../weekly-link almacena solo SHA-256 en base de datos.",
+    "learning_band nunca expuesto a STUDENT ni en /family-report/:token."
+  ]
+}
