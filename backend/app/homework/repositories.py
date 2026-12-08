@@ -1,6 +1,6 @@
 import uuid
 from collections import defaultdict
-from datetime import date
+from datetime import UTC, date, datetime
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -10,11 +10,22 @@ from app.homework.models import (
     CurriculumItem,
     CurriculumProfile,
     CurriculumUnit,
+    HomeworkPack,
+    HomeworkPackKind,
+    HomeworkPackStatus,
+    WeeklyAccessToken,
     WeeklyClassLog,
     WeeklyLogItem,
     WeeklyLogStatus,
 )
-from app.models.academic import Course, CourseEnrollment, CourseTeacher, User
+from app.models.academic import (
+    Course,
+    CourseEnrollment,
+    CourseTeacher,
+    EnrollmentStatus,
+    LearningBand,
+    User,
+)
 
 
 class CurriculumRepository:
@@ -79,6 +90,17 @@ class CurriculumRepository:
         result = await db.execute(stmt)
         return list(result.scalars().all())
 
+    @staticmethod
+    async def get_items_by_codes(
+        db: AsyncSession, codes: list[str]
+    ) -> list[CurriculumItem]:
+        """Fetch curriculum items by unique code strings."""
+        if not codes:
+            return []
+        stmt = select(CurriculumItem).where(CurriculumItem.code.in_(codes))
+        result = await db.execute(stmt)
+        return list(result.scalars().all())
+
 
 class CourseHomeworkRepository:
     """Data access layer for courses, teacher assignments, and private enrollments."""
@@ -112,6 +134,24 @@ class CourseHomeworkRepository:
             .join(User, CourseEnrollment.student_id == User.id)
             .where(CourseEnrollment.course_id == course_id)
             .order_by(User.full_name.asc(), User.id.asc())
+        )
+        result = await db.execute(stmt)
+        return [(row[0], row[1]) for row in result.all()]
+
+    @staticmethod
+    async def list_active_enrollments(
+        db: AsyncSession, course_id: uuid.UUID
+    ) -> list[tuple[CourseEnrollment, User]]:
+        """List active student enrollments with active User accounts for a course."""
+        stmt = (
+            select(CourseEnrollment, User)
+            .join(User, CourseEnrollment.student_id == User.id)
+            .where(
+                CourseEnrollment.course_id == course_id,
+                CourseEnrollment.status == EnrollmentStatus.ACTIVE,
+                User.is_active.is_(True),
+            )
+            .order_by(CourseEnrollment.created_at.asc(), User.id.asc())
         )
         result = await db.execute(stmt)
         return [(row[0], row[1]) for row in result.all()]
@@ -231,6 +271,59 @@ class WeeklyClassLogRepository:
         return log
 
     @staticmethod
+    async def get_latest_published_log_for_student(
+        db: AsyncSession, student_id: uuid.UUID
+    ) -> tuple[WeeklyClassLog, Course, CourseEnrollment] | None:
+        """Return the most recent published WeeklyClassLog for a student's course."""
+        stmt = (
+            select(WeeklyClassLog, Course, CourseEnrollment)
+            .join(Course, WeeklyClassLog.course_id == Course.id)
+            .join(CourseEnrollment, CourseEnrollment.course_id == Course.id)
+            .where(
+                CourseEnrollment.student_id == student_id,
+                CourseEnrollment.status == EnrollmentStatus.ACTIVE,
+                Course.is_active.is_(True),
+                WeeklyClassLog.status == WeeklyLogStatus.PUBLISHED,
+            )
+            .options(
+                selectinload(WeeklyClassLog.log_items).selectinload(
+                    WeeklyLogItem.curriculum_item
+                ),
+                selectinload(Course.curriculum_profile),
+            )
+            .order_by(
+                WeeklyClassLog.week_start_date.desc(),
+                WeeklyClassLog.published_at.desc(),
+            )
+            .limit(1)
+        )
+        result = await db.execute(stmt)
+        row = result.first()
+        if row is None:
+            return None
+        return (row[0], row[1], row[2])
+
+    @staticmethod
+    async def get_by_id_with_course_and_items(
+        db: AsyncSession, log_id: uuid.UUID
+    ) -> WeeklyClassLog | None:
+        """Fetch WeeklyClassLog with course, profile, and linked CurriculumItems."""
+        stmt = (
+            select(WeeklyClassLog)
+            .where(WeeklyClassLog.id == log_id)
+            .options(
+                selectinload(WeeklyClassLog.log_items).selectinload(
+                    WeeklyLogItem.curriculum_item
+                ),
+                selectinload(WeeklyClassLog.course).selectinload(
+                    Course.curriculum_profile
+                ),
+            )
+        )
+        result = await db.execute(stmt)
+        return result.scalar_one_or_none()
+
+    @staticmethod
     async def replace_log_items(
         db: AsyncSession,
         log: WeeklyClassLog,
@@ -247,3 +340,165 @@ class WeeklyClassLogRepository:
                 )
             )
         await db.flush()
+
+
+class HomeworkPackRepository:
+    """Data access layer for persisted student HomeworkPack records."""
+
+    @staticmethod
+    async def get_by_key(
+        db: AsyncSession,
+        *,
+        weekly_log_id: uuid.UUID,
+        student_id: uuid.UUID,
+        day_index: int,
+    ) -> HomeworkPack | None:
+        """Fetch a HomeworkPack by its idempotency key (log, student, day_index)."""
+        stmt = select(HomeworkPack).where(
+            HomeworkPack.weekly_log_id == weekly_log_id,
+            HomeworkPack.student_id == student_id,
+            HomeworkPack.day_index == day_index,
+        )
+        result = await db.execute(stmt)
+        return result.scalar_one_or_none()
+
+    @staticmethod
+    async def list_for_student_week(
+        db: AsyncSession,
+        *,
+        weekly_log_id: uuid.UUID,
+        student_id: uuid.UUID,
+    ) -> list[HomeworkPack]:
+        """List all persisted HomeworkPacks for a student in a week ordered by day."""
+        stmt = (
+            select(HomeworkPack)
+            .where(
+                HomeworkPack.weekly_log_id == weekly_log_id,
+                HomeworkPack.student_id == student_id,
+            )
+            .order_by(HomeworkPack.day_index.asc())
+        )
+        result = await db.execute(stmt)
+        return list(result.scalars().all())
+
+    @staticmethod
+    async def list_for_weekly_log(
+        db: AsyncSession, weekly_log_id: uuid.UUID
+    ) -> list[HomeworkPack]:
+        """List all HomeworkPacks created for a WeeklyClassLog."""
+        stmt = (
+            select(HomeworkPack)
+            .where(HomeworkPack.weekly_log_id == weekly_log_id)
+            .order_by(HomeworkPack.day_index.asc(), HomeworkPack.created_at.asc())
+        )
+        result = await db.execute(stmt)
+        return list(result.scalars().all())
+
+    @staticmethod
+    async def create_pack(
+        db: AsyncSession,
+        *,
+        student_id: uuid.UUID,
+        weekly_log_id: uuid.UUID,
+        pack_type: HomeworkPackKind,
+        day_index: int,
+        target_date: date,
+        band_snapshot: LearningBand,
+        pack_title: str = "",
+        estimated_minutes: int = 10,
+        exercises_json: list[dict[str, object]] | None = None,
+        prompt_version: str | None = None,
+        model_used: str | None = None,
+        token_usage_json: dict[str, object] | None = None,
+        error_message: str | None = None,
+        status: HomeworkPackStatus = HomeworkPackStatus.PENDING,
+    ) -> HomeworkPack:
+        """Insert a new HomeworkPack row and flush without committing."""
+        pack = HomeworkPack(
+            student_id=student_id,
+            weekly_log_id=weekly_log_id,
+            pack_type=pack_type,
+            day_index=day_index,
+            target_date=target_date,
+            band_snapshot=band_snapshot,
+            pack_title=pack_title,
+            estimated_minutes=estimated_minutes,
+            exercises_json=exercises_json or [],
+            prompt_version=prompt_version,
+            model_used=model_used,
+            token_usage_json=token_usage_json,
+            error_message=error_message,
+            status=status,
+        )
+        db.add(pack)
+        await db.flush()
+        return pack
+
+
+class WeeklyAccessTokenRepository:
+    """Data access layer for SHA-256 hashed weekly student magic links."""
+
+    @staticmethod
+    async def get_by_log_and_student(
+        db: AsyncSession,
+        *,
+        weekly_log_id: uuid.UUID,
+        student_id: uuid.UUID,
+    ) -> WeeklyAccessToken | None:
+        """Fetch existing WeeklyAccessToken for a (weekly_log, student) pair."""
+        stmt = select(WeeklyAccessToken).where(
+            WeeklyAccessToken.weekly_log_id == weekly_log_id,
+            WeeklyAccessToken.student_id == student_id,
+        )
+        result = await db.execute(stmt)
+        return result.scalar_one_or_none()
+
+    @staticmethod
+    async def get_by_token_hash(
+        db: AsyncSession, token_hash: str
+    ) -> WeeklyAccessToken | None:
+        """Look up a WeeklyAccessToken by its SHA-256 hex digest with related graph."""
+        stmt = (
+            select(WeeklyAccessToken)
+            .where(WeeklyAccessToken.token_hash == token_hash)
+            .options(
+                selectinload(WeeklyAccessToken.student),
+                selectinload(WeeklyAccessToken.weekly_log).selectinload(
+                    WeeklyClassLog.log_items
+                ).selectinload(WeeklyLogItem.curriculum_item),
+                selectinload(WeeklyAccessToken.weekly_log)
+                .selectinload(WeeklyClassLog.course)
+                .selectinload(Course.curriculum_profile),
+            )
+        )
+        result = await db.execute(stmt)
+        return result.scalar_one_or_none()
+
+    @staticmethod
+    async def create_token(
+        db: AsyncSession,
+        *,
+        student_id: uuid.UUID,
+        weekly_log_id: uuid.UUID,
+        token_hash: str,
+        expires_at: datetime,
+    ) -> WeeklyAccessToken:
+        """Create a WeeklyAccessToken row and flush without committing."""
+        record = WeeklyAccessToken(
+            student_id=student_id,
+            weekly_log_id=weekly_log_id,
+            token_hash=token_hash,
+            expires_at=expires_at,
+        )
+        db.add(record)
+        await db.flush()
+        return record
+
+    @staticmethod
+    async def touch_last_used(
+        db: AsyncSession, record: WeeklyAccessToken
+    ) -> WeeklyAccessToken:
+        """Record UTC timestamp of the most recent valid token access."""
+        record.last_used_at = datetime.now(UTC)
+        await db.flush()
+        return record

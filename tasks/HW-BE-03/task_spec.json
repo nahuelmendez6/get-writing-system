@@ -1,0 +1,72 @@
+{
+  "$schema": "../../.agent-system/contracts/task_spec.schema.json",
+  "task_id": "HW-BE-03",
+  "backlog_ref": "HW-BE-03",
+  "title": "Persistencia de Packs, Worker Celery y Enlaces Semanales",
+  "target_module": "backend",
+  "related_requirements": [
+    "HW-PRINCIPLE-1.1",
+    "HW-PRINCIPLE-1.2",
+    "HW-PRINCIPLE-1.3",
+    "HW-PRINCIPLE-1.4",
+    "HW-PRINCIPLE-1.5",
+    "HW-PRINCIPLE-1.6",
+    "HW-BE-03"
+  ],
+  "summary": "Implementación de los modelos HomeworkPack y WeeklyAccessToken (migración Alembic 004), cliente HTTP interno hacia ai_service, worker Celery idempotente generate_initial_weekly_packs con reutilización por banda, fallback controlado, serializador seguro StudentExercisePublicSchema sin respuestas ni learning_band, y endpoints de sesión del alumno GET /api/v1/homework/session/{token} y GET /api/v1/homework/my-session.",
+  "status": "PLANNED",
+  "database_changes": {
+    "migration_required": true,
+    "tables_affected": [
+      "homework_packs",
+      "weekly_access_tokens"
+    ],
+    "breaking_changes": false
+  },
+  "api_endpoints": [
+    {
+      "method": "GET",
+      "path": "/api/v1/homework/session/{token}",
+      "status_code": 200,
+      "response_schema": "StudentHomeworkSessionResponse"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/homework/my-session",
+      "status_code": 200,
+      "response_schema": "StudentHomeworkSessionResponse"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "scenario": "Generación asíncrona idempotente al publicar parte semanal",
+      "given": "Un WeeklyClassLog publicado con alumnos activos en distintas bandas (support, core, plus).",
+      "when": "Se dispara la tarea Celery generate_initial_weekly_packs(weekly_log_id) una o más veces.",
+      "then": "Crea exactamente un WeeklyAccessToken (hash SHA-256) y un HomeworkPack de Día 1 por alumno activo sin duplicados y reutilizando llamadas a ai_service por banda cuando no haya SRS diferenciado."
+    },
+    {
+      "scenario": "Carga de sesión por token seguro y por JWT sin fuga de soluciones ni learning_band",
+      "given": "Un alumno con WeeklyAccessToken válido y HomeworkPack listo.",
+      "when": "Consulta GET /api/v1/homework/session/{token} o GET /api/v1/homework/my-session.",
+      "then": "Recibe 200 OK con nombre de pila, progreso semanal L-V, estado de gamificación y pack activo saneado sin correct_option_index, accepted_answers, accepted_sentences, correct_bucket ni learning_band/difficulty_band."
+    },
+    {
+      "scenario": "Fallback controlado para día sin pack pregenerado",
+      "given": "Un alumno que abre sesión en un día (ej. día 2) cuyo pack aún no fue pregenerado.",
+      "when": "Consulta su endpoint de sesión.",
+      "then": "Se dispara la generación controlada del pack sin romper la respuesta ni devolver 500."
+    },
+    {
+      "scenario": "Rechazo de tokens inválidos, expirados o revocados",
+      "given": "Un token inexistente, expirado o con revoked_at informado.",
+      "when": "Se solicita GET /api/v1/homework/session/{token}.",
+      "then": "Devuelve 401 Unauthorized sin filtrar detalles internos ni PII."
+    }
+  ],
+  "security_considerations": [
+    "WeeklyAccessToken almacena únicamente el hash SHA-256 del token; el token en crudo usa secrets.token_urlsafe(32) con cero PII.",
+    "StudentExercisePublicSchema elimina todas las soluciones de los 7 arquetipos (correct_option_index, accepted_answers, accepted_sentences, correct_bucket, soluciones de gaps) y difficulty_band.",
+    "learning_band nunca aparece en respuestas de sesión del alumno ni en URLs o logs.",
+    "El cliente interno hacia ai_service envía X-Internal-API-Key y cero PII en HomeworkGenerationRequest."
+  ]
+}

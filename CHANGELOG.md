@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added - 2026-12-08 (HW-BE-03 — Agente 3: Deberes Inteligentes)
+- **Homework Pack & Weekly Access Token Persistence (`backend/app/homework/models.py`, Alembic `004`)**:
+  - Implemented `HomeworkPack` (`student_id`, `weekly_log_id`, `pack_type: daily | friday_quiz | phonics`, `day_index` 1–5, `target_date`, `band_snapshot`, `pack_title`, `estimated_minutes`, `exercises_json`, `prompt_version`, `model_used`, `token_usage_json`, `status: pending | ready | in_progress | completed | failed`, `completed_at`) with idempotency constraint `uq_homework_packs_log_student_day`.
+  - Implemented `WeeklyAccessToken` (`student_id`, `weekly_log_id`, unique SHA-256 `token_hash`, `expires_at` 7–10 days, `revoked_at`, `last_used_at`) with zero-PII URL-safe token generation (`secrets.token_urlsafe(32)`) and idempotency constraint `uq_weekly_access_tokens_log_student`.
+  - Added reversible Alembic migration `004_create_homework_packs_and_access_tokens.py` (`upgrade head` / `downgrade -1`).
+- **Decoupled AI Client, Celery Worker & Band-Shared Generation (`backend/app/homework/ai_client.py`, `backend/app/core/celery_app.py`, `backend/app/homework/pack_service.py`, `backend/app/homework/tasks.py`)**:
+  - Built strictly decoupled `HomeworkAIServiceClient` calling `POST /internal/homework/generate` over internal HTTP with `X-Internal-API-Key`, timeouts, and strict `HomeworkGenerationRequest` → `HomeworkPackOutput` Pydantic validation.
+  - Added reusable Celery + Redis app (`backend/app/core/celery_app.py`), `celery_worker` service in `docker-compose.yml`, and tasks `homework.generate_initial_weekly_packs` (wired into `on_weekly_log_published`) and `homework.generate_student_day_pack`.
+  - Implemented idempotent Day-1 pack batch generation with per-band AI reuse (`(learning_band, srs_signature)` cache saving ~60% AI calls), `BE-14` token usage persistence via `ConsumptionManager`, and controlled on-demand/async fallback for non-pregenerated days.
+- **Student-Safe Serializer & Session Endpoints (`backend/app/homework/student_schemas.py`, `session_service.py`, `routers.py`)**:
+  - Created `StudentExercisePublicSchema` (`extra="forbid"`) structurally stripping all solutions (`correct_option_index`, `accepted_answers`, `accepted_sentences`, `correct_bucket`, gap solutions), `hint`, `positive_feedback`, and private `difficulty_band` / `learning_band`.
+  - Exposed `GET /api/v1/homework/session/{token}` (token-validated primary student access updating `last_used_at`, returning `401` on invalid/expired/revoked) and `GET /api/v1/homework/my-session` (JWT `STUDENT` access, returning `401`/`403`/`404`).
+  - Synchronized `backend/openapi.json` (21 paths), `.env.example`, and added unit + integration tests (`tests/unit/test_homework_packs_and_sanitizer.py`, `tests/integration/test_homework_session_api.py`).
+
 ### Added - 2026-12-07 (HW-QA-01 — Agente 3: Deberes Inteligentes)
 - **Pedagogical Calibration Benchmark & Teacher Review Exporters (`ai_service/app/evals/homework_benchmark.py`, `ai_service/evals/run_homework_benchmark.py`)**:
   - Built CLI runner generating calibration batches across the 3 real GET 3 calibration weeks (`Semana A`: `GET3-U2 + GET3-BM1`, `Semana B`: `GET3-U4 + GET3-BM2`, `Semana C`: `GET3-BM4`) in all 3 learning bands (`support`, `core`, `plus`) with recycled SRS items.

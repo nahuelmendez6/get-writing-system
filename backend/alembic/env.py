@@ -12,6 +12,8 @@ from app.homework.models import (  # noqa: F401
     CurriculumItem,
     CurriculumProfile,
     CurriculumUnit,
+    HomeworkPack,
+    WeeklyAccessToken,
     WeeklyClassLog,
     WeeklyLogItem,
 )

@@ -16,17 +16,20 @@ from app.homework.schemas import (
     CurriculumProfileTreeSchema,
     HomeworkModuleHealthResponse,
     LearningBandUpdateRequest,
+    StudentHomeworkSessionResponse,
     WeeklyClassLogCreateRequest,
     WeeklyClassLogPublishResponse,
     WeeklyClassLogSchema,
     WeeklyClassLogUpdateRequest,
 )
 from app.homework.services import HomeworkCurriculumService
+from app.homework.session_service import HomeworkSessionService
 from app.models.academic import CourseEnrollment, User, UserRole
 
 router = APIRouter()
 
 require_teacher_or_admin = require_role(UserRole.ADMIN, UserRole.TEACHER)
+require_student = require_role(UserRole.STUDENT)
 
 
 @router.get(
@@ -266,4 +269,67 @@ async def publish_weekly_log(
         db,
         log_id=log_id,
         current_user=current_user,
+    )
+
+
+@router.get(
+    "/session/{token}",
+    response_model=StudentHomeworkSessionResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Load student homework session via weekly access token",
+    description=(
+        "Load a primary student's active homework session using a zero-PII "
+        "weekly access token. Strips all exercise solutions and never exposes "
+        "learning_band. Triggers controlled fallback generation if the active "
+        "day's pack was not pregenerated."
+    ),
+)
+async def get_homework_session_by_token(
+    token: str,
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+    day_index: Annotated[
+        int | None,
+        Query(
+            ge=1,
+            le=5,
+            description="Optional Monday-Friday day index override (1..5)",
+        ),
+    ] = None,
+) -> StudentHomeworkSessionResponse:
+    """Resolve and return a sanitized student homework session for a weekly token."""
+    return await HomeworkSessionService.get_session_by_token(
+        db,
+        raw_token=token,
+        day_index=day_index,
+    )
+
+
+@router.get(
+    "/my-session",
+    response_model=StudentHomeworkSessionResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Load authenticated student's homework session",
+    description=(
+        "JWT-authenticated equivalent of /session/{token} for older students "
+        "(STUDENT role). Strips all exercise solutions and never exposes "
+        "learning_band."
+    ),
+)
+async def get_my_homework_session(
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+    current_user: Annotated[User, Depends(require_student)],
+    day_index: Annotated[
+        int | None,
+        Query(
+            ge=1,
+            le=5,
+            description="Optional Monday-Friday day index override (1..5)",
+        ),
+    ] = None,
+) -> StudentHomeworkSessionResponse:
+    """Resolve and return a sanitized homework session for the logged-in STUDENT."""
+    return await HomeworkSessionService.get_session_for_authenticated_student(
+        db,
+        current_user=current_user,
+        day_index=day_index,
     )

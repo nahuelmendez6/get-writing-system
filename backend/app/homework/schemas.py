@@ -259,6 +259,27 @@ from app.homework.exercise_schemas import (  # noqa: E402
     WordUnscrambleExercise,
 )
 
+# Re-export HW-BE-03 student-safe session schemas
+from app.homework.student_schemas import (  # noqa: E402
+    StudentBaseExercisePublicSchema,
+    StudentBucketSortItemPublicSchema,
+    StudentBucketSortPublicSchema,
+    StudentClozeGapPublicSchema,
+    StudentDialogueResponsePublicSchema,
+    StudentExercisePublicSchema,
+    StudentFillBlankBankPublicSchema,
+    StudentGamificationSummarySchema,
+    StudentHomeworkPackPublicSchema,
+    StudentHomeworkSessionResponse,
+    StudentMultipleChoicePublicSchema,
+    StudentPhonicsSoundMatchPublicSchema,
+    StudentShortTextClozePublicSchema,
+    StudentWordUnscramblePublicSchema,
+    WeeklyDayProgressSchema,
+    sanitize_exercise_for_student,
+    sanitize_pack_for_student,
+)
+
 __all__ = [
     "HomeworkModuleHealthResponse",
     "CurriculumItemSchema",
@@ -299,4 +320,21 @@ __all__ = [
     "HomeworkGenerationRequest",
     "HomeworkTokenUsage",
     "HomeworkPackOutput",
+    "StudentBaseExercisePublicSchema",
+    "StudentMultipleChoicePublicSchema",
+    "StudentDialogueResponsePublicSchema",
+    "StudentFillBlankBankPublicSchema",
+    "StudentWordUnscramblePublicSchema",
+    "StudentBucketSortItemPublicSchema",
+    "StudentBucketSortPublicSchema",
+    "StudentClozeGapPublicSchema",
+    "StudentShortTextClozePublicSchema",
+    "StudentPhonicsSoundMatchPublicSchema",
+    "StudentExercisePublicSchema",
+    "WeeklyDayProgressSchema",
+    "StudentGamificationSummarySchema",
+    "StudentHomeworkPackPublicSchema",
+    "StudentHomeworkSessionResponse",
+    "sanitize_exercise_for_student",
+    "sanitize_pack_for_student",
 ]

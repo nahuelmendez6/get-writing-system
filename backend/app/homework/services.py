@@ -37,20 +37,36 @@ def on_weekly_log_published(
     course_id: uuid.UUID,
     item_count: int,
 ) -> bool:
-    """Decoupled post-publish hook prepared for Celery task dispatch in HW-BE-03.
+    """Dispatch Celery ``generate_initial_weekly_packs`` upon weekly log publish.
 
-    Logs only non-PII identifiers (UUIDs and item count). Returns False until
-    HW-BE-03 wires ``generate_initial_weekly_packs.delay(str(weekly_log_id))``.
+    Logs only non-PII identifiers (UUIDs and item count). Gracefully returns False
+    if the Celery/Redis broker is unreachable so publishing never fails with 500.
     """
+    from app.homework.tasks import generate_initial_weekly_packs
+
+    try:
+        generate_initial_weekly_packs.delay(str(weekly_log_id))
+    except Exception as exc:
+        logger.warning(
+            "WeeklyClassLog published but Celery dispatch failed",
+            extra={
+                "weekly_log_id": str(weekly_log_id),
+                "course_id": str(course_id),
+                "item_count": item_count,
+                "error_type": type(exc).__name__,
+            },
+        )
+        return False
+
     logger.info(
-        "WeeklyClassLog published hook invoked (Celery dispatch pending HW-BE-03)",
+        "Dispatched Celery generate_initial_weekly_packs for published WeeklyClassLog",
         extra={
             "weekly_log_id": str(weekly_log_id),
             "course_id": str(course_id),
             "item_count": item_count,
         },
     )
-    return False
+    return True
 
 
 def _deduplicate_ids(item_ids: list[uuid.UUID]) -> list[uuid.UUID]:

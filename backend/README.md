@@ -38,9 +38,10 @@ backend/
    cp .env.example .env
    ```
 
-3. **Ejecutar servidor de desarrollo:**
+3. **Ejecutar servidor de desarrollo y worker Celery (Deberes IA):**
    ```bash
    uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+   celery -A app.core.celery_app:celery_app worker --loglevel=info
    ```
 
 4. **Ejecutar suite de pruebas y cobertura:**
@@ -63,5 +64,7 @@ backend/
 - `GET /api/v1/rubrics/{id}`: Detalle completo de rúbrica con criterios y descriptores de banda.
 - `POST /api/v1/rubrics`: Creación de rúbrica con criterios anidados.
 - `POST /api/v1/rubrics/{id}/criteria`: Adición de un criterio a una rúbrica existente.
+- `GET /api/v1/homework/session/{token}`: Carga de sesión semanal del alumno mediante enlace mágico (cero PII, sin respuestas ni `learning_band`).
+- `GET /api/v1/homework/my-session`: Carga de sesión semanal para alumnos autenticados vía JWT (`STUDENT`).
 - Documentación interactiva Swagger: `http://localhost:8000/docs`
 - Documentación ReDoc: `http://localhost:8000/redoc`

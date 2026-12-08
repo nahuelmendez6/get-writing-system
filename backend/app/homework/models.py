@@ -21,6 +21,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.types import JSON
 
 from app.core.models import BaseModel
+from app.models.academic import LearningBand
 
 if TYPE_CHECKING:
     from app.models.academic import Course, User
@@ -50,6 +51,24 @@ class WeeklyLogStatus(StrEnum):
 
     DRAFT = "draft"
     PUBLISHED = "published"
+
+
+class HomeworkPackKind(StrEnum):
+    """Persisted pack kind covering daily practice, Friday quiz, and phonics."""
+
+    DAILY = "daily"
+    FRIDAY_QUIZ = "friday_quiz"
+    PHONICS = "phonics"
+
+
+class HomeworkPackStatus(StrEnum):
+    """Lifecycle states for a generated student HomeworkPack."""
+
+    PENDING = "pending"
+    READY = "ready"
+    IN_PROGRESS = "in_progress"
+    COMPLETED = "completed"
+    FAILED = "failed"
 
 
 def _enum_values(enum_cls: type[StrEnum]) -> list[str]:
@@ -314,6 +333,16 @@ class WeeklyClassLog(BaseModel):
         cascade="all, delete-orphan",
         lazy="selectin",
     )
+    homework_packs: Mapped[list["HomeworkPack"]] = relationship(
+        "HomeworkPack",
+        back_populates="weekly_log",
+        cascade="all, delete-orphan",
+    )
+    access_tokens: Mapped[list["WeeklyAccessToken"]] = relationship(
+        "WeeklyAccessToken",
+        back_populates="weekly_log",
+        cascade="all, delete-orphan",
+    )
 
     @property
     def curriculum_item_ids(self) -> list[uuid.UUID]:
@@ -355,3 +384,167 @@ class WeeklyLogItem(BaseModel):
         back_populates="weekly_log_links",
         lazy="selectin",
     )
+
+
+class HomeworkPack(BaseModel):
+    """Persisted daily or Friday quiz homework pack assigned to a single student."""
+
+    __tablename__ = "homework_packs"
+    __table_args__ = (
+        UniqueConstraint(
+            "weekly_log_id",
+            "student_id",
+            "day_index",
+            name="uq_homework_packs_log_student_day",
+        ),
+        CheckConstraint(
+            "pack_type IN ('daily', 'friday_quiz', 'phonics')",
+            name="ck_homework_packs_pack_type_valid",
+        ),
+        CheckConstraint(
+            "day_index >= 1 AND day_index <= 5",
+            name="ck_homework_packs_day_index_range",
+        ),
+        CheckConstraint(
+            "band_snapshot IN ('support', 'core', 'plus')",
+            name="ck_homework_packs_band_snapshot_valid",
+        ),
+        CheckConstraint(
+            "status IN ('pending', 'ready', 'in_progress', 'completed', 'failed')",
+            name="ck_homework_packs_status_valid",
+        ),
+        CheckConstraint(
+            "estimated_minutes > 0",
+            name="ck_homework_packs_estimated_minutes_positive",
+        ),
+        Index("ix_homework_packs_student_target_date", "student_id", "target_date"),
+        Index("ix_homework_packs_weekly_log_status", "weekly_log_id", "status"),
+    )
+
+    student_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    weekly_log_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("weekly_class_logs.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    pack_type: Mapped[HomeworkPackKind] = mapped_column(
+        Enum(
+            HomeworkPackKind,
+            native_enum=False,
+            length=20,
+            values_callable=_enum_values,
+            validate_strings=True,
+        ),
+        nullable=False,
+        index=True,
+    )
+    day_index: Mapped[int] = mapped_column(Integer, nullable=False)
+    target_date: Mapped[date] = mapped_column(Date, nullable=False, index=True)
+    band_snapshot: Mapped[LearningBand] = mapped_column(
+        Enum(
+            LearningBand,
+            native_enum=False,
+            length=20,
+            values_callable=_enum_values,
+            validate_strings=True,
+        ),
+        nullable=False,
+    )
+    pack_title: Mapped[str] = mapped_column(String(200), default="", nullable=False)
+    estimated_minutes: Mapped[int] = mapped_column(Integer, default=10, nullable=False)
+    exercises_json: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSON().with_variant(JSONB(), "postgresql"),
+        default=list,
+        nullable=False,
+    )
+    prompt_version: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    model_used: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    token_usage_json: Mapped[dict[str, Any] | None] = mapped_column(
+        JSON().with_variant(JSONB(), "postgresql"),
+        nullable=True,
+    )
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    status: Mapped[HomeworkPackStatus] = mapped_column(
+        Enum(
+            HomeworkPackStatus,
+            native_enum=False,
+            length=20,
+            values_callable=_enum_values,
+            validate_strings=True,
+        ),
+        default=HomeworkPackStatus.PENDING,
+        server_default=HomeworkPackStatus.PENDING.value,
+        nullable=False,
+        index=True,
+    )
+    completed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+
+    weekly_log: Mapped["WeeklyClassLog"] = relationship(
+        "WeeklyClassLog",
+        back_populates="homework_packs",
+    )
+    student: Mapped["User"] = relationship("User")
+
+
+class WeeklyAccessToken(BaseModel):
+    """Zero-PII SHA-256 hashed weekly magic-link token for primary students."""
+
+    __tablename__ = "weekly_access_tokens"
+    __table_args__ = (
+        UniqueConstraint(
+            "weekly_log_id",
+            "student_id",
+            name="uq_weekly_access_tokens_log_student",
+        ),
+        Index(
+            "ix_weekly_access_tokens_student_expires",
+            "student_id",
+            "expires_at",
+        ),
+    )
+
+    student_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    weekly_log_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("weekly_class_logs.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    token_hash: Mapped[str] = mapped_column(
+        String(64),
+        unique=True,
+        nullable=False,
+        index=True,
+    )
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+    )
+    revoked_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+    last_used_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+
+    weekly_log: Mapped["WeeklyClassLog"] = relationship(
+        "WeeklyClassLog",
+        back_populates="access_tokens",
+    )
+    student: Mapped["User"] = relationship("User")

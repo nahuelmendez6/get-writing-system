@@ -3,7 +3,7 @@
 **Active Branch**: `homework_agent_branch`  
 **Active Priority Track**: Agente 3 — Deberes Inteligentes (`docs/backlog/homework-backlog.md`)  
 **Paused Track**: Writing Platform — Phases 3–7 (`backlog`)  
-**Last Updated**: 2026-12-07  
+**Last Updated**: 2026-12-08  
 
 ---
 
@@ -11,7 +11,7 @@
 
 **Source**: `docs/backlog/homework-backlog.md`  
 **Strategy**: Vertical Features + AI-First (Curriculum & Teacher Checklist → AI Engine & Pedagogical Benchmark → Student Player → SRS & Families → Privacy/Hetzner)  
-**Overall Completion**: 37% (7 / 19 tasks — 7 / 17 Must Have Pilot tasks)
+**Overall Completion**: 42% (8 / 19 tasks — 8 / 17 Must Have Pilot tasks)
 
 ---
 
@@ -43,7 +43,7 @@
 
 | ID | Tarea | Prioridad | Dependencias | Estado | Responsable |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `HW-BE-03` | Persistencia de Packs, Worker Celery y Enlaces Semanales | Must Have | `HW-BE-02`, `HW-AI-02`, `BE-10` | `PENDING` | - |
+| `HW-BE-03` | Persistencia de Packs, Worker Celery y Enlaces Semanales | Must Have | `HW-BE-02`, `HW-AI-02`, `BE-10` | `COMPLETED` | Committer |
 | `HW-BE-04` | Evaluador Determinista de Respuestas y Gamificación por Constancia | Must Have | `HW-BE-03` | `PENDING` | - |
 | `HW-FE-02` | Interfaz del Alumno (`HomeworkPlayerPage`) | Must Have | `HW-BE-04` | `PENDING` | - |
 

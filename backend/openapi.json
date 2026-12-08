@@ -1080,6 +1080,128 @@
           }
         }
       }
+    },
+    "/api/v1/homework/session/{token}": {
+      "get": {
+        "tags": [
+          "Homework"
+        ],
+        "summary": "Load student homework session via weekly access token",
+        "description": "Load a primary student's active homework session using a zero-PII weekly access token. Strips all exercise solutions and never exposes learning_band. Triggers controlled fallback generation if the active day's pack was not pregenerated.",
+        "operationId": "get_homework_session_by_token_api_v1_homework_session__token__get",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          },
+          {
+            "name": "day_index",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 5,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional Monday-Friday day index override (1..5)",
+              "title": "Day Index"
+            },
+            "description": "Optional Monday-Friday day index override (1..5)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentHomeworkSessionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/homework/my-session": {
+      "get": {
+        "tags": [
+          "Homework"
+        ],
+        "summary": "Load authenticated student's homework session",
+        "description": "JWT-authenticated equivalent of /session/{token} for older students (STUDENT role). Strips all exercise solutions and never exposes learning_band.",
+        "operationId": "get_my_homework_session_api_v1_homework_my_session_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "day_index",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 5,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional Monday-Friday day index override (1..5)",
+              "title": "Day Index"
+            },
+            "description": "Optional Monday-Friday day index override (1..5)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentHomeworkSessionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1788,7 +1910,7 @@
           "version": {
             "type": "string",
             "title": "Version",
-            "description": "Versión del backend"
+            "description": "Versi\u00f3n del backend"
           },
           "database": {
             "type": "string",
@@ -1799,7 +1921,7 @@
             "type": "string",
             "format": "date-time",
             "title": "Timestamp",
-            "description": "Marca temporal UTC de la verificación"
+            "description": "Marca temporal UTC de la verificaci\u00f3n"
           }
         },
         "type": "object",
@@ -1845,6 +1967,28 @@
         ],
         "title": "HomeworkModuleHealthResponse",
         "description": "Health response confirming the isolated homework router is mounted."
+      },
+      "HomeworkPackKind": {
+        "type": "string",
+        "enum": [
+          "daily",
+          "friday_quiz",
+          "phonics"
+        ],
+        "title": "HomeworkPackKind",
+        "description": "Persisted pack kind covering daily practice, Friday quiz, and phonics."
+      },
+      "HomeworkPackStatus": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "ready",
+          "in_progress",
+          "completed",
+          "failed"
+        ],
+        "title": "HomeworkPackStatus",
+        "description": "Lifecycle states for a generated student HomeworkPack."
       },
       "ItemCoveredWeekSchema": {
         "properties": {
@@ -2264,6 +2408,744 @@
           "updated_at"
         ],
         "title": "RubricRead"
+      },
+      "StudentBucketSortItemPublicSchema": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "StudentBucketSortItemPublicSchema",
+        "description": "BucketSort card visible to student \u2014 strictly omits correct_bucket."
+      },
+      "StudentBucketSortPublicSchema": {
+        "properties": {
+          "exercise_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Exercise Id"
+          },
+          "curriculum_item_code": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 3,
+            "title": "Curriculum Item Code"
+          },
+          "prompt": {
+            "type": "string",
+            "maxLength": 1500,
+            "minLength": 3,
+            "title": "Prompt"
+          },
+          "audio_text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audio Text"
+          },
+          "archetype": {
+            "type": "string",
+            "const": "bucket_sort",
+            "title": "Archetype",
+            "default": "bucket_sort"
+          },
+          "bucket_a_label": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Bucket A Label"
+          },
+          "bucket_b_label": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Bucket B Label"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StudentBucketSortItemPublicSchema"
+            },
+            "type": "array",
+            "maxItems": 6,
+            "minItems": 3,
+            "title": "Items"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "exercise_id",
+          "curriculum_item_code",
+          "prompt",
+          "bucket_a_label",
+          "bucket_b_label",
+          "items"
+        ],
+        "title": "StudentBucketSortPublicSchema",
+        "description": "Archetype 5 (student-safe): bucket labels and cards without correct_bucket."
+      },
+      "StudentClozeGapPublicSchema": {
+        "properties": {
+          "gap_number": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Gap Number"
+          },
+          "options": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Options"
+          },
+          "max_words": {
+            "type": "integer",
+            "maximum": 3.0,
+            "minimum": 1.0,
+            "title": "Max Words",
+            "default": 3
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "gap_number"
+        ],
+        "title": "StudentClozeGapPublicSchema",
+        "description": "Cloze gap metadata visible to student \u2014 strictly omits accepted_answers."
+      },
+      "StudentDialogueResponsePublicSchema": {
+        "properties": {
+          "exercise_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Exercise Id"
+          },
+          "curriculum_item_code": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 3,
+            "title": "Curriculum Item Code"
+          },
+          "prompt": {
+            "type": "string",
+            "maxLength": 1500,
+            "minLength": 3,
+            "title": "Prompt"
+          },
+          "audio_text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audio Text"
+          },
+          "archetype": {
+            "type": "string",
+            "const": "dialogue_response",
+            "title": "Archetype",
+            "default": "dialogue_response"
+          },
+          "speaker_name": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Speaker Name"
+          },
+          "speaker_line": {
+            "type": "string",
+            "maxLength": 400,
+            "minLength": 2,
+            "title": "Speaker Line"
+          },
+          "options": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 2,
+            "title": "Options"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "exercise_id",
+          "curriculum_item_code",
+          "prompt",
+          "speaker_name",
+          "speaker_line",
+          "options"
+        ],
+        "title": "StudentDialogueResponsePublicSchema",
+        "description": "Archetype 2 (student-safe): speaker line and options without correct index."
+      },
+      "StudentFillBlankBankPublicSchema": {
+        "properties": {
+          "exercise_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Exercise Id"
+          },
+          "curriculum_item_code": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 3,
+            "title": "Curriculum Item Code"
+          },
+          "prompt": {
+            "type": "string",
+            "maxLength": 1500,
+            "minLength": 3,
+            "title": "Prompt"
+          },
+          "audio_text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audio Text"
+          },
+          "archetype": {
+            "type": "string",
+            "const": "fill_blank_bank",
+            "title": "Archetype",
+            "default": "fill_blank_bank"
+          },
+          "sentence_template": {
+            "type": "string",
+            "maxLength": 400,
+            "minLength": 5,
+            "title": "Sentence Template"
+          },
+          "word_bank": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "Word Bank"
+          },
+          "allow_free_typing": {
+            "type": "boolean",
+            "title": "Allow Free Typing",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "exercise_id",
+          "curriculum_item_code",
+          "prompt",
+          "sentence_template"
+        ],
+        "title": "StudentFillBlankBankPublicSchema",
+        "description": "Archetype 3 (student-safe): template and bank without accepted_answers."
+      },
+      "StudentGamificationSummarySchema": {
+        "properties": {
+          "current_streak": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Current Streak",
+            "default": 0
+          },
+          "longest_streak": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Longest Streak",
+            "default": 0
+          },
+          "total_stars": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total Stars",
+            "default": 0
+          },
+          "badges": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Badges"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "StudentGamificationSummarySchema",
+        "description": "Effort-centered student gamification state (populated by HW-BE-04)."
+      },
+      "StudentHomeworkPackPublicSchema": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "pack_type": {
+            "$ref": "#/components/schemas/HomeworkPackKind"
+          },
+          "day_index": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Day Index"
+          },
+          "target_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Target Date"
+          },
+          "pack_title": {
+            "type": "string",
+            "title": "Pack Title"
+          },
+          "estimated_minutes": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Estimated Minutes"
+          },
+          "status": {
+            "$ref": "#/components/schemas/HomeworkPackStatus"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "exercises": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/StudentMultipleChoicePublicSchema"
+                },
+                {
+                  "$ref": "#/components/schemas/StudentDialogueResponsePublicSchema"
+                },
+                {
+                  "$ref": "#/components/schemas/StudentFillBlankBankPublicSchema"
+                },
+                {
+                  "$ref": "#/components/schemas/StudentWordUnscramblePublicSchema"
+                },
+                {
+                  "$ref": "#/components/schemas/StudentBucketSortPublicSchema"
+                },
+                {
+                  "$ref": "#/components/schemas/StudentShortTextClozePublicSchema"
+                },
+                {
+                  "$ref": "#/components/schemas/StudentPhonicsSoundMatchPublicSchema"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "archetype",
+                "mapping": {
+                  "bucket_sort": "#/components/schemas/StudentBucketSortPublicSchema",
+                  "dialogue_response": "#/components/schemas/StudentDialogueResponsePublicSchema",
+                  "fill_blank_bank": "#/components/schemas/StudentFillBlankBankPublicSchema",
+                  "multiple_choice": "#/components/schemas/StudentMultipleChoicePublicSchema",
+                  "phonics_sound_match": "#/components/schemas/StudentPhonicsSoundMatchPublicSchema",
+                  "short_text_cloze": "#/components/schemas/StudentShortTextClozePublicSchema",
+                  "word_unscramble": "#/components/schemas/StudentWordUnscramblePublicSchema"
+                }
+              }
+            },
+            "type": "array",
+            "title": "Exercises"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "pack_type",
+          "day_index",
+          "target_date",
+          "pack_title",
+          "estimated_minutes",
+          "status"
+        ],
+        "title": "StudentHomeworkPackPublicSchema",
+        "description": "Student-facing active HomeworkPack \u2014 never leaks band or answer keys."
+      },
+      "StudentHomeworkSessionResponse": {
+        "properties": {
+          "student_first_name": {
+            "type": "string",
+            "title": "Student First Name"
+          },
+          "course_name": {
+            "type": "string",
+            "title": "Course Name"
+          },
+          "level_code": {
+            "type": "string",
+            "title": "Level Code"
+          },
+          "age_min": {
+            "type": "integer",
+            "minimum": 3.0,
+            "title": "Age Min"
+          },
+          "age_max": {
+            "type": "integer",
+            "minimum": 3.0,
+            "title": "Age Max"
+          },
+          "session_minutes_target": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Session Minutes Target"
+          },
+          "week_start_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Week Start Date"
+          },
+          "active_day_index": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Active Day Index"
+          },
+          "weekly_progress": {
+            "items": {
+              "$ref": "#/components/schemas/WeeklyDayProgressSchema"
+            },
+            "type": "array",
+            "title": "Weekly Progress"
+          },
+          "gamification": {
+            "$ref": "#/components/schemas/StudentGamificationSummarySchema"
+          },
+          "active_pack": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StudentHomeworkPackPublicSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "student_first_name",
+          "course_name",
+          "level_code",
+          "age_min",
+          "age_max",
+          "session_minutes_target",
+          "week_start_date",
+          "active_day_index",
+          "weekly_progress",
+          "gamification"
+        ],
+        "title": "StudentHomeworkSessionResponse",
+        "description": "Complete student homework session payload for /session and /my-session."
+      },
+      "StudentMultipleChoicePublicSchema": {
+        "properties": {
+          "exercise_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Exercise Id"
+          },
+          "curriculum_item_code": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 3,
+            "title": "Curriculum Item Code"
+          },
+          "prompt": {
+            "type": "string",
+            "maxLength": 1500,
+            "minLength": 3,
+            "title": "Prompt"
+          },
+          "audio_text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audio Text"
+          },
+          "archetype": {
+            "type": "string",
+            "const": "multiple_choice",
+            "title": "Archetype",
+            "default": "multiple_choice"
+          },
+          "options": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 4,
+            "minItems": 2,
+            "title": "Options"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "exercise_id",
+          "curriculum_item_code",
+          "prompt",
+          "options"
+        ],
+        "title": "StudentMultipleChoicePublicSchema",
+        "description": "Archetype 1 (student-safe): options without correct_option_index."
+      },
+      "StudentPhonicsSoundMatchPublicSchema": {
+        "properties": {
+          "exercise_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Exercise Id"
+          },
+          "curriculum_item_code": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 3,
+            "title": "Curriculum Item Code"
+          },
+          "prompt": {
+            "type": "string",
+            "maxLength": 1500,
+            "minLength": 3,
+            "title": "Prompt"
+          },
+          "audio_text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audio Text"
+          },
+          "archetype": {
+            "type": "string",
+            "const": "phonics_sound_match",
+            "title": "Archetype",
+            "default": "phonics_sound_match"
+          },
+          "target_phoneme": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Target Phoneme"
+          },
+          "audio_asset_key": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Audio Asset Key"
+          },
+          "options": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 4,
+            "minItems": 2,
+            "title": "Options"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "exercise_id",
+          "curriculum_item_code",
+          "prompt",
+          "target_phoneme",
+          "audio_asset_key",
+          "options"
+        ],
+        "title": "StudentPhonicsSoundMatchPublicSchema",
+        "description": "Archetype 7 (student-safe): phoneme audio key & choices without correct index."
+      },
+      "StudentShortTextClozePublicSchema": {
+        "properties": {
+          "exercise_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Exercise Id"
+          },
+          "curriculum_item_code": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 3,
+            "title": "Curriculum Item Code"
+          },
+          "prompt": {
+            "type": "string",
+            "maxLength": 1500,
+            "minLength": 3,
+            "title": "Prompt"
+          },
+          "audio_text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audio Text"
+          },
+          "archetype": {
+            "type": "string",
+            "const": "short_text_cloze",
+            "title": "Archetype",
+            "default": "short_text_cloze"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 2500,
+            "minLength": 5,
+            "title": "Text"
+          },
+          "gaps": {
+            "items": {
+              "$ref": "#/components/schemas/StudentClozeGapPublicSchema"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Gaps"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "exercise_id",
+          "curriculum_item_code",
+          "prompt",
+          "text",
+          "gaps"
+        ],
+        "title": "StudentShortTextClozePublicSchema",
+        "description": "Archetype 6 (student-safe): passage and gap placeholders without solutions."
+      },
+      "StudentWordUnscramblePublicSchema": {
+        "properties": {
+          "exercise_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Exercise Id"
+          },
+          "curriculum_item_code": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 3,
+            "title": "Curriculum Item Code"
+          },
+          "prompt": {
+            "type": "string",
+            "maxLength": 1500,
+            "minLength": 3,
+            "title": "Prompt"
+          },
+          "audio_text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audio Text"
+          },
+          "archetype": {
+            "type": "string",
+            "const": "word_unscramble",
+            "title": "Archetype",
+            "default": "word_unscramble"
+          },
+          "scrambled_tokens": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 16,
+            "minItems": 2,
+            "title": "Scrambled Tokens"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "exercise_id",
+          "curriculum_item_code",
+          "prompt",
+          "scrambled_tokens"
+        ],
+        "title": "StudentWordUnscramblePublicSchema",
+        "description": "Archetype 4 (student-safe): scrambled tokens without accepted_sentences."
       },
       "TokenAlertResponse": {
         "properties": {
@@ -2879,6 +3761,58 @@
         "type": "object",
         "title": "WeeklyClassLogUpdateRequest",
         "description": "Payload for partial/controlled updates to a WeeklyClassLog."
+      },
+      "WeeklyDayProgressSchema": {
+        "properties": {
+          "day_index": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Day Index"
+          },
+          "target_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Target Date"
+          },
+          "pack_type": {
+            "$ref": "#/components/schemas/HomeworkPackKind"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HomeworkPackStatus"
+              },
+              {
+                "type": "string",
+                "const": "not_generated"
+              }
+            ],
+            "title": "Status"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "day_index",
+          "target_date",
+          "pack_type",
+          "status"
+        ],
+        "title": "WeeklyDayProgressSchema",
+        "description": "Single day (Monday-Friday) status indicator in the student's weekly bar."
       },
       "WeeklyLogStatus": {
         "type": "string",

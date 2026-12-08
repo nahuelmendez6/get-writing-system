@@ -47,6 +47,17 @@ class Settings(BaseSettings):
 
     # Redis Cache & Broker settings
     REDIS_URL: str = "redis://localhost:6379/0"
+    CELERY_BROKER_URL: str | None = None
+    CELERY_RESULT_BACKEND: str | None = None
+    CELERY_TASK_ALWAYS_EAGER: bool = False
+
+    # Internal AI Service settings (decoupled HTTP communication)
+    AI_SERVICE_URL: str = "http://localhost:8001"
+    AI_SERVICE_INTERNAL_API_KEY: str = ""
+    AI_SERVICE_TIMEOUT_SECONDS: float = 30.0
+
+    # Homework Weekly Access Token settings (7-10 days)
+    HOMEWORK_TOKEN_TTL_DAYS: int = 10
 
     # CORS settings
     ALLOWED_ORIGINS: Annotated[list[str], BeforeValidator(_parse_origins)] = Field(
@@ -57,6 +68,16 @@ class Settings(BaseSettings):
     JWT_SECRET_KEY: str = "dev-insecure-jwt-secret-change-in-production"
     JWT_ALGORITHM: str = "HS256"
     JWT_ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def celery_broker_url(self) -> str:
+        return self.CELERY_BROKER_URL or self.REDIS_URL
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def celery_result_backend(self) -> str:
+        return self.CELERY_RESULT_BACKEND or self.REDIS_URL
 
     @computed_field  # type: ignore[prop-decorator]
     @property
