@@ -68,11 +68,11 @@ export const CurriculumUnitAccordion: React.FC<CurriculumUnitAccordionProps> = (
 
   return (
     <section
-      className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden transition-colors"
+      className="bg-white rounded-2xl border border-slate-200/90 shadow-card overflow-hidden transition-colors"
       aria-label={`${unit.code} ${unit.title}`}
     >
       {/* Unit header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 bg-slate-50/70 border-b border-slate-100">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 bg-slate-50/90 border-b border-slate-200/70">
         <button
           type="button"
           onClick={() => onToggleExpand(unit.id)}

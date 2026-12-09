@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { GraduationCap, KeyRound, Lock, Mail } from 'lucide-react';
+import { KeyRound, Lock, Mail } from 'lucide-react';
+import logoGetIdiomas from '../../assets/Logo-Get-Idiomas512.webp';
 import { Button } from '../../components/ui/Button';
 import { useAuth } from '../../contexts/AuthContext';
 
@@ -25,28 +26,33 @@ export const LoginPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#061734] via-[#0a2754] to-slate-950 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
-        <div className="relative mx-auto w-14 h-14 rounded-2xl bg-[#0d3471] flex items-center justify-center text-white shadow-xl shadow-[#0d3471]/30 mb-4 border border-white/10">
-          <GraduationCap className="w-8 h-8 text-white" />
-          <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-[#c81414] rounded-full ring-2 ring-[#061734]" />
+        <div className="mx-auto w-20 h-20 rounded-full bg-white p-1 shadow-2xl shadow-black/30 mb-4 ring-4 ring-white/20 flex items-center justify-center">
+          <img
+            src={logoGetIdiomas}
+            alt="Logo Get Idiomas"
+            className="w-full h-full rounded-full object-contain"
+          />
         </div>
         <h1 className="text-3xl font-extrabold text-white tracking-tight">
           Get Idiomas
         </h1>
-        <p className="mt-2 text-sm text-slate-300">
+        <p className="mt-2 text-sm text-sky-200/85">
           Plataforma de Deberes Inteligentes y Seguimiento Académico
         </p>
       </div>
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md px-4 sm:px-0">
-        <div className="bg-white py-8 px-6 sm:px-8 shadow-2xl rounded-3xl border border-slate-100">
-          <div className="mb-6">
-            <h2 className="text-lg font-bold text-slate-900">
-              Acceso a la plataforma
-            </h2>
-            <p className="text-xs text-slate-500 mt-1">
-              Introduce tu correo institucional y tu contraseña para continuar.
-            </p>
-          </div>
+        <div className="bg-white shadow-2xl rounded-3xl border border-slate-200/90 overflow-hidden">
+          <div className="h-1.5 bg-gradient-to-r from-[#0d3471] via-[#1e4fa4] to-[#c81414]" />
+          <div className="py-8 px-6 sm:px-8">
+            <div className="mb-6">
+              <h2 className="text-lg font-bold text-slate-900 leading-tight">
+                Acceso a la plataforma
+              </h2>
+              <p className="text-xs text-slate-500 mt-1">
+                Introduce tu correo institucional y tu contraseña para continuar.
+              </p>
+            </div>
 
           <div className="mb-5 p-3.5 rounded-2xl bg-slate-50 border border-slate-200/90 flex items-start gap-3">
             <KeyRound className="w-4 h-4 text-[#0d3471] flex-shrink-0 mt-0.5" />
@@ -113,6 +119,7 @@ export const LoginPage: React.FC = () => {
               </Button>
             </div>
           </form>
+          </div>
         </div>
       </div>
     </div>

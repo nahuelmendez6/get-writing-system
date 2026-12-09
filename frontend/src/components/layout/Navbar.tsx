@@ -1,6 +1,7 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
-import { GraduationCap, LogOut, Menu } from 'lucide-react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { LogOut, Menu } from 'lucide-react';
+import logoGetIdiomas from '../../assets/Logo-Get-Idiomas512.webp';
 import { useAuth } from '../../contexts/AuthContext';
 import type { UserRole } from '../../types';
 
@@ -20,29 +21,89 @@ const ROLE_BADGE_STYLES: Record<UserRole, string> = {
   student: 'bg-emerald-50 text-emerald-800 border-emerald-200',
 };
 
+interface SectionMeta {
+  title: string;
+  subtitle: string;
+  dotClass: string;
+  badgeClass: string;
+}
+
+function getSectionMeta(pathname: string): SectionMeta {
+  if (pathname.startsWith('/homework/dashboard')) {
+    return {
+      title: 'Seguimiento Deberes',
+      subtitle: 'Supervisión grupal y familias',
+      dotClass: 'bg-sky-600',
+      badgeClass: 'bg-sky-50 text-sky-900 border-sky-200',
+    };
+  }
+  if (pathname.startsWith('/homework')) {
+    return {
+      title: 'Deberes IA',
+      subtitle: 'Checklist semanal de aula',
+      dotClass: 'bg-[#0d3471]',
+      badgeClass: 'bg-[#0d3471]/10 text-[#0d3471] border-[#0d3471]/20',
+    };
+  }
+  if (pathname.startsWith('/courses')) {
+    return {
+      title: 'Cursos',
+      subtitle: 'Grupos, perfiles y matrículas',
+      dotClass: 'bg-emerald-600',
+      badgeClass: 'bg-emerald-50 text-emerald-900 border-emerald-200',
+    };
+  }
+  if (pathname.startsWith('/users')) {
+    return {
+      title: 'Gestión de Usuarios',
+      subtitle: 'Cuentas y roles institucionales',
+      dotClass: 'bg-[#c81414]',
+      badgeClass: 'bg-rose-50 text-rose-900 border-rose-200',
+    };
+  }
+  if (pathname.startsWith('/student/homework')) {
+    return {
+      title: 'Mis Deberes',
+      subtitle: 'Práctica diaria guiada',
+      dotClass: 'bg-amber-500',
+      badgeClass: 'bg-amber-50 text-amber-900 border-amber-200',
+    };
+  }
+  return {
+    title: 'Get Idiomas',
+    subtitle: 'Deberes Inteligentes',
+    dotClass: 'bg-[#0d3471]',
+    badgeClass: 'bg-slate-100 text-slate-700 border-slate-200',
+  };
+}
+
 export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
   const { currentUser, role, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const section = getSectionMeta(location.pathname);
 
   return (
-    <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-2xs">
+    <header className="sticky top-0 z-30 lg:pl-64 bg-white/95 backdrop-blur-md border-b border-slate-200/90 shadow-xs">
       <div className="px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-        {/* Left: Mobile trigger & Get Idiomas brand */}
-        <div className="flex items-center gap-3">
+        {/* Left: Mobile trigger & brand / Desktop active section indicator */}
+        <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
             onClick={onToggleSidebar}
-            className="lg:hidden p-2 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors cursor-pointer"
+            className="lg:hidden p-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
             aria-label="Abrir menú de navegación"
           >
             <Menu className="w-5 h-5" />
           </button>
 
-          <div className="flex items-center gap-2.5">
-            <div className="relative w-8 h-8 rounded-xl bg-[#0d3471] flex items-center justify-center text-white shadow-2xs">
-              <GraduationCap className="w-4 h-4 text-white" />
-              <span className="absolute -top-0.5 -right-0.5 w-2 h-2 bg-[#c81414] rounded-full ring-2 ring-white" />
-            </div>
+          {/* Mobile brand lockup */}
+          <div className="flex lg:hidden items-center gap-2.5">
+            <img
+              src={logoGetIdiomas}
+              alt="Logo Get Idiomas"
+              className="w-9 h-9 rounded-full object-contain bg-white p-0.5 shadow-xs ring-1 ring-slate-200 flex-shrink-0"
+            />
             <div>
               <div className="flex items-center gap-2">
                 <span className="font-bold text-slate-900 tracking-tight text-sm sm:text-base">
@@ -53,6 +114,19 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
                 </span>
               </div>
             </div>
+          </div>
+
+          {/* Desktop active section pill */}
+          <div className="hidden lg:flex items-center gap-2.5 min-w-0">
+            <span
+              className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold border ${section.badgeClass}`}
+            >
+              <span className={`w-2 h-2 rounded-full ${section.dotClass}`} />
+              {section.title}
+            </span>
+            <span className="text-xs text-slate-500 font-medium truncate">
+              {section.subtitle}
+            </span>
           </div>
         </div>
 
@@ -71,7 +145,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
                     {ROLE_LABELS[role]}
                   </span>
                 </div>
-                <div className="w-9 h-9 rounded-xl bg-[#0d3471] text-white font-bold text-xs flex items-center justify-center shadow-2xs">
+                <div className="w-9 h-9 rounded-xl bg-[#0d3471] text-white font-bold text-xs flex items-center justify-center shadow-xs">
                   {currentUser.name.slice(0, 2).toUpperCase()}
                 </div>
               </div>

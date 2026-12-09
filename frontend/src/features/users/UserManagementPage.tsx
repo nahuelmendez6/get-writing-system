@@ -104,15 +104,20 @@ export const UserManagementPage: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">
-            Gestión de Usuarios
-          </h1>
-          <p className="text-xs text-slate-500 mt-1">
-            Administración real de cuentas de dirección, docentes y alumnos de Get
-            Idiomas.
-          </p>
+      <div className="bg-white rounded-2xl border border-slate-200/90 border-l-4 border-l-[#c81414] p-5 shadow-card flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <span className="w-10 h-10 rounded-xl bg-[#c81414] text-white flex items-center justify-center shadow-xs flex-shrink-0">
+            <Users className="w-5 h-5" />
+          </span>
+          <div>
+            <h1 className="text-xl sm:text-2xl font-bold text-slate-900">
+              Gestión de Usuarios
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+              Administración real de cuentas de dirección, docentes y alumnos de Get
+              Idiomas.
+            </p>
+          </div>
         </div>
 
         <Button
@@ -129,7 +134,7 @@ export const UserManagementPage: React.FC = () => {
       </div>
 
       {/* Password Policy Banner */}
-      <div className="p-4 rounded-2xl bg-amber-50/80 border border-amber-200/90 flex items-start gap-3 shadow-2xs">
+      <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 flex items-start gap-3 shadow-xs">
         <KeyRound className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
         <div className="text-xs text-amber-900 leading-relaxed">
           <span className="font-bold">Política institucional de credenciales:</span>
@@ -143,7 +148,7 @@ export const UserManagementPage: React.FC = () => {
       </div>
 
       {/* Search & Role Filter */}
-      <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-card flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="relative flex-1 max-w-md">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
           <input
@@ -202,7 +207,7 @@ export const UserManagementPage: React.FC = () => {
       )}
 
       {/* Users Table */}
-      <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
+      <div className="bg-white rounded-3xl border border-slate-200/90 shadow-card overflow-hidden">
         {loading ? (
           <div className="p-12 flex flex-col items-center gap-3 text-slate-500">
             <LoadingSpinner size="md" />
@@ -222,7 +227,7 @@ export const UserManagementPage: React.FC = () => {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-slate-100 bg-slate-50/75 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                <tr className="border-b border-slate-200 bg-slate-100/80 text-[11px] font-bold text-slate-600 uppercase tracking-wider">
                   <th className="py-3 px-4">Usuario</th>
                   <th className="py-3 px-4">Rol</th>
                   <th className="py-3 px-4">Cursos</th>

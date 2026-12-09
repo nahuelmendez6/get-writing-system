@@ -336,8 +336,8 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
   };
 
   const outerBg = isPrimary
-    ? 'min-h-screen bg-gradient-to-b from-sky-50 via-white to-amber-50/50'
-    : 'min-h-screen bg-slate-50';
+    ? 'min-h-screen bg-gradient-to-b from-sky-100/70 via-[#edf2f7] to-amber-50/60'
+    : 'min-h-screen bg-[#e8eef6]';
 
   const containerPadding =
     mode === 'token'
@@ -460,10 +460,10 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
           exercises.length > 0 &&
           stage === 'welcome' && (
             <section
-              className={`bg-white border-2 p-6 sm:p-8 shadow-sm space-y-6 ${
+              className={`bg-white border-2 p-6 sm:p-8 shadow-card space-y-6 ${
                 isPrimary
                   ? 'rounded-3xl border-sky-200'
-                  : 'rounded-2xl border-slate-200'
+                  : 'rounded-2xl border-slate-200/90 border-t-4 border-t-[#0d3471]'
               }`}
             >
               <div className="space-y-2 text-center">

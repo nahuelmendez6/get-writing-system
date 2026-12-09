@@ -70,16 +70,21 @@ export const CourseListPage: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">
-            {role === 'admin' ? 'Gestión de Cursos' : 'Mis Cursos'}
-          </h1>
-          <p className="text-xs text-slate-500 mt-1">
-            {role === 'admin'
-              ? 'Administra cursos, perfiles curriculares (GET 3), docentes asignados y matrículas.'
-              : 'Cursos asignados conectados a Deberes IA y seguimiento semanal.'}
-          </p>
+      <div className="bg-white rounded-2xl border border-slate-200/90 border-l-4 border-l-emerald-600 p-5 shadow-card flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <span className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-xs flex-shrink-0">
+            <BookOpen className="w-5 h-5" />
+          </span>
+          <div>
+            <h1 className="text-xl sm:text-2xl font-bold text-slate-900">
+              {role === 'admin' ? 'Gestión de Cursos' : 'Mis Cursos'}
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+              {role === 'admin'
+                ? 'Administra cursos, perfiles curriculares (GET 3), docentes asignados y matrículas.'
+                : 'Cursos asignados conectados a Deberes IA y seguimiento semanal.'}
+            </p>
+          </div>
         </div>
 
         {role === 'admin' && (
@@ -95,7 +100,7 @@ export const CourseListPage: React.FC = () => {
       </div>
 
       {/* Search */}
-      <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-card flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="relative flex-1 max-w-md">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
           <input
@@ -130,12 +135,12 @@ export const CourseListPage: React.FC = () => {
       )}
 
       {loading ? (
-        <div className="bg-white rounded-2xl border border-slate-200 p-12 flex flex-col items-center gap-3 text-slate-500">
+        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-card p-12 flex flex-col items-center gap-3 text-slate-500">
           <LoadingSpinner size="md" />
           <span className="text-xs font-medium">Cargando cursos...</span>
         </div>
       ) : visibleCourses.length === 0 ? (
-        <div className="text-center py-12 bg-white rounded-2xl border border-slate-200 space-y-2">
+        <div className="text-center py-12 bg-white rounded-2xl border border-slate-200/90 shadow-card space-y-2">
           <BookOpen className="w-10 h-10 text-slate-300 mx-auto" />
           <h3 className="text-sm font-semibold text-slate-700">
             No hay cursos disponibles
@@ -151,7 +156,7 @@ export const CourseListPage: React.FC = () => {
           {visibleCourses.map((course) => (
             <div
               key={course.id}
-              className="bg-white rounded-3xl border border-slate-200/80 shadow-xs hover:shadow-md transition-all p-5 flex flex-col justify-between"
+              className="bg-white rounded-3xl border border-slate-200/90 border-t-4 border-t-[#0d3471] shadow-card hover:shadow-lg hover:-translate-y-0.5 transition-all p-5 flex flex-col justify-between"
             >
               <div>
                 <div className="flex items-center justify-between gap-2 mb-3">
@@ -165,7 +170,7 @@ export const CourseListPage: React.FC = () => {
                       </span>
                     )}
                   </div>
-                  <span className="font-mono text-[11px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded">
+                  <span className="font-mono text-[11px] font-semibold text-slate-600 bg-slate-100 border border-slate-200/80 px-2 py-0.5 rounded">
                     {course.code}
                   </span>
                 </div>
@@ -177,7 +182,7 @@ export const CourseListPage: React.FC = () => {
                   Periodo {course.academic_period}
                 </p>
 
-                <div className="mt-4 pt-3 border-t border-slate-100 space-y-2 text-xs text-slate-600">
+                <div className="mt-4 p-3 rounded-xl bg-slate-50/90 border border-slate-200/70 space-y-2 text-xs text-slate-600">
                   <div className="flex items-center gap-2">
                     <GraduationCap className="w-4 h-4 text-[#0d3471] flex-shrink-0" />
                     <span className="truncate">

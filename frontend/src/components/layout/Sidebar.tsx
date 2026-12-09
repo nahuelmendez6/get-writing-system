@@ -4,11 +4,11 @@ import {
   BarChart3,
   BookOpen,
   ClipboardCheck,
-  GraduationCap,
   ShieldCheck,
   Users,
   type LucideIcon,
 } from 'lucide-react';
+import logoGetIdiomas from '../../assets/Logo-Get-Idiomas512.webp';
 import { useAuth } from '../../contexts/AuthContext';
 
 interface SidebarProps {
@@ -95,32 +95,33 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
 
       {/* Sidebar container */}
       <aside
-        className={`fixed top-0 bottom-0 left-0 z-40 w-64 bg-white border-r border-slate-200/80 transition-transform duration-200 ease-in-out lg:translate-x-0 ${
+        className={`fixed top-0 bottom-0 left-0 z-40 w-64 bg-gradient-to-br from-[#061734] via-[#0a2754] to-slate-950 text-white border-r border-white/10 shadow-2xl shadow-[#061734]/30 transition-transform duration-200 ease-in-out lg:translate-x-0 ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
         <div className="flex flex-col h-full">
           {/* Get Idiomas brand header */}
-          <div className="h-16 flex items-center px-5 border-b border-slate-200/80 gap-3 bg-white">
-            <div className="relative w-9 h-9 rounded-xl bg-[#0d3471] flex items-center justify-center text-white shadow-xs flex-shrink-0">
-              <GraduationCap className="w-5 h-5 text-white" />
-              <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 bg-[#c81414] rounded-full ring-2 ring-white" />
-            </div>
+          <div className="h-16 flex items-center px-5 border-b border-white/10 gap-3 bg-white/[0.03]">
+            <img
+              src={logoGetIdiomas}
+              alt="Logo Get Idiomas"
+              className="w-10 h-10 rounded-full object-contain bg-white p-0.5 shadow-md ring-2 ring-white/25 flex-shrink-0"
+            />
             <div className="min-w-0">
-              <span className="font-bold text-slate-900 text-sm tracking-tight truncate block">
+              <span className="font-bold text-white text-[15px] tracking-tight truncate block leading-tight">
                 Get Idiomas
               </span>
-              <span className="text-[10px] text-[#0d3471] font-bold tracking-wider uppercase block">
+              <span className="text-[10px] text-sky-300/90 font-semibold tracking-wider uppercase block mt-0.5">
                 Deberes Inteligentes
               </span>
             </div>
           </div>
 
           {/* Navigation Links */}
-          <div className="flex-1 py-4 px-3 space-y-6 overflow-y-auto">
+          <div className="flex-1 py-5 px-3 space-y-6 overflow-y-auto sidebar-scroll">
             {sections.map((section) => (
               <div key={section.title} className="space-y-1">
-                <div className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                <div className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-sky-200/55">
                   {section.title}
                 </div>
                 {section.items.map((item) => {
@@ -132,24 +133,24 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
                       end={item.to === '/homework'}
                       onClick={() => onClose()}
                       className={({ isActive }) =>
-                        `group relative flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition-all ${
+                        `group relative flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium transition-all ${
                           isActive
-                            ? 'bg-[#0d3471]/10 text-[#0d3471] font-semibold'
-                            : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900'
+                            ? 'bg-white/15 text-white font-semibold shadow-sm ring-1 ring-white/15'
+                            : 'text-slate-300 hover:bg-white/10 hover:text-white'
                         }`
                       }
                     >
                       {({ isActive }) => (
                         <>
                           {isActive && (
-                            <span className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r-md bg-[#0d3471]" />
+                            <span className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r-md bg-[#c81414]" />
                           )}
                           <div className="flex items-center gap-2.5 min-w-0">
                             <Icon
                               className={`w-4 h-4 flex-shrink-0 transition-colors ${
                                 isActive
-                                  ? 'text-[#0d3471]'
-                                  : 'text-slate-400 group-hover:text-slate-700'
+                                  ? 'text-white'
+                                  : 'text-sky-200/70 group-hover:text-white'
                               }`}
                             />
                             <span className="truncate">{item.label}</span>
@@ -164,13 +165,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
           </div>
 
           {/* Bottom Institutional Privacy Note */}
-          <div className="p-3 border-t border-slate-200/80 bg-slate-50/50">
-            <div className="p-3 rounded-xl bg-white border border-slate-200/90 text-xs shadow-2xs">
-              <div className="flex items-center gap-2 text-slate-800 font-semibold mb-1">
-                <ShieldCheck className="w-4 h-4 text-[#0d3471]" />
+          <div className="p-3 border-t border-white/10 bg-[#061734]/40">
+            <div className="p-3 rounded-xl bg-white/[0.07] border border-white/10 text-xs">
+              <div className="flex items-center gap-2 text-white font-semibold mb-1">
+                <ShieldCheck className="w-4 h-4 text-sky-300" />
                 <span className="text-[11px]">Entorno Seguro</span>
               </div>
-              <p className="text-[10px] text-slate-500 leading-relaxed">
+              <p className="text-[10px] text-slate-300/85 leading-relaxed">
                 Sesiones protegidas con JWT, bandas privadas docentes y práctica
                 guiada sin chat libre.
               </p>

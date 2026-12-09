@@ -431,14 +431,14 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-white rounded-2xl border border-slate-200/90 border-l-4 border-l-[#0d3471] p-5 shadow-card flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2.5">
-            <span className="w-9 h-9 rounded-xl bg-[#0d3471] text-white flex items-center justify-center shadow-xs">
+          <div className="flex items-center gap-3">
+            <span className="w-10 h-10 rounded-xl bg-[#0d3471] text-white flex items-center justify-center shadow-xs flex-shrink-0">
               <ClipboardCheck className="w-5 h-5" />
             </span>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
                   Deberes IA — Visto esta semana
                 </h1>
@@ -468,7 +468,7 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
         <div className="flex flex-wrap items-center gap-2.5">
           <Link
             to="/homework/dashboard"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-white hover:border-[#0d3471]/40 transition-colors shadow-2xs"
           >
             <BarChart3 className="w-4 h-4 text-[#0d3471]" />
             Seguimiento y Familias
@@ -492,7 +492,7 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
       </div>
 
       {/* Course & Week selectors */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-2xs grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
+      <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-card grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
         {/* Course selector */}
         <div className="lg:col-span-5">
           <label
@@ -705,7 +705,7 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
           {/* Left column: Search, Tabs & Collapsible Curriculum Tree */}
           <div className="xl:col-span-8 space-y-4">
             {/* Filter & instant search bar */}
-            <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-2xs space-y-3">
+            <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-card space-y-3">
               <div className="flex flex-col sm:flex-row gap-3">
                 {/* Instant search */}
                 <div className="relative flex-1">
@@ -866,7 +866,7 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
 
           {/* Right column: Sticky Weekly Summary, Notes & Actions */}
           <aside className="xl:col-span-4 xl:sticky xl:top-20 space-y-4">
-            <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs space-y-4">
+            <div className="bg-white rounded-2xl border border-slate-200/90 border-t-4 border-t-[#0d3471] p-5 shadow-card space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <Sparkles className="w-4 h-4 text-[#0d3471]" />
