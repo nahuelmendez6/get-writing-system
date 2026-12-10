@@ -27,10 +27,21 @@ export const MultipleChoiceCard: React.FC<MultipleChoiceCardProps> = ({
   onSubmit,
 }) => {
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const [failedIndices, setFailedIndices] = useState<number[]>([]);
 
   useEffect(() => {
     setSelectedIndex(null);
+    setFailedIndices([]);
   }, [exercise.exercise_id]);
+
+  useEffect(() => {
+    if (result && !result.is_correct && result.allow_retry && selectedIndex !== null) {
+      setFailedIndices((prev) =>
+        prev.includes(selectedIndex) ? prev : [...prev, selectedIndex],
+      );
+      setSelectedIndex(null);
+    }
+  }, [result, selectedIndex]);
 
   const isPrimary = theme === 'primary';
   const revealedCorrectIndex =
@@ -60,10 +71,11 @@ export const MultipleChoiceCard: React.FC<MultipleChoiceCardProps> = ({
       <div className="grid grid-cols-1 gap-3" role="radiogroup" aria-label="Opciones de respuesta">
         {exercise.options.map((option, idx) => {
           const isSelected = selectedIndex === idx;
+          const isPreviouslyFailed = failedIndices.includes(idx);
           const isRevealedCorrect = revealedCorrectIndex === idx;
           const isConfirmedCorrect = Boolean(result?.is_correct && isSelected);
           const isConfirmedWrong = Boolean(
-            result && !result.is_correct && isSelected,
+            isPreviouslyFailed || (result && !result.is_correct && isSelected),
           );
 
           let cardStyle = isPrimary
@@ -73,7 +85,7 @@ export const MultipleChoiceCard: React.FC<MultipleChoiceCardProps> = ({
           if (isConfirmedCorrect || isRevealedCorrect) {
             cardStyle = 'border-emerald-500 bg-emerald-50 text-emerald-950 ring-2 ring-emerald-200';
           } else if (isConfirmedWrong) {
-            cardStyle = 'border-amber-400 bg-amber-50 text-amber-950';
+            cardStyle = 'border-amber-300 bg-amber-50/60 text-amber-800/70 line-through';
           } else if (isSelected) {
             cardStyle = isPrimary
               ? 'border-sky-600 bg-sky-50 text-sky-950 ring-2 ring-sky-200'
@@ -84,7 +96,7 @@ export const MultipleChoiceCard: React.FC<MultipleChoiceCardProps> = ({
             <button
               key={`${exercise.exercise_id}-opt-${idx}`}
               type="button"
-              disabled={disabled || submitting}
+              disabled={disabled || submitting || isPreviouslyFailed}
               aria-pressed={isSelected}
               onClick={() => setSelectedIndex(idx)}
               className={`w-full flex items-center gap-3.5 text-left transition-all border-2 ${

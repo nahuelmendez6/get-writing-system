@@ -1,9 +1,10 @@
-import React, { useEffect, useState } from 'react';
-import { KeyRound } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { KeyRound, UserPlus } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { Modal } from '../../components/ui/Modal';
 import { useToast } from '../../contexts/ToastContext';
 import { HomeworkApiError } from '../homework/api/homeworkApi';
+import type { CurriculumProfileSummary } from '../homework/types/homework';
 import {
   adminApi,
   type AdminUser,
@@ -11,11 +12,29 @@ import {
 } from '../../services/adminApi';
 import type { UserRole } from '../../types';
 
+const SCHOOL_GRADE_SUGGESTIONS = [
+  'Infantil 5 años',
+  '1º Primaria',
+  '2º Primaria',
+  '3º Primaria',
+  '4º Primaria',
+  '5º Primaria',
+  '6º Primaria',
+  '1º ESO',
+  '2º ESO',
+  '3º ESO',
+  '4º ESO',
+  '1º Bachillerato',
+  '2º Bachillerato',
+] as const;
+
 interface UserModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSaved: () => void;
   courses: CourseSummary[];
+  profiles: CurriculumProfileSummary[];
+  allUsers: AdminUser[];
   userToEdit?: AdminUser | null;
 }
 
@@ -24,6 +43,8 @@ export const UserModal: React.FC<UserModalProps> = ({
   onClose,
   onSaved,
   courses,
+  profiles,
+  allUsers,
   userToEdit,
 }) => {
   const { showToast } = useToast();
@@ -34,24 +55,61 @@ export const UserModal: React.FC<UserModalProps> = ({
   const [dni, setDni] = useState('');
   const [resetPassword, setResetPassword] = useState('');
   const [role, setRole] = useState<UserRole>('student');
-  const [birthDate, setBirthDate] = useState('');
+  const [schoolGrade, setSchoolGrade] = useState('');
+  const [studentAccessCode, setStudentAccessCode] = useState('');
   const [isActive, setIsActive] = useState(true);
   const [selectedCourseIds, setSelectedCourseIds] = useState<string[]>([]);
+  const [enrollmentStatus, setEnrollmentStatus] = useState<'active' | 'pre_enrolled'>('active');
+  const [summerProfileId, setSummerProfileId] = useState<string>('');
+
+  // Parent <-> Student links
+  const [selectedChildIds, setSelectedChildIds] = useState<string[]>([]);
+  const [selectedParentIds, setSelectedParentIds] = useState<string[]>([]);
+
+  // Optional parent assignment checkbox when creating a new student
+  const [assignParentOnCreate, setAssignParentOnCreate] = useState(false);
+  const [parentAssignMode, setParentAssignMode] = useState<'create' | 'existing'>('create');
+  const [existingParentId, setExistingParentId] = useState('');
+  const [newParentFirstName, setNewParentFirstName] = useState('');
+  const [newParentFullName, setNewParentFullName] = useState('');
+  const [newParentEmail, setNewParentEmail] = useState('');
+  const [newParentRelation, setNewParentRelation] = useState('Madre / Padre');
+
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+
+  const studentOptions = useMemo(
+    () => allUsers.filter((u) => u.role === 'student' && u.is_active),
+    [allUsers],
+  );
+  const parentOptions = useMemo(
+    () => allUsers.filter((u) => u.role === 'parent' && u.is_active),
+    [allUsers],
+  );
 
   useEffect(() => {
     setFormError(null);
     if (userToEdit) {
       setFirstName(userToEdit.first_name);
       setFullName(userToEdit.full_name);
-      setEmail(userToEdit.email);
+      setEmail(userToEdit.email ?? '');
       setDni('');
       setResetPassword('');
       setRole(userToEdit.role);
-      setBirthDate(userToEdit.birth_date ?? '');
+      setSchoolGrade(userToEdit.school_grade ?? '');
+      setStudentAccessCode(userToEdit.student_access_code ?? '');
       setIsActive(userToEdit.is_active);
       setSelectedCourseIds(userToEdit.courses.map((c) => c.id));
+      const firstStudentCourse = userToEdit.courses.find((c) => c.relation === 'student');
+      setEnrollmentStatus(
+        firstStudentCourse?.enrollment_status === 'pre_enrolled'
+          ? 'pre_enrolled'
+          : 'active',
+      );
+      setSummerProfileId(firstStudentCourse?.summer_profile_id ?? '');
+      setSelectedChildIds(userToEdit.linked_children.map((c) => c.id));
+      setSelectedParentIds(userToEdit.linked_parents.map((p) => p.id));
+      setAssignParentOnCreate(false);
     } else {
       setFirstName('');
       setFullName('');
@@ -59,17 +117,45 @@ export const UserModal: React.FC<UserModalProps> = ({
       setDni('');
       setResetPassword('');
       setRole('student');
-      setBirthDate('');
+      setSchoolGrade('');
+      setStudentAccessCode('');
       setIsActive(true);
       setSelectedCourseIds(courses.length === 1 ? [courses[0].id] : []);
+      setEnrollmentStatus('active');
+      setSummerProfileId('');
+      setSelectedChildIds([]);
+      setSelectedParentIds([]);
+      setAssignParentOnCreate(false);
+      setParentAssignMode(parentOptions.length > 0 ? 'create' : 'create');
+      setExistingParentId(parentOptions[0]?.id ?? '');
+      setNewParentFirstName('');
+      setNewParentFullName('');
+      setNewParentEmail('');
+      setNewParentRelation('Madre / Padre');
     }
-  }, [userToEdit, isOpen, courses]);
+  }, [userToEdit, isOpen, courses, parentOptions]);
 
   const toggleCourse = (courseId: string) => {
     setSelectedCourseIds((prev) =>
       prev.includes(courseId)
         ? prev.filter((id) => id !== courseId)
         : [...prev, courseId],
+    );
+  };
+
+  const toggleChild = (studentId: string) => {
+    setSelectedChildIds((prev) =>
+      prev.includes(studentId)
+        ? prev.filter((id) => id !== studentId)
+        : [...prev, studentId],
+    );
+  };
+
+  const toggleParent = (parentId: string) => {
+    setSelectedParentIds((prev) =>
+      prev.includes(parentId)
+        ? prev.filter((id) => id !== parentId)
+        : [...prev, parentId],
     );
   };
 
@@ -80,12 +166,41 @@ export const UserModal: React.FC<UserModalProps> = ({
     const trimmedFirst = firstName.trim();
     const trimmedFull = fullName.trim() || trimmedFirst;
     const trimmedEmail = email.trim();
+    const trimmedGrade = schoolGrade.trim();
+    const trimmedCode = studentAccessCode.trim();
 
-    if (!userToEdit && dni.trim().length < 4) {
-      setFormError(
-        'El DNI (contraseña inicial) es obligatorio y debe tener al menos 4 caracteres.',
-      );
-      return;
+    if (!userToEdit) {
+      if ((role === 'admin' || role === 'teacher') && dni.trim().length < 4) {
+        setFormError(
+          'El DNI (contraseña inicial) es obligatorio para docentes y administradores.',
+        );
+        return;
+      }
+      if (role !== 'student' && !trimmedEmail) {
+        setFormError('El correo electrónico es obligatorio para este rol.');
+        return;
+      }
+      if (role === 'parent' && selectedChildIds.length === 0) {
+        setFormError(
+          'Selecciona al menos un estudiante para generar la contraseña inicial automática (nombre+apellido del alumno).',
+        );
+        return;
+      }
+      if (role === 'student' && assignParentOnCreate) {
+        if (parentAssignMode === 'existing' && !existingParentId) {
+          setFormError('Selecciona un padre/tutor existente.');
+          return;
+        }
+        if (
+          parentAssignMode === 'create' &&
+          (!newParentFirstName.trim() || !newParentEmail.trim())
+        ) {
+          setFormError(
+            'Completa al menos el nombre y correo electrónico del padre/tutor.',
+          );
+          return;
+        }
+      }
     }
 
     setIsSubmitting(true);
@@ -94,14 +209,24 @@ export const UserModal: React.FC<UserModalProps> = ({
         await adminApi.updateUser(userToEdit.id, {
           first_name: trimmedFirst,
           full_name: trimmedFull,
-          email: trimmedEmail,
+          email: trimmedEmail ? trimmedEmail : null,
           role,
           is_active: isActive,
-          birth_date: birthDate.trim() ? birthDate.trim() : null,
+          school_grade: trimmedGrade ? trimmedGrade : null,
+          ...(role === 'student'
+            ? {
+                student_access_code: trimmedCode ? trimmedCode : null,
+                enrollment_status: enrollmentStatus,
+                summer_profile_id: summerProfileId || null,
+                parent_ids: selectedParentIds,
+              }
+            : {}),
+          ...(role === 'parent' ? { child_student_ids: selectedChildIds } : {}),
           ...(resetPassword.trim()
             ? { reset_password: resetPassword.trim() }
             : {}),
-          course_ids: role === 'admin' ? [] : selectedCourseIds,
+          course_ids:
+            role === 'admin' || role === 'parent' ? [] : selectedCourseIds,
         });
         showToast(
           'success',
@@ -109,20 +234,69 @@ export const UserModal: React.FC<UserModalProps> = ({
           `Los datos de ${trimmedFull} se guardaron correctamente.`,
         );
       } else {
-        await adminApi.createUser({
+        const created = await adminApi.createUser({
           first_name: trimmedFirst,
           full_name: trimmedFull,
-          email: trimmedEmail,
-          dni: dni.trim(),
+          email: trimmedEmail ? trimmedEmail : null,
+          dni: dni.trim() ? dni.trim() : null,
           role,
-          birth_date: birthDate.trim() ? birthDate.trim() : null,
-          course_ids: role === 'admin' ? [] : selectedCourseIds,
+          school_grade: trimmedGrade ? trimmedGrade : null,
+          student_access_code:
+            role === 'student' && trimmedCode ? trimmedCode : null,
+          course_ids:
+            role === 'admin' || role === 'parent' ? [] : selectedCourseIds,
+          ...(role === 'student'
+            ? {
+                enrollment_status: enrollmentStatus,
+                summer_profile_id: summerProfileId || null,
+                ...(assignParentOnCreate
+                  ? {
+                      parent_assignment:
+                        parentAssignMode === 'existing'
+                          ? {
+                              existing_parent_id: existingParentId,
+                              relationship_label: newParentRelation.trim() || null,
+                            }
+                          : {
+                              create_parent: {
+                                first_name: newParentFirstName.trim(),
+                                full_name:
+                                  newParentFullName.trim() ||
+                                  newParentFirstName.trim(),
+                                email: newParentEmail.trim(),
+                                relationship_label:
+                                  newParentRelation.trim() || null,
+                              },
+                            },
+                    }
+                  : {}),
+              }
+            : {}),
+          ...(role === 'parent' ? { child_student_ids: selectedChildIds } : {}),
         });
-        showToast(
-          'success',
-          'Usuario creado',
-          `${trimmedFull} registrado con su DNI como contraseña inicial (almacenado de forma cifrada).`,
-        );
+
+        if (created.role === 'student') {
+          const pwNote = created.generated_initial_password_hint
+            ? ` · Contraseña inicial del padre: ${created.generated_initial_password_hint}`
+            : '';
+          showToast(
+            'success',
+            'Alumno creado',
+            `${trimmedFull} registrado con código ${created.student_access_code ?? 'generado'}${pwNote}.`,
+          );
+        } else if (created.role === 'parent') {
+          showToast(
+            'success',
+            'Cuenta familiar creada',
+            `${trimmedFull} creado. Contraseña inicial generada: ${created.generated_initial_password_hint ?? 'nombre+apellido del alumno'}.`,
+          );
+        } else {
+          showToast(
+            'success',
+            'Usuario creado',
+            `${trimmedFull} registrado con su DNI como contraseña inicial.`,
+          );
+        }
       }
       onSaved();
       onClose();
@@ -142,17 +316,34 @@ export const UserModal: React.FC<UserModalProps> = ({
       isOpen={isOpen}
       onClose={onClose}
       title={userToEdit ? 'Editar usuario' : 'Alta de nuevo usuario'}
-      subtitle="Gestiona perfil institucional, rol y asignación a cursos reales."
+      subtitle="Gestiona alumnos con código rápido, familias vinculadas, docentes y dirección."
       maxWidth="lg"
     >
       <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
         <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200/80 flex items-start gap-2.5">
           <KeyRound className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
           <div className="text-xs text-amber-900 leading-relaxed">
-            <span className="font-bold">Política de contraseña inicial:</span>{' '}
-            la contraseña inicial de cada usuario es su <strong>DNI</strong>. Se
-            almacena inmediatamente hasheada y nunca se muestra ni guarda en texto
-            plano.
+            {role === 'student' ? (
+              <>
+                <span className="font-bold">Acceso de alumnos:</span> se genera
+                automáticamente un código fácil (ej.{' '}
+                <code className="font-mono font-bold">GET3-LUCAS-01</code>). El
+                correo electrónico es opcional (útil para adolescentes/Teens).
+              </>
+            ) : role === 'parent' ? (
+              <>
+                <span className="font-bold">Acceso de familias:</span> la
+                contraseña inicial se genera automáticamente con el{' '}
+                <strong>nombre+apellido</strong> del primer hijo asociado (en
+                minúsculas y sin espacios).
+              </>
+            ) : (
+              <>
+                <span className="font-bold">Acceso docentes y dirección:</span>{' '}
+                la contraseña inicial es su <strong>DNI</strong> (almacenado
+                cifrado con <code className="font-mono">scrypt</code>).
+              </>
+            )}
           </div>
         </div>
 
@@ -164,6 +355,47 @@ export const UserModal: React.FC<UserModalProps> = ({
             {formError}
           </div>
         )}
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              Rol institucional
+            </label>
+            <select
+              value={role}
+              onChange={(e) => setRole(e.target.value as UserRole)}
+              className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0d3471] bg-slate-50 focus:bg-white font-medium"
+            >
+              <option value="student">Alumno</option>
+              <option value="parent">Padre / Familia</option>
+              <option value="teacher">Docente</option>
+              <option value="admin">Administrador</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              Correo electrónico{' '}
+              {role === 'student' && (
+                <span className="text-slate-400 font-normal">
+                  (opcional — Teens)
+                </span>
+              )}
+            </label>
+            <input
+              type="email"
+              required={role !== 'student'}
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder={
+                role === 'student'
+                  ? 'Opcional (p. ej. teen@getidiomas.com)'
+                  : 'usuario@getidiomas.com'
+              }
+              className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0d3471] bg-slate-50 focus:bg-white"
+            />
+          </div>
+        </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
@@ -195,39 +427,48 @@ export const UserModal: React.FC<UserModalProps> = ({
           </div>
         </div>
 
+        {/* Role-specific credential & academic grade fields */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Correo electrónico
-            </label>
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="usuario@getidiomas.com"
-              className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0d3471] bg-slate-50 focus:bg-white"
-            />
-          </div>
+          {role === 'student' ? (
+            <>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Año académico / Curso escolar
+                </label>
+                <input
+                  type="text"
+                  list="school-grade-suggestions"
+                  value={schoolGrade}
+                  onChange={(e) => setSchoolGrade(e.target.value)}
+                  placeholder="Ej. 3º Primaria, 1º ESO..."
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0d3471] bg-slate-50 focus:bg-white"
+                />
+                <datalist id="school-grade-suggestions">
+                  {SCHOOL_GRADE_SUGGESTIONS.map((g) => (
+                    <option key={g} value={g} />
+                  ))}
+                </datalist>
+              </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Rol institucional
-            </label>
-            <select
-              value={role}
-              onChange={(e) => setRole(e.target.value as UserRole)}
-              className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0d3471] bg-slate-50 focus:bg-white font-medium"
-            >
-              <option value="student">Alumno</option>
-              <option value="teacher">Docente</option>
-              <option value="admin">Administrador</option>
-            </select>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {!userToEdit ? (
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Código de acceso{' '}
+                  <span className="text-slate-400 font-normal">
+                    (auto si se deja vacío)
+                  </span>
+                </label>
+                <input
+                  type="text"
+                  value={studentAccessCode}
+                  onChange={(e) =>
+                    setStudentAccessCode(e.target.value.toUpperCase())
+                  }
+                  placeholder="Ej. GET3-SOFIA-01"
+                  className="w-full px-3 py-2 text-xs font-mono uppercase rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0d3471] bg-slate-50 focus:bg-white"
+                />
+              </div>
+            </>
+          ) : !userToEdit && (role === 'admin' || role === 'teacher') ? (
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
                 DNI (Contraseña inicial)
@@ -242,8 +483,26 @@ export const UserModal: React.FC<UserModalProps> = ({
                 className="w-full px-3 py-2 text-xs font-mono rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0d3471] bg-slate-50 focus:bg-white"
               />
             </div>
-          ) : (
-            <div>
+          ) : null}
+
+          {!userToEdit && role === 'student' && email.trim() && (
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Contraseña opcional para acceso por email (Teens)
+              </label>
+              <input
+                type="password"
+                minLength={4}
+                value={dni}
+                onChange={(e) => setDni(e.target.value)}
+                placeholder="Opcional: solo si entrará con email además del código"
+                className="w-full px-3 py-2 text-xs font-mono rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0d3471] bg-slate-50 focus:bg-white"
+              />
+            </div>
+          )}
+
+          {userToEdit && (
+            <div className={role === 'student' ? 'sm:col-span-2' : ''}>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
                 Restablecer contraseña (opcional)
               </label>
@@ -257,18 +516,6 @@ export const UserModal: React.FC<UserModalProps> = ({
               />
             </div>
           )}
-
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Fecha de nacimiento (opcional)
-            </label>
-            <input
-              type="date"
-              value={birthDate}
-              onChange={(e) => setBirthDate(e.target.value)}
-              className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0d3471] bg-slate-50 focus:bg-white"
-            />
-          </div>
         </div>
 
         {userToEdit && (
@@ -283,14 +530,15 @@ export const UserModal: React.FC<UserModalProps> = ({
           </label>
         )}
 
-        {role !== 'admin' && courses.length > 0 && (
-          <div className="space-y-1.5">
+        {/* Courses & Enrollment options (Teacher & Student) */}
+        {(role === 'teacher' || role === 'student') && courses.length > 0 && (
+          <div className="space-y-2.5">
             <label className="block text-xs font-semibold text-slate-700">
               {role === 'teacher'
                 ? 'Cursos asignados como docente'
-                : 'Cursos en los que matricular al alumno (banda inicial: core)'}
+                : 'Cursos en los que matricular al alumno'}
             </label>
-            <div className="max-h-36 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 space-y-1.5">
+            <div className="max-h-32 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 space-y-1.5">
               {courses.map((course) => {
                 const checked = selectedCourseIds.includes(course.id);
                 return (
@@ -311,6 +559,210 @@ export const UserModal: React.FC<UserModalProps> = ({
                   </label>
                 );
               })}
+            </div>
+
+            {role === 'student' && selectedCourseIds.length > 0 && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Estado de matrícula
+                  </label>
+                  <select
+                    value={enrollmentStatus}
+                    onChange={(e) =>
+                      setEnrollmentStatus(
+                        e.target.value as 'active' | 'pre_enrolled',
+                      )
+                    }
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0d3471]"
+                  >
+                    <option value="active">Activa (curso en marcha)</option>
+                    <option value="pre_enrolled">
+                      Pre-matriculado (acceso a Verano)
+                    </option>
+                  </select>
+                </div>
+
+                {profiles.length > 0 && (
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Nivel de repaso de verano (opcional)
+                    </label>
+                    <select
+                      value={summerProfileId}
+                      onChange={(e) => setSummerProfileId(e.target.value)}
+                      className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0d3471]"
+                    >
+                      <option value="">Mismo nivel del curso</option>
+                      {profiles.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.code} — {p.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Optional Parent Assignment when creating a new student */}
+        {!userToEdit && role === 'student' && (
+          <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-3">
+            <label className="flex items-center gap-2.5 text-xs font-bold text-slate-800 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={assignParentOnCreate}
+                onChange={(e) => setAssignParentOnCreate(e.target.checked)}
+                className="rounded border-slate-300 text-[#0d3471] focus:ring-[#0d3471]"
+              />
+              <UserPlus className="w-4 h-4 text-[#0d3471]" />
+              Asociar cuenta de padre/tutor (opcional)
+            </label>
+
+            {assignParentOnCreate && (
+              <div className="space-y-3 pt-1 border-t border-slate-200/80">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setParentAssignMode('create')}
+                    className={`px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer ${
+                      parentAssignMode === 'create'
+                        ? 'bg-[#0d3471] text-white'
+                        : 'bg-white border border-slate-200 text-slate-600'
+                    }`}
+                  >
+                    Crear nuevo padre
+                  </button>
+                  {parentOptions.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setParentAssignMode('existing')}
+                      className={`px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer ${
+                        parentAssignMode === 'existing'
+                          ? 'bg-[#0d3471] text-white'
+                          : 'bg-white border border-slate-200 text-slate-600'
+                      }`}
+                    >
+                      Vincular existente
+                    </button>
+                  )}
+                </div>
+
+                {parentAssignMode === 'existing' ? (
+                  <select
+                    value={existingParentId}
+                    onChange={(e) => setExistingParentId(e.target.value)}
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#0d3471]"
+                  >
+                    <option value="">Selecciona un padre/tutor...</option>
+                    {parentOptions.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.full_name} ({p.email})
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <input
+                      type="text"
+                      value={newParentFirstName}
+                      onChange={(e) => setNewParentFirstName(e.target.value)}
+                      placeholder="Nombre del padre/madre"
+                      className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#0d3471]"
+                    />
+                    <input
+                      type="text"
+                      value={newParentFullName}
+                      onChange={(e) => setNewParentFullName(e.target.value)}
+                      placeholder="Nombre completo del padre/madre"
+                      className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#0d3471]"
+                    />
+                    <input
+                      type="email"
+                      value={newParentEmail}
+                      onChange={(e) => setNewParentEmail(e.target.value)}
+                      placeholder="Email del padre/madre"
+                      className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#0d3471]"
+                    />
+                    <input
+                      type="text"
+                      value={newParentRelation}
+                      onChange={(e) => setNewParentRelation(e.target.value)}
+                      placeholder="Parentesco (Madre, Padre, Tutor)"
+                      className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#0d3471]"
+                    />
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Edit existing student's linked parents */}
+        {userToEdit && role === 'student' && parentOptions.length > 0 && (
+          <div className="space-y-1.5">
+            <label className="block text-xs font-semibold text-slate-700">
+              Padres / tutores vinculados
+            </label>
+            <div className="max-h-32 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 space-y-1.5">
+              {parentOptions.map((parent) => (
+                <label
+                  key={parent.id}
+                  className="flex items-center gap-2.5 text-xs text-slate-700 cursor-pointer px-2 py-1 rounded-lg hover:bg-white"
+                >
+                  <input
+                    type="checkbox"
+                    checked={selectedParentIds.includes(parent.id)}
+                    onChange={() => toggleParent(parent.id)}
+                    className="rounded border-slate-300 text-[#0d3471] focus:ring-[#0d3471]"
+                  />
+                  <span className="font-semibold">{parent.full_name}</span>
+                  <span className="text-slate-400 truncate">{parent.email}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Children selector when creating/editing a parent */}
+        {role === 'parent' && (
+          <div className="space-y-1.5">
+            <label className="block text-xs font-semibold text-slate-700">
+              Hijos / estudiantes asociados (requerido para generar contraseña inicial)
+            </label>
+            <div className="max-h-36 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 space-y-1.5">
+              {studentOptions.length === 0 ? (
+                <p className="text-xs text-slate-400 px-2 py-1">
+                  Aún no hay alumnos registrados. Crea primero al estudiante.
+                </p>
+              ) : (
+                studentOptions.map((student) => (
+                  <label
+                    key={student.id}
+                    className="flex items-center gap-2.5 text-xs text-slate-700 cursor-pointer px-2 py-1 rounded-lg hover:bg-white"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={selectedChildIds.includes(student.id)}
+                      onChange={() => toggleChild(student.id)}
+                      className="rounded border-slate-300 text-[#0d3471] focus:ring-[#0d3471]"
+                    />
+                    <span className="font-semibold">{student.full_name}</span>
+                    {student.student_access_code && (
+                      <span className="font-mono text-[11px] text-[#0d3471] bg-sky-50 px-1.5 py-0.5 rounded">
+                        {student.student_access_code}
+                      </span>
+                    )}
+                    {student.school_grade && (
+                      <span className="text-slate-400 text-[11px]">
+                        · {student.school_grade}
+                      </span>
+                    )}
+                  </label>
+                ))
+              )}
             </div>
           </div>
         )}

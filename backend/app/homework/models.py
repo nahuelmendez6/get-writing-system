@@ -16,6 +16,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
@@ -35,6 +36,16 @@ class UnitType(StrEnum):
     BOOK = "book"
     BRIDGING = "bridging"
     PHONICS = "phonics"
+    FESTIVITY = "festivity"
+    SUMMER_REVIEW = "summer_review"
+
+
+class SeasonalPeriodType(StrEnum):
+    """Special seasonal activity periods alongside academic terms."""
+
+    CHRISTMAS = "christmas"
+    EASTER = "easter"
+    SUMMER = "summer"
 
 
 class CurriculumItemType(StrEnum):
@@ -56,11 +67,14 @@ class WeeklyLogStatus(StrEnum):
 
 
 class HomeworkPackKind(StrEnum):
-    """Persisted pack kind covering daily practice, Friday quiz, and phonics."""
+    """Persisted pack kind covering daily, Friday quiz, phonics, reinforcement, festivity & summer."""
 
     DAILY = "daily"
     FRIDAY_QUIZ = "friday_quiz"
     PHONICS = "phonics"
+    REINFORCEMENT = "reinforcement"
+    FESTIVITY = "festivity"
+    SUMMER_REVIEW = "summer_review"
 
 
 class HomeworkPackStatus(StrEnum):
@@ -134,6 +148,10 @@ class CurriculumProfile(BaseModel):
             "exercises_per_daily_pack > 0 AND exercises_per_friday_quiz > 0",
             name="ck_curriculum_profiles_exercise_counts",
         ),
+        CheckConstraint(
+            "hint_language IN ('es', 'en', 'bilingual')",
+            name="ck_curriculum_profiles_hint_language_valid",
+        ),
     )
 
     code: Mapped[str] = mapped_column(
@@ -143,6 +161,12 @@ class CurriculumProfile(BaseModel):
     age_min: Mapped[int] = mapped_column(Integer, nullable=False)
     age_max: Mapped[int] = mapped_column(Integer, nullable=False)
     cefr_level: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
+    hint_language: Mapped[str] = mapped_column(
+        String(20),
+        default="es",
+        server_default="es",
+        nullable=False,
+    )
     session_minutes_target: Mapped[int] = mapped_column(
         Integer, default=10, nullable=False
     )
@@ -178,17 +202,21 @@ class CurriculumProfile(BaseModel):
 
 
 class CurriculumUnit(BaseModel):
-    """Curricular unit (booklet, bridging module, or phonics block) inside a profile."""
+    """Curricular unit (booklet, bridging, phonics, festivity, or summer review)."""
 
     __tablename__ = "curriculum_units"
     __table_args__ = (
         CheckConstraint(
-            "unit_type IN ('book', 'bridging', 'phonics')",
+            "unit_type IN ('book', 'bridging', 'phonics', 'festivity', 'summer_review')",
             name="ck_curriculum_units_unit_type_valid",
         ),
         CheckConstraint(
-            "term >= 1 AND term <= 3",
+            "term >= 1 AND term <= 4",
             name="ck_curriculum_units_term_range",
+        ),
+        CheckConstraint(
+            "season_tag IS NULL OR season_tag IN ('christmas', 'easter', 'summer')",
+            name="ck_curriculum_units_season_tag_valid",
         ),
         Index(
             "ix_curriculum_units_profile_term_order",
@@ -220,6 +248,7 @@ class CurriculumUnit(BaseModel):
         index=True,
     )
     term: Mapped[int] = mapped_column(Integer, nullable=False)
+    season_tag: Mapped[str | None] = mapped_column(String(20), nullable=True, index=True)
     sort_order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     paired_unit_code: Mapped[str | None] = mapped_column(String(50), nullable=True)
 
@@ -429,22 +458,26 @@ class WeeklyLogItem(BaseModel):
 
 
 class HomeworkPack(BaseModel):
-    """Persisted daily or Friday quiz homework pack assigned to a single student."""
+    """Persisted homework pack (weekly daily, Friday quiz, reinforcement, festivity, or summer)."""
 
     __tablename__ = "homework_packs"
     __table_args__ = (
-        UniqueConstraint(
+        Index(
+            "uq_homework_packs_log_student_day",
             "weekly_log_id",
             "student_id",
             "day_index",
-            name="uq_homework_packs_log_student_day",
+            unique=True,
+            sqlite_where=text("weekly_log_id IS NOT NULL"),
+            postgresql_where=text("weekly_log_id IS NOT NULL"),
         ),
         CheckConstraint(
-            "pack_type IN ('daily', 'friday_quiz', 'phonics')",
+            "pack_type IN ('daily', 'friday_quiz', 'phonics', "
+            "'reinforcement', 'festivity', 'summer_review')",
             name="ck_homework_packs_pack_type_valid",
         ),
         CheckConstraint(
-            "day_index >= 1 AND day_index <= 5",
+            "day_index >= 1 AND day_index <= 30",
             name="ck_homework_packs_day_index_range",
         ),
         CheckConstraint(
@@ -461,6 +494,7 @@ class HomeworkPack(BaseModel):
         ),
         Index("ix_homework_packs_student_target_date", "student_id", "target_date"),
         Index("ix_homework_packs_weekly_log_status", "weekly_log_id", "status"),
+        Index("ix_homework_packs_student_source", "student_id", "assignment_source"),
     )
 
     student_id: Mapped[uuid.UUID] = mapped_column(
@@ -469,12 +503,37 @@ class HomeworkPack(BaseModel):
         nullable=False,
         index=True,
     )
-    weekly_log_id: Mapped[uuid.UUID] = mapped_column(
+    weekly_log_id: Mapped[uuid.UUID | None] = mapped_column(
         PG_UUID(as_uuid=True),
         ForeignKey("weekly_class_logs.id", ondelete="CASCADE"),
-        nullable=False,
+        nullable=True,
         index=True,
     )
+    course_id: Mapped[uuid.UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("courses.id", ondelete="CASCADE"),
+        nullable=True,
+        index=True,
+    )
+    assignment_source: Mapped[str] = mapped_column(
+        String(30),
+        default="weekly_log",
+        server_default="weekly_log",
+        nullable=False,
+    )
+    assigned_by_teacher_id: Mapped[uuid.UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    seasonal_plan_id: Mapped[uuid.UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("seasonal_homework_plans.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    teacher_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    due_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     pack_type: Mapped[HomeworkPackKind] = mapped_column(
         Enum(
             HomeworkPackKind,
@@ -534,11 +593,15 @@ class HomeworkPack(BaseModel):
         nullable=True,
     )
 
-    weekly_log: Mapped["WeeklyClassLog"] = relationship(
+    weekly_log: Mapped["WeeklyClassLog | None"] = relationship(
         "WeeklyClassLog",
         back_populates="homework_packs",
     )
-    student: Mapped["User"] = relationship("User")
+    course: Mapped["Course | None"] = relationship("Course")
+    student: Mapped["User"] = relationship("User", foreign_keys=[student_id])
+    assigned_by_teacher: Mapped["User | None"] = relationship(
+        "User", foreign_keys=[assigned_by_teacher_id]
+    )
     attempts: Mapped[list["HomeworkAttempt"]] = relationship(
         "HomeworkAttempt",
         back_populates="pack",
@@ -614,7 +677,7 @@ class HomeworkAttempt(BaseModel):
             name="uq_homework_attempts_pack_exercise_attempt",
         ),
         CheckConstraint(
-            "attempt_number IN (1, 2)",
+            "attempt_number >= 1 AND attempt_number <= 3",
             name="ck_homework_attempts_attempt_number_valid",
         ),
         CheckConstraint(
@@ -1078,4 +1141,81 @@ class CurriculumIngestionJob(BaseModel):
         nullable=True,
     )
 
+    creator: Mapped["User | None"] = relationship("User")
+
+
+class SeasonalHomeworkPlan(BaseModel):
+    """Published festivity (Christmas/Easter) or Summer Review homework plan."""
+
+    __tablename__ = "seasonal_homework_plans"
+    __table_args__ = (
+        CheckConstraint(
+            "period_type IN ('christmas', 'easter', 'summer')",
+            name="ck_seasonal_homework_plans_period_valid",
+        ),
+        CheckConstraint(
+            "total_sessions >= 1 AND total_sessions <= 30",
+            name="ck_seasonal_homework_plans_sessions_range",
+        ),
+        Index(
+            "ix_seasonal_plans_profile_period_pub",
+            "curriculum_profile_id",
+            "period_type",
+            "is_published",
+        ),
+    )
+
+    course_id: Mapped[uuid.UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("courses.id", ondelete="CASCADE"),
+        nullable=True,
+        index=True,
+    )
+    curriculum_profile_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("curriculum_profiles.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    period_type: Mapped[SeasonalPeriodType] = mapped_column(
+        Enum(
+            SeasonalPeriodType,
+            native_enum=False,
+            length=20,
+            values_callable=_enum_values,
+            validate_strings=True,
+        ),
+        nullable=False,
+        index=True,
+    )
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    description: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    curriculum_item_ids_json: Mapped[list[str]] = mapped_column(
+        JSON().with_variant(JSONB(), "postgresql"),
+        default=list,
+        nullable=False,
+    )
+    total_sessions: Mapped[int] = mapped_column(Integer, default=5, nullable=False)
+    is_published: Mapped[bool] = mapped_column(
+        Boolean,
+        default=True,
+        server_default="true",
+        nullable=False,
+    )
+    open_for_pre_enrolled: Mapped[bool] = mapped_column(
+        Boolean,
+        default=True,
+        server_default="true",
+        nullable=False,
+    )
+    available_from: Mapped[date | None] = mapped_column(Date, nullable=True)
+    available_until: Mapped[date | None] = mapped_column(Date, nullable=True)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+
+    course: Mapped["Course | None"] = relationship("Course")
+    curriculum_profile: Mapped["CurriculumProfile"] = relationship("CurriculumProfile")
     creator: Mapped["User | None"] = relationship("User")

@@ -36,7 +36,9 @@ class HomeworkArchetype(StrEnum):
 
 
 DifficultyBand = Literal["support", "core", "plus"]
-HomeworkPackType = Literal["daily", "friday_quiz"]
+HomeworkPackType = Literal[
+    "daily", "friday_quiz", "reinforcement", "festivity", "summer_review"
+]
 BucketKey = Literal["A", "B"]
 
 
@@ -104,11 +106,21 @@ class BaseExercise(BaseModel):
         max_length=300,
         description="Helpful pedagogical hint revealed after the 1st failed attempt",
     )
+    explanation: str | None = Field(
+        default=None,
+        max_length=500,
+        description="System pedagogical explanation shown after exhausting attempts",
+    )
+    instruction_es: str | None = Field(
+        default=None,
+        max_length=300,
+        description="Optional short Spanish instruction/guide for lower levels",
+    )
     positive_feedback: str = Field(
         ...,
         min_length=2,
         max_length=300,
-        description="Warm, encouraging British English reinforcement message",
+        description="Warm, encouraging reinforcement message",
     )
     audio_text: str | None = Field(
         default=None,
@@ -181,8 +193,8 @@ class DialogueResponseExercise(BaseExercise):
     options: list[str] = Field(
         ...,
         min_length=2,
-        max_length=3,
-        description="2 to 3 functional dialogue options with grammatical distractors",
+        max_length=4,
+        description="2 to 4 functional dialogue options with grammatical distractors",
     )
     correct_option_index: int = Field(
         ...,
@@ -602,6 +614,10 @@ class HomeworkProfileContext(BaseModel):
     age_min: int = Field(..., ge=3, le=99)
     age_max: int = Field(..., ge=3, le=99)
     cefr_level: str = Field(..., min_length=2, max_length=20)
+    hint_language: Literal["es", "en", "bilingual"] = Field(
+        default="es",
+        description="Language for hints, system explanations, and guides",
+    )
     session_minutes_target: int = Field(default=10, gt=0, le=60)
     allowed_archetypes: list[HomeworkArchetype] = Field(..., min_length=1)
     band_defaults: dict[str, Any] = Field(default_factory=dict)
@@ -655,7 +671,10 @@ class HomeworkGenerationRequest(BaseModel):
     profile: HomeworkProfileContext
     pack_type: HomeworkPackType = Field(
         ...,
-        description="Generation mode: daily pack or Friday Mini-Quiz",
+        description=(
+            "Generation mode: daily, friday_quiz, reinforcement, festivity, or "
+            "summer_review"
+        ),
     )
     difficulty_band: DifficultyBand = Field(
         ...,

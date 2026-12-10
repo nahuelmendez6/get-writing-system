@@ -9,7 +9,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.database import get_db_session
-from app.core.exceptions import BadRequestError, ConflictError, NotFoundError
+from app.core.exceptions import (
+    AuthorizationError,
+    BadRequestError,
+    ConflictError,
+    NotFoundError,
+)
 from app.core.security import get_current_user, require_role
 from app.homework.models import CurriculumProfile
 from app.models.academic import (
@@ -18,12 +23,14 @@ from app.models.academic import (
     CourseTeacher,
     EnrollmentStatus,
     LearningBand,
+    ParentStudentLink,
     User,
     UserRole,
 )
 from app.schemas.courses import (
     CourseCreateRequest,
     CourseEnrollmentCreateRequest,
+    CourseEnrollmentUpdateRequest,
     CourseStudentBriefSchema,
     CourseSummarySchema,
     CourseTeacherAssignRequest,
@@ -32,6 +39,7 @@ from app.schemas.courses import (
 
 router = APIRouter()
 require_admin = require_role(UserRole.ADMIN)
+require_teacher_or_admin = require_role(UserRole.ADMIN, UserRole.TEACHER)
 
 
 def _serialize_course(
@@ -54,7 +62,7 @@ def _serialize_course(
         for enr in course.enrollments
         if enr.student is not None
         and enr.student.is_active
-        and enr.status == EnrollmentStatus.ACTIVE
+        and enr.status in (EnrollmentStatus.ACTIVE, EnrollmentStatus.PRE_ENROLLED)
     ]
 
     students: list[CourseStudentBriefSchema] = []
@@ -65,7 +73,10 @@ def _serialize_course(
                 first_name=enr.student.first_name,
                 full_name=enr.student.full_name,
                 email=enr.student.email,
+                student_access_code=enr.student.student_access_code,
+                school_grade=enr.student.school_grade,
                 status=enr.status,
+                summer_profile_id=enr.summer_profile_id,
             )
             for enr in active_enrollments
         ]
@@ -140,8 +151,25 @@ async def list_courses(
             CourseEnrollment, CourseEnrollment.course_id == Course.id
         ).where(
             CourseEnrollment.student_id == current_user.id,
-            CourseEnrollment.status == EnrollmentStatus.ACTIVE,
+            CourseEnrollment.status.in_(
+                (EnrollmentStatus.ACTIVE, EnrollmentStatus.PRE_ENROLLED)
+            ),
             Course.is_active.is_(True),
+        )
+    elif current_user.role == UserRole.PARENT:
+        stmt = (
+            stmt.join(CourseEnrollment, CourseEnrollment.course_id == Course.id)
+            .join(
+                ParentStudentLink,
+                ParentStudentLink.student_id == CourseEnrollment.student_id,
+            )
+            .where(
+                ParentStudentLink.parent_id == current_user.id,
+                CourseEnrollment.status.in_(
+                    (EnrollmentStatus.ACTIVE, EnrollmentStatus.PRE_ENROLLED)
+                ),
+                Course.is_active.is_(True),
+            )
         )
 
     courses = list((await db.execute(stmt)).scalars().unique().all())
@@ -340,6 +368,16 @@ async def enroll_student_in_course(
             error_code="INVALID_STUDENT_ROLE",
         )
 
+    if payload.summer_profile_id is not None:
+        sp_stmt = select(CurriculumProfile.id).where(
+            CurriculumProfile.id == payload.summer_profile_id
+        )
+        if (await db.execute(sp_stmt)).scalar_one_or_none() is None:
+            raise NotFoundError(
+                message="Perfil curricular de verano no encontrado.",
+                details={"summer_profile_id": str(payload.summer_profile_id)},
+            )
+
     existing = (
         await db.execute(
             select(CourseEnrollment).where(
@@ -353,12 +391,77 @@ async def enroll_student_in_course(
             CourseEnrollment(
                 course_id=course_id,
                 student_id=payload.student_id,
-                status=EnrollmentStatus.ACTIVE,
+                status=payload.status,
                 learning_band=LearningBand.CORE,
+                summer_profile_id=payload.summer_profile_id,
             )
         )
     else:
-        existing.status = EnrollmentStatus.ACTIVE
+        existing.status = payload.status
+        if payload.summer_profile_id is not None:
+            existing.summer_profile_id = payload.summer_profile_id
+
+    await db.commit()
+    reloaded = await _load_course_full(db, course_id)
+    assert reloaded is not None
+    return _serialize_course(reloaded, include_students=True)
+
+
+@router.patch(
+    "/{course_id}/enrollments/{student_id}",
+    response_model=CourseSummarySchema,
+    status_code=status.HTTP_200_OK,
+    summary="Update student enrollment status or summer review level (ADMIN or assigned TEACHER)",
+)
+async def update_student_enrollment(
+    course_id: uuid.UUID,
+    student_id: uuid.UUID,
+    payload: CourseEnrollmentUpdateRequest,
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+    current_user: Annotated[User, Depends(require_teacher_or_admin)],
+) -> CourseSummarySchema:
+    """Allow ADMIN or assigned TEACHER to update enrollment status or summer_profile_id."""
+    if current_user.role == UserRole.TEACHER:
+        assigned = (
+            await db.execute(
+                select(CourseTeacher.id).where(
+                    CourseTeacher.course_id == course_id,
+                    CourseTeacher.teacher_id == current_user.id,
+                )
+            )
+        ).scalar_one_or_none()
+        if assigned is None:
+            raise AuthorizationError(
+                message="No estás asignado como docente a este curso."
+            )
+
+    enrollment = (
+        await db.execute(
+            select(CourseEnrollment).where(
+                CourseEnrollment.course_id == course_id,
+                CourseEnrollment.student_id == student_id,
+            )
+        )
+    ).scalar_one_or_none()
+    if enrollment is None:
+        raise NotFoundError(
+            message="Matrícula no encontrada en este curso.",
+            details={"course_id": str(course_id), "student_id": str(student_id)},
+        )
+
+    if payload.status is not None:
+        enrollment.status = payload.status
+    if "summer_profile_id" in payload.model_fields_set:
+        if payload.summer_profile_id is not None:
+            sp_stmt = select(CurriculumProfile.id).where(
+                CurriculumProfile.id == payload.summer_profile_id
+            )
+            if (await db.execute(sp_stmt)).scalar_one_or_none() is None:
+                raise NotFoundError(
+                    message="Perfil curricular de verano no encontrado.",
+                    details={"summer_profile_id": str(payload.summer_profile_id)},
+                )
+        enrollment.summer_profile_id = payload.summer_profile_id
 
     await db.commit()
     reloaded = await _load_course_full(db, course_id)

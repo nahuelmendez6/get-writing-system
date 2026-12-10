@@ -1,4 +1,4 @@
-"""ADMIN-only user management backoffice endpoints (/api/v1/users/*) for HW-DEMO-01."""
+"""ADMIN-only user management backoffice endpoints (/api/v1/users/*)."""
 
 import uuid
 from typing import Annotated
@@ -11,12 +11,20 @@ from sqlalchemy.orm import selectinload
 from app.core.database import get_db_session
 from app.core.exceptions import BadRequestError, ConflictError, NotFoundError
 from app.core.security import hash_password, require_role
+from app.core.student_code import (
+    STUDENT_CODE_ONLY_HASH,
+    build_parent_initial_password,
+    generate_unique_student_code,
+    normalize_student_access_code,
+)
+from app.homework.models import CurriculumProfile
 from app.models.academic import (
     Course,
     CourseEnrollment,
     CourseTeacher,
     EnrollmentStatus,
     LearningBand,
+    ParentStudentLink,
     User,
     UserRole,
 )
@@ -25,6 +33,7 @@ from app.schemas.users import (
     AdminUserCreateRequest,
     AdminUserSchema,
     AdminUserUpdateRequest,
+    LinkedUserBriefSchema,
     UserCourseBriefSchema,
 )
 
@@ -32,7 +41,11 @@ router = APIRouter()
 require_admin = require_role(UserRole.ADMIN)
 
 
-def _serialize_admin_user(user: User) -> AdminUserSchema:
+def _serialize_admin_user(
+    user: User,
+    *,
+    generated_initial_password_hint: str | None = None,
+) -> AdminUserSchema:
     courses: list[UserCourseBriefSchema] = []
     for assignment in user.teaching_assignments:
         if assignment.course is not None:
@@ -46,9 +59,9 @@ def _serialize_admin_user(user: User) -> AdminUserSchema:
                 )
             )
     for enrollment in user.enrollments:
-        if (
-            enrollment.course is not None
-            and enrollment.status == EnrollmentStatus.ACTIVE
+        if enrollment.course is not None and enrollment.status in (
+            EnrollmentStatus.ACTIVE,
+            EnrollmentStatus.PRE_ENROLLED,
         ):
             courses.append(
                 UserCourseBriefSchema(
@@ -57,10 +70,41 @@ def _serialize_admin_user(user: User) -> AdminUserSchema:
                     name=enrollment.course.name,
                     level=enrollment.course.level,
                     relation="student",
+                    enrollment_status=enrollment.status,
+                    summer_profile_id=enrollment.summer_profile_id,
                 )
             )
 
     courses.sort(key=lambda c: c.code)
+
+    linked_parents = [
+        LinkedUserBriefSchema(
+            id=link.parent.id,
+            first_name=link.parent.first_name,
+            full_name=link.parent.full_name,
+            email=link.parent.email,
+            relationship_label=link.relationship_label,
+        )
+        for link in (user.parent_links or [])
+        if link.parent is not None
+    ]
+    linked_parents.sort(key=lambda p: p.full_name)
+
+    linked_children = [
+        LinkedUserBriefSchema(
+            id=link.student.id,
+            first_name=link.student.first_name,
+            full_name=link.student.full_name,
+            email=link.student.email,
+            student_access_code=link.student.student_access_code,
+            school_grade=link.student.school_grade,
+            relationship_label=link.relationship_label,
+        )
+        for link in (user.children_links or [])
+        if link.student is not None
+    ]
+    linked_children.sort(key=lambda c: c.full_name)
+
     return AdminUserSchema(
         id=user.id,
         email=user.email,
@@ -69,21 +113,26 @@ def _serialize_admin_user(user: User) -> AdminUserSchema:
         role=user.role,
         is_active=user.is_active,
         birth_date=user.birth_date,
+        school_grade=user.school_grade,
+        student_access_code=user.student_access_code,
         courses=courses,
+        linked_parents=linked_parents,
+        linked_children=linked_children,
+        generated_initial_password_hint=generated_initial_password_hint,
         created_at=user.created_at,
         updated_at=user.updated_at,
     )
 
 
-async def _load_user_with_courses(
-    db: AsyncSession, user_id: uuid.UUID
-) -> User | None:
+async def _load_user_full(db: AsyncSession, user_id: uuid.UUID) -> User | None:
     stmt = (
         select(User)
         .where(User.id == user_id)
         .options(
             selectinload(User.teaching_assignments).selectinload(CourseTeacher.course),
             selectinload(User.enrollments).selectinload(CourseEnrollment.course),
+            selectinload(User.parent_links).selectinload(ParentStudentLink.parent),
+            selectinload(User.children_links).selectinload(ParentStudentLink.student),
         )
         .execution_options(populate_existing=True)
     )
@@ -93,19 +142,61 @@ async def _load_user_with_courses(
 
 async def _validate_course_ids(
     db: AsyncSession, course_ids: list[uuid.UUID]
-) -> list[uuid.UUID]:
+) -> list[Course]:
     deduped = list(dict.fromkeys(course_ids))
     if not deduped:
         return []
-    stmt = select(Course.id).where(Course.id.in_(deduped))
-    found = set((await db.execute(stmt)).scalars().all())
-    missing = [str(cid) for cid in deduped if cid not in found]
+    stmt = select(Course).where(Course.id.in_(deduped))
+    found = list((await db.execute(stmt)).scalars().all())
+    by_id = {c.id: c for c in found}
+    missing = [str(cid) for cid in deduped if cid not in by_id]
     if missing:
         raise NotFoundError(
             message="Uno o más cursos seleccionados no existen.",
             details={"missing_course_ids": missing},
         )
-    return deduped
+    return [by_id[cid] for cid in deduped]
+
+
+async def _validate_summer_profile(
+    db: AsyncSession, summer_profile_id: uuid.UUID | None
+) -> None:
+    if summer_profile_id is None:
+        return
+    stmt = select(CurriculumProfile.id).where(CurriculumProfile.id == summer_profile_id)
+    if (await db.execute(stmt)).scalar_one_or_none() is None:
+        raise NotFoundError(
+            message="El perfil curricular de verano seleccionado no existe.",
+            details={"summer_profile_id": str(summer_profile_id)},
+        )
+
+
+async def _validate_users_with_role(
+    db: AsyncSession,
+    user_ids: list[uuid.UUID],
+    expected_role: UserRole,
+    label: str,
+) -> list[User]:
+    deduped = list(dict.fromkeys(user_ids))
+    if not deduped:
+        return []
+    stmt = select(User).where(User.id.in_(deduped))
+    found = list((await db.execute(stmt)).scalars().all())
+    by_id = {u.id: u for u in found}
+    missing = [str(uid) for uid in deduped if uid not in by_id]
+    if missing:
+        raise NotFoundError(
+            message=f"Uno o más {label} seleccionados no existen.",
+            details={"missing_user_ids": missing},
+        )
+    ordered = [by_id[uid] for uid in deduped]
+    for u in ordered:
+        if u.role != expected_role:
+            raise BadRequestError(
+                message=f"El usuario '{u.full_name}' no tiene rol {expected_role.value}.",
+                error_code="INVALID_LINKED_USER_ROLE",
+            )
+    return ordered
 
 
 async def _sync_user_courses(
@@ -113,6 +204,9 @@ async def _sync_user_courses(
     *,
     user: User,
     course_ids: list[uuid.UUID],
+    enrollment_status: EnrollmentStatus = EnrollmentStatus.ACTIVE,
+    summer_profile_id: uuid.UUID | None = None,
+    update_summer_profile: bool = False,
 ) -> None:
     """Assign courses as teacher or enroll as student (default learning_band='core')."""
     target_ids = set(course_ids)
@@ -148,14 +242,105 @@ async def _sync_user_courses(
                     CourseEnrollment(
                         course_id=cid,
                         student_id=user.id,
-                        status=EnrollmentStatus.ACTIVE,
+                        status=enrollment_status,
                         learning_band=LearningBand.CORE,
+                        summer_profile_id=summer_profile_id,
                     )
                 )
-            elif existing_row.status != EnrollmentStatus.ACTIVE:
-                existing_row.status = EnrollmentStatus.ACTIVE
+            else:
+                existing_row.status = enrollment_status
+                if update_summer_profile:
+                    existing_row.summer_profile_id = summer_profile_id
 
     await db.flush()
+
+
+async def _sync_parent_children(
+    db: AsyncSession,
+    *,
+    parent: User,
+    student_ids: list[uuid.UUID],
+) -> None:
+    target_ids = set(student_ids)
+    existing_stmt = select(ParentStudentLink).where(
+        ParentStudentLink.parent_id == parent.id
+    )
+    existing_rows = list((await db.execute(existing_stmt)).scalars().all())
+    existing_ids = {row.student_id for row in existing_rows}
+
+    for row in existing_rows:
+        if row.student_id not in target_ids:
+            await db.delete(row)
+
+    for sid in student_ids:
+        if sid not in existing_ids:
+            db.add(ParentStudentLink(parent_id=parent.id, student_id=sid))
+
+    await db.flush()
+
+
+async def _sync_student_parents(
+    db: AsyncSession,
+    *,
+    student: User,
+    parent_ids: list[uuid.UUID],
+) -> None:
+    target_ids = set(parent_ids)
+    existing_stmt = select(ParentStudentLink).where(
+        ParentStudentLink.student_id == student.id
+    )
+    existing_rows = list((await db.execute(existing_stmt)).scalars().all())
+    existing_ids = {row.parent_id for row in existing_rows}
+
+    for row in existing_rows:
+        if row.parent_id not in target_ids:
+            await db.delete(row)
+
+    for pid in parent_ids:
+        if pid not in existing_ids:
+            db.add(ParentStudentLink(parent_id=pid, student_id=student.id))
+
+    await db.flush()
+
+
+async def _ensure_email_unique(
+    db: AsyncSession,
+    email: str,
+    *,
+    exclude_user_id: uuid.UUID | None = None,
+) -> None:
+    stmt = select(User.id).where(
+        User.email.is_not(None),
+        func.lower(User.email) == email.lower(),
+    )
+    if exclude_user_id is not None:
+        stmt = stmt.where(User.id != exclude_user_id)
+    if (await db.execute(stmt)).scalar_one_or_none() is not None:
+        raise ConflictError(
+            message="Ya existe un usuario registrado con ese correo electrónico.",
+            error_code="USER_EMAIL_ALREADY_EXISTS",
+            details={"email": email},
+        )
+
+
+async def _ensure_student_code_unique(
+    db: AsyncSession,
+    code: str,
+    *,
+    exclude_user_id: uuid.UUID | None = None,
+) -> None:
+    stmt = select(User.id).where(
+        User.student_access_code.is_not(None),
+        func.upper(User.student_access_code) == code.upper(),
+    )
+    if exclude_user_id is not None:
+        stmt = stmt.where(User.id != exclude_user_id)
+    if (await db.execute(stmt)).scalar_one_or_none() is not None:
+        raise ConflictError(
+            message="Ya existe un alumno con ese código de acceso.",
+            error_code="STUDENT_CODE_ALREADY_EXISTS",
+            details={"student_access_code": code},
+        )
 
 
 @router.get(
@@ -165,7 +350,8 @@ async def _sync_user_courses(
     summary="List institutional users (ADMIN only)",
     description=(
         "List users with optional search query (q) and role filter, including "
-        "assigned/enrolled courses. Never exposes password hashes or plaintext DNI."
+        "assigned/enrolled courses and parent-child links. Never exposes password "
+        "hashes or plaintext DNI."
     ),
 )
 async def list_users(
@@ -180,6 +366,8 @@ async def list_users(
         .options(
             selectinload(User.teaching_assignments).selectinload(CourseTeacher.course),
             selectinload(User.enrollments).selectinload(CourseEnrollment.course),
+            selectinload(User.parent_links).selectinload(ParentStudentLink.parent),
+            selectinload(User.children_links).selectinload(ParentStudentLink.student),
         )
         .order_by(User.created_at.desc(), User.full_name.asc())
     )
@@ -194,6 +382,8 @@ async def list_users(
                 User.first_name.ilike(pattern),
                 User.full_name.ilike(pattern),
                 User.email.ilike(pattern),
+                User.student_access_code.ilike(pattern),
+                User.school_grade.ilike(pattern),
             )
         )
 
@@ -205,11 +395,11 @@ async def list_users(
     "",
     response_model=AdminUserSchema,
     status_code=status.HTTP_201_CREATED,
-    summary="Create institutional user with DNI as initial password (ADMIN only)",
+    summary="Create institutional user (ADMIN only)",
     description=(
-        "Create a user account whose initial password is their DNI, immediately "
-        "hashed with hashlib.scrypt + random salt. Optionally assigns courses "
-        "to teachers or enrolls students with learning_band='core'."
+        "Create admin/teacher (initial password = DNI), student (auto-generated "
+        "access code, optional email for Teens, optional parent assignment), or "
+        "parent (initial password auto-generated from linked student's nombre+apellido)."
     ),
 )
 async def create_user(
@@ -217,36 +407,162 @@ async def create_user(
     db: Annotated[AsyncSession, Depends(get_db_session)],
     _current_admin: Annotated[User, Depends(require_admin)],
 ) -> AdminUserSchema:
-    """Create a new user with scrypt-hashed DNI and optional course links."""
-    existing_stmt = select(User.id).where(func.lower(User.email) == payload.email)
-    if (await db.execute(existing_stmt)).scalar_one_or_none() is not None:
-        raise ConflictError(
-            message="Ya existe un usuario registrado con ese correo electrónico.",
-            error_code="USER_EMAIL_ALREADY_EXISTS",
-            details={"email": payload.email},
-        )
+    """Create a new institutional account following role-specific credential rules."""
+    if payload.email is not None:
+        await _ensure_email_unique(db, payload.email)
 
-    valid_course_ids = await _validate_course_ids(db, payload.course_ids)
+    valid_courses = await _validate_course_ids(db, payload.course_ids)
+    await _validate_summer_profile(db, payload.summer_profile_id)
+
+    generated_hint: str | None = None
+    student_access_code: str | None = None
+    linked_children: list[User] = []
+    linked_parents: list[User] = []
+
+    if payload.role == UserRole.PARENT:
+        linked_children = await _validate_users_with_role(
+            db,
+            payload.child_student_ids,
+            UserRole.STUDENT,
+            label="estudiantes",
+        )
+        if linked_children:
+            initial_pw = build_parent_initial_password(
+                linked_children[0].full_name,
+                linked_children[0].first_name,
+            )
+            generated_hint = initial_pw
+        else:
+            assert payload.dni is not None
+            initial_pw = payload.dni
+        password_hash = hash_password(initial_pw)
+    elif payload.role == UserRole.STUDENT:
+        if payload.student_access_code:
+            student_access_code = normalize_student_access_code(
+                payload.student_access_code
+            )
+            if len(student_access_code) < 3:
+                raise BadRequestError(
+                    message="El código de alumno debe tener al menos 3 caracteres.",
+                    error_code="INVALID_STUDENT_CODE",
+                )
+            await _ensure_student_code_unique(db, student_access_code)
+        else:
+            primary_course_code = valid_courses[0].code if valid_courses else None
+            student_access_code = await generate_unique_student_code(
+                db,
+                first_name=payload.first_name,
+                course_code=primary_course_code,
+            )
+
+        if payload.dni:
+            password_hash = hash_password(payload.dni)
+        else:
+            password_hash = STUDENT_CODE_ONLY_HASH
+
+        if payload.parent_ids:
+            linked_parents = await _validate_users_with_role(
+                db,
+                payload.parent_ids,
+                UserRole.PARENT,
+                label="padres/tutores",
+            )
+    else:
+        assert payload.dni is not None
+        password_hash = hash_password(payload.dni)
 
     user = User(
         email=payload.email,
         first_name=payload.first_name,
         full_name=payload.full_name,
-        password_hash=hash_password(payload.dni),
+        password_hash=password_hash,
         role=payload.role,
         is_active=True,
         birth_date=payload.birth_date,
+        school_grade=payload.school_grade,
+        student_access_code=student_access_code,
     )
     db.add(user)
     await db.flush()
 
-    if valid_course_ids:
-        await _sync_user_courses(db, user=user, course_ids=valid_course_ids)
+    if valid_courses and payload.role in (UserRole.TEACHER, UserRole.STUDENT):
+        await _sync_user_courses(
+            db,
+            user=user,
+            course_ids=[c.id for c in valid_courses],
+            enrollment_status=payload.enrollment_status,
+            summer_profile_id=payload.summer_profile_id,
+            update_summer_profile=True,
+        )
+
+    if payload.role == UserRole.PARENT and linked_children:
+        await _sync_parent_children(
+            db,
+            parent=user,
+            student_ids=[c.id for c in linked_children],
+        )
+
+    if payload.role == UserRole.STUDENT:
+        parent_ids_to_link = [p.id for p in linked_parents]
+
+        if payload.parent_assignment is not None:
+            pa = payload.parent_assignment
+            if pa.existing_parent_id is not None:
+                found_parents = await _validate_users_with_role(
+                    db,
+                    [pa.existing_parent_id],
+                    UserRole.PARENT,
+                    label="padre/tutor",
+                )
+                parent_user = found_parents[0]
+                if parent_user.id not in parent_ids_to_link:
+                    db.add(
+                        ParentStudentLink(
+                            parent_id=parent_user.id,
+                            student_id=user.id,
+                            relationship_label=pa.relationship_label,
+                        )
+                    )
+            elif pa.create_parent is not None:
+                cp = pa.create_parent
+                await _ensure_email_unique(db, cp.email)
+                parent_initial_pw = build_parent_initial_password(
+                    user.full_name,
+                    user.first_name,
+                )
+                new_parent = User(
+                    email=cp.email,
+                    first_name=cp.first_name,
+                    full_name=cp.full_name,
+                    password_hash=hash_password(parent_initial_pw),
+                    role=UserRole.PARENT,
+                    is_active=True,
+                )
+                db.add(new_parent)
+                await db.flush()
+                db.add(
+                    ParentStudentLink(
+                        parent_id=new_parent.id,
+                        student_id=user.id,
+                        relationship_label=(
+                            cp.relationship_label or pa.relationship_label
+                        ),
+                    )
+                )
+                generated_hint = parent_initial_pw
+
+        if parent_ids_to_link:
+            for pid in parent_ids_to_link:
+                db.add(ParentStudentLink(parent_id=pid, student_id=user.id))
+            await db.flush()
 
     await db.commit()
-    reloaded = await _load_user_with_courses(db, user.id)
+    reloaded = await _load_user_full(db, user.id)
     assert reloaded is not None
-    return _serialize_admin_user(reloaded)
+    return _serialize_admin_user(
+        reloaded,
+        generated_initial_password_hint=generated_hint,
+    )
 
 
 @router.patch(
@@ -255,8 +571,9 @@ async def create_user(
     status_code=status.HTTP_200_OK,
     summary="Update institutional user (ADMIN only)",
     description=(
-        "Update user profile fields, activation status, optional password reset, "
-        "and course assignments/enrollments."
+        "Update user profile fields, school_grade, student_access_code, "
+        "activation status, optional password reset, parent-child links, and "
+        "course assignments/enrollments."
     ),
 )
 async def update_user(
@@ -266,7 +583,7 @@ async def update_user(
     current_admin: Annotated[User, Depends(require_admin)],
 ) -> AdminUserSchema:
     """Update an existing user account."""
-    user = await _load_user_with_courses(db, user_id)
+    user = await _load_user_full(db, user_id)
     if user is None:
         raise NotFoundError(
             message="Usuario no encontrado.",
@@ -285,17 +602,18 @@ async def update_user(
                 error_code="CANNOT_DEMOTE_SELF",
             )
 
-    if payload.email is not None and payload.email != user.email.lower():
-        dup_stmt = select(User.id).where(
-            func.lower(User.email) == payload.email,
-            User.id != user.id,
-        )
-        if (await db.execute(dup_stmt)).scalar_one_or_none() is not None:
-            raise ConflictError(
-                message="Ya existe otro usuario con ese correo electrónico.",
-                error_code="USER_EMAIL_ALREADY_EXISTS",
-                details={"email": payload.email},
+    effective_role = payload.role or user.role
+
+    if "email" in payload.model_fields_set:
+        if payload.email is None and effective_role != UserRole.STUDENT:
+            raise BadRequestError(
+                message="El correo electrónico es obligatorio para este rol.",
+                error_code="EMAIL_REQUIRED_FOR_ROLE",
             )
+        if payload.email is not None and (
+            user.email is None or payload.email != user.email.lower()
+        ):
+            await _ensure_email_unique(db, payload.email, exclude_user_id=user.id)
         user.email = payload.email
 
     if payload.first_name is not None:
@@ -308,15 +626,115 @@ async def update_user(
         user.is_active = payload.is_active
     if "birth_date" in payload.model_fields_set:
         user.birth_date = payload.birth_date
+    if "school_grade" in payload.model_fields_set:
+        user.school_grade = payload.school_grade
+    if "student_access_code" in payload.model_fields_set:
+        if payload.student_access_code is None:
+            user.student_access_code = None
+        else:
+            normalized = normalize_student_access_code(payload.student_access_code)
+            if len(normalized) < 3:
+                raise BadRequestError(
+                    message="El código de alumno debe tener al menos 3 caracteres.",
+                    error_code="INVALID_STUDENT_CODE",
+                )
+            await _ensure_student_code_unique(db, normalized, exclude_user_id=user.id)
+            user.student_access_code = normalized
     if payload.reset_password is not None:
         user.password_hash = hash_password(payload.reset_password)
 
+    if "summer_profile_id" in payload.model_fields_set:
+        await _validate_summer_profile(db, payload.summer_profile_id)
+
     if payload.course_ids is not None:
-        valid_course_ids = await _validate_course_ids(db, payload.course_ids)
-        await _sync_user_courses(db, user=user, course_ids=valid_course_ids)
+        valid_courses = await _validate_course_ids(db, payload.course_ids)
+        await _sync_user_courses(
+            db,
+            user=user,
+            course_ids=[c.id for c in valid_courses],
+            enrollment_status=payload.enrollment_status or EnrollmentStatus.ACTIVE,
+            summer_profile_id=payload.summer_profile_id,
+            update_summer_profile=("summer_profile_id" in payload.model_fields_set),
+        )
+    elif user.role == UserRole.STUDENT and (
+        payload.enrollment_status is not None
+        or "summer_profile_id" in payload.model_fields_set
+    ):
+        for enr in user.enrollments:
+            if payload.enrollment_status is not None:
+                enr.status = payload.enrollment_status
+            if "summer_profile_id" in payload.model_fields_set:
+                enr.summer_profile_id = payload.summer_profile_id
+        await db.flush()
+
+    if payload.child_student_ids is not None and user.role == UserRole.PARENT:
+        children = await _validate_users_with_role(
+            db,
+            payload.child_student_ids,
+            UserRole.STUDENT,
+            label="estudiantes",
+        )
+        await _sync_parent_children(
+            db, parent=user, student_ids=[c.id for c in children]
+        )
+
+    if payload.parent_ids is not None and user.role == UserRole.STUDENT:
+        parents = await _validate_users_with_role(
+            db,
+            payload.parent_ids,
+            UserRole.PARENT,
+            label="padres/tutores",
+        )
+        await _sync_student_parents(
+            db, student=user, parent_ids=[p.id for p in parents]
+        )
 
     await db.commit()
-    reloaded = await _load_user_with_courses(db, user.id)
+    reloaded = await _load_user_full(db, user.id)
+    assert reloaded is not None
+    return _serialize_admin_user(reloaded)
+
+
+@router.post(
+    "/{user_id}/regenerate-student-code",
+    response_model=AdminUserSchema,
+    status_code=status.HTTP_200_OK,
+    summary="Regenerate a student's simplified access code (ADMIN only)",
+)
+async def regenerate_student_code(
+    user_id: uuid.UUID,
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+    _current_admin: Annotated[User, Depends(require_admin)],
+) -> AdminUserSchema:
+    """Regenerate a unique course+name+number access code for a STUDENT."""
+    user = await _load_user_full(db, user_id)
+    if user is None:
+        raise NotFoundError(
+            message="Usuario no encontrado.",
+            details={"user_id": str(user_id)},
+        )
+    if user.role != UserRole.STUDENT:
+        raise BadRequestError(
+            message="Solo los alumnos tienen código de acceso simplificado.",
+            error_code="NOT_A_STUDENT",
+        )
+
+    active_courses = [
+        enr.course.code
+        for enr in user.enrollments
+        if enr.course is not None
+        and enr.status in (EnrollmentStatus.ACTIVE, EnrollmentStatus.PRE_ENROLLED)
+    ]
+    primary_course_code = sorted(active_courses)[0] if active_courses else None
+
+    user.student_access_code = await generate_unique_student_code(
+        db,
+        first_name=user.first_name,
+        course_code=primary_course_code,
+        exclude_user_id=user.id,
+    )
+    await db.commit()
+    reloaded = await _load_user_full(db, user.id)
     assert reloaded is not None
     return _serialize_admin_user(reloaded)
 

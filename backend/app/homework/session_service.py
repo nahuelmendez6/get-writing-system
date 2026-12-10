@@ -25,6 +25,7 @@ from app.homework.repositories import (
     WeeklyAccessTokenRepository,
     WeeklyClassLogRepository,
 )
+from app.homework.seasonal_service import SeasonalHomeworkService
 from app.homework.student_schemas import (
     StudentGamificationSummarySchema,
     StudentHomeworkSessionResponse,
@@ -111,6 +112,11 @@ class HomeworkSessionService:
 
         profile = course.curriculum_profile
         level_code = profile.code if profile is not None else course.level
+        hint_language = (
+            profile.hint_language
+            if profile is not None and profile.hint_language in ("es", "en", "bilingual")
+            else "es"
+        )
         age_min = profile.age_min if profile is not None else 8
         age_max = profile.age_max if profile is not None else 10
         session_minutes_target = (
@@ -131,10 +137,18 @@ class HomeworkSessionService:
             else StudentGamificationSummarySchema()
         )
 
+        reinforcements = await HomeworkPackRepository.list_pending_reinforcements_for_student(
+            db, student_id=student.id
+        )
+        seasonal_packs = await SeasonalHomeworkService.ensure_seasonal_packs_for_student(
+            db, student=student, ai_client=ai_client
+        )
+
         return StudentHomeworkSessionResponse(
             student_first_name=student.first_name,
             course_name=course.name,
             level_code=level_code,
+            hint_language=hint_language,  # type: ignore[arg-type]
             age_min=age_min,
             age_max=age_max,
             session_minutes_target=session_minutes_target,
@@ -150,6 +164,12 @@ class HomeworkSessionService:
                 if active_pack is not None
                 else None
             ),
+            reinforcement_packs=[
+                sanitize_pack_for_student(r) for r in reinforcements
+            ],
+            seasonal_packs=[
+                sanitize_pack_for_student(s) for s in seasonal_packs
+            ],
         )
 
     @classmethod
@@ -244,6 +264,62 @@ class HomeworkSessionService:
             student_id=current_user.id,
         )
         if latest is None:
+            reinforcements = await HomeworkPackRepository.list_pending_reinforcements_for_student(
+                db, student_id=current_user.id
+            )
+            seasonal_packs = await SeasonalHomeworkService.ensure_seasonal_packs_for_student(
+                db, student=current_user, ai_client=ai_client
+            )
+            fallback_packs = [*reinforcements, *seasonal_packs]
+            if fallback_packs:
+                first = fallback_packs[0]
+                course_ref = first.course if hasattr(first, "course") else None
+                profile_ref = (
+                    course_ref.curriculum_profile
+                    if course_ref is not None
+                    else None
+                )
+                stats = await StudentGamificationRepository.get_by_student_id(
+                    db, student_id=current_user.id
+                )
+                gamification_summary = (
+                    StudentGamificationSummarySchema(
+                        current_streak=stats.current_streak,
+                        longest_streak=stats.longest_streak,
+                        total_stars=stats.total_stars,
+                        badges=list(stats.badges_json or []),
+                    )
+                    if stats is not None
+                    else StudentGamificationSummarySchema()
+                )
+                today = datetime.now(UTC).date()
+                return StudentHomeworkSessionResponse(
+                    student_first_name=current_user.first_name,
+                    course_name=course_ref.name if course_ref else "Get Idiomas",
+                    level_code=profile_ref.code if profile_ref else "GET",
+                    hint_language=(
+                        profile_ref.hint_language  # type: ignore[arg-type]
+                        if profile_ref
+                        and profile_ref.hint_language in ("es", "en", "bilingual")
+                        else "es"
+                    ),
+                    age_min=profile_ref.age_min if profile_ref else 8,
+                    age_max=profile_ref.age_max if profile_ref else 10,
+                    session_minutes_target=(
+                        profile_ref.session_minutes_target if profile_ref else 10
+                    ),
+                    week_start_date=today,
+                    active_day_index=1,
+                    weekly_progress=[],
+                    gamification=gamification_summary,
+                    active_pack=sanitize_pack_for_student(first),
+                    reinforcement_packs=[
+                        sanitize_pack_for_student(r) for r in reinforcements
+                    ],
+                    seasonal_packs=[
+                        sanitize_pack_for_student(s) for s in seasonal_packs
+                    ],
+                )
             raise NotFoundError(
                 message="Aún no tienes deberes semanales publicados.",
                 details={"student_id": str(current_user.id)},

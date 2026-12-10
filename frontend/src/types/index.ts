@@ -1,7 +1,7 @@
 import { CambridgeExam, CambridgeCriterionKey } from './cambridgeCriteria';
 export * from './cambridgeCriteria';
 
-export type UserRole = 'admin' | 'teacher' | 'student';
+export type UserRole = 'admin' | 'teacher' | 'student' | 'parent';
 
 export type CEFRLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
 
@@ -43,10 +43,12 @@ export interface User {
   id: string;
   name: string;
   email: string;
-  dni: string; // Initial password is user's ID/DNI
+  dni: string; // Initial password for teachers/admins
   role: UserRole;
   avatar: string;
   phone?: string;
+  schoolGrade?: string | null;
+  studentAccessCode?: string | null;
   status: 'active' | 'inactive';
   courseIds: string[];
   createdAt: string;

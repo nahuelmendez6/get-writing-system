@@ -10,17 +10,23 @@ export const AUTH_USER_STORAGE_KEY = 'get_auth_user';
 
 export interface AuthenticatedUser {
   id: string;
-  email: string;
+  email: string | null;
   first_name: string;
   full_name: string;
   role: UserRole;
   is_active: boolean;
+  school_grade?: string | null;
+  student_access_code?: string | null;
   created_at: string;
 }
 
 export interface LoginPayload {
   email: string;
   password: string;
+}
+
+export interface StudentCodeLoginPayload {
+  access_code: string;
 }
 
 export interface LoginResponse {
@@ -72,7 +78,6 @@ export function getStoredAuthUser(): AuthenticatedUser | null {
       typeof parsed === 'object' &&
       parsed !== null &&
       typeof (parsed as { id?: unknown }).id === 'string' &&
-      typeof (parsed as { email?: unknown }).email === 'string' &&
       typeof (parsed as { role?: unknown }).role === 'string'
     ) {
       return parsed as AuthenticatedUser;
@@ -139,6 +144,16 @@ async function authRequest<T>(
 export const authApi = {
   async login(payload: LoginPayload): Promise<LoginResponse> {
     const data = await authRequest<LoginResponse>('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    setStoredAccessToken(data.access_token);
+    setStoredAuthUser(data.user);
+    return data;
+  },
+
+  async studentLogin(payload: StudentCodeLoginPayload): Promise<LoginResponse> {
+    const data = await authRequest<LoginResponse>('/auth/student-login', {
       method: 'POST',
       body: JSON.stringify(payload),
     });

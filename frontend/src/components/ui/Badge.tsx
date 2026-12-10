@@ -8,7 +8,8 @@ import {
   CheckCheck,
   Shield, 
   GraduationCap, 
-  BookOpen 
+  BookOpen,
+  Users
 } from 'lucide-react';
 
 interface StatusBadgeProps {
@@ -82,9 +83,14 @@ export const RoleBadge: React.FC<{ role: UserRole; size?: 'sm' | 'md' }> = ({ ro
       icon: BookOpen,
     },
     student: {
-      label: 'Student',
+      label: 'Alumno',
       bg: 'bg-sky-50 text-sky-800 border-sky-200 font-semibold',
       icon: GraduationCap,
+    },
+    parent: {
+      label: 'Familia',
+      bg: 'bg-emerald-50 text-emerald-800 border-emerald-200 font-semibold',
+      icon: Users,
     },
   }[role];
 

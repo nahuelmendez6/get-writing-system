@@ -150,12 +150,18 @@ def _profile_to_context(profile: CurriculumProfile) -> HomeworkProfileContext:
     if not archetypes:
         archetypes = [HomeworkArchetype.MULTIPLE_CHOICE]
 
+    hint_lang: Literal["es", "en", "bilingual"] = (
+        profile.hint_language  # type: ignore[assignment]
+        if profile.hint_language in ("es", "en", "bilingual")
+        else "es"
+    )
     return HomeworkProfileContext(
         code=profile.code,
         name=profile.name,
         age_min=profile.age_min,
         age_max=profile.age_max,
         cefr_level=profile.cefr_level,
+        hint_language=hint_lang,
         session_minutes_target=profile.session_minutes_target,
         allowed_archetypes=archetypes,
         band_defaults=dict(profile.band_defaults or {}),

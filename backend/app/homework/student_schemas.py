@@ -37,6 +37,7 @@ class StudentBaseExercisePublicSchema(BaseModel):
     exercise_id: str = Field(..., min_length=1, max_length=64)
     curriculum_item_code: str = Field(..., min_length=3, max_length=80)
     prompt: str = Field(..., min_length=3, max_length=1500)
+    instruction_es: str | None = Field(default=None, max_length=300)
     audio_text: str | None = Field(default=None, max_length=500)
 
 
@@ -53,7 +54,7 @@ class StudentDialogueResponsePublicSchema(StudentBaseExercisePublicSchema):
     archetype: Literal["dialogue_response"] = "dialogue_response"
     speaker_name: str = Field(..., min_length=1, max_length=60)
     speaker_line: str = Field(..., min_length=2, max_length=400)
-    options: list[str] = Field(..., min_length=2, max_length=3)
+    options: list[str] = Field(..., min_length=2, max_length=4)
 
 
 class StudentFillBlankBankPublicSchema(StudentBaseExercisePublicSchema):
@@ -185,11 +186,13 @@ class StudentHomeworkPackPublicSchema(BaseModel):
 
     id: uuid.UUID
     pack_type: HomeworkPackKind
-    day_index: int = Field(..., ge=1, le=5)
+    day_index: int = Field(..., ge=1, le=30)
     target_date: date
     pack_title: str
     estimated_minutes: int = Field(..., gt=0)
     status: HomeworkPackStatus
+    teacher_note: str | None = None
+    due_date: date | None = None
     completed_at: datetime | None = None
     exercises: list[StudentExercisePublicSchema] = Field(default_factory=list)
     friday_quiz_result: FridayQuizResultSchema | None = None
@@ -203,14 +206,21 @@ class StudentHomeworkSessionResponse(BaseModel):
     student_first_name: str
     course_name: str
     level_code: str
+    hint_language: Literal["es", "en", "bilingual"] = "es"
     age_min: int = Field(..., ge=3)
     age_max: int = Field(..., ge=3)
     session_minutes_target: int = Field(..., gt=0)
     week_start_date: date
-    active_day_index: int = Field(..., ge=1, le=5)
+    active_day_index: int = Field(..., ge=1, le=30)
     weekly_progress: list[WeeklyDayProgressSchema]
     gamification: StudentGamificationSummarySchema
     active_pack: StudentHomeworkPackPublicSchema | None = None
+    reinforcement_packs: list[StudentHomeworkPackPublicSchema] = Field(
+        default_factory=list
+    )
+    seasonal_packs: list[StudentHomeworkPackPublicSchema] = Field(
+        default_factory=list
+    )
 
 
 class StudentAnswerPayload(BaseModel):
@@ -300,11 +310,14 @@ class HomeworkAnswerResultResponse(BaseModel):
 
     pack_id: uuid.UUID
     exercise_id: str
-    attempt_number: int = Field(..., ge=1, le=2)
-    max_attempts: int = Field(..., ge=1, le=2)
+    attempt_number: int = Field(..., ge=1, le=3)
+    max_attempts: int = Field(..., ge=1, le=3)
     is_correct: bool
     allow_retry: bool
     hint: str | None = None
+    explanation: str | None = None
+    system_message: str | None = None
+    is_inertia_warning: bool = False
     feedback_message: str
     correct_answer: dict[str, Any] | None = None
     item_results: list[BucketSortItemGradeSchema] | None = None
@@ -334,6 +347,7 @@ def sanitize_exercise_for_student(
             exercise_id=exercise.exercise_id,
             curriculum_item_code=exercise.curriculum_item_code,
             prompt=exercise.prompt,
+            instruction_es=exercise.instruction_es,
             audio_text=exercise.audio_text,
             options=list(exercise.options),
         )
@@ -343,6 +357,7 @@ def sanitize_exercise_for_student(
             exercise_id=exercise.exercise_id,
             curriculum_item_code=exercise.curriculum_item_code,
             prompt=exercise.prompt,
+            instruction_es=exercise.instruction_es,
             audio_text=exercise.audio_text,
             speaker_name=exercise.speaker_name,
             speaker_line=exercise.speaker_line,
@@ -354,6 +369,7 @@ def sanitize_exercise_for_student(
             exercise_id=exercise.exercise_id,
             curriculum_item_code=exercise.curriculum_item_code,
             prompt=exercise.prompt,
+            instruction_es=exercise.instruction_es,
             audio_text=exercise.audio_text,
             sentence_template=exercise.sentence_template,
             word_bank=list(exercise.word_bank),
@@ -365,6 +381,7 @@ def sanitize_exercise_for_student(
             exercise_id=exercise.exercise_id,
             curriculum_item_code=exercise.curriculum_item_code,
             prompt=exercise.prompt,
+            instruction_es=exercise.instruction_es,
             audio_text=exercise.audio_text,
             scrambled_tokens=list(exercise.scrambled_tokens),
         )
@@ -374,6 +391,7 @@ def sanitize_exercise_for_student(
             exercise_id=exercise.exercise_id,
             curriculum_item_code=exercise.curriculum_item_code,
             prompt=exercise.prompt,
+            instruction_es=exercise.instruction_es,
             audio_text=exercise.audio_text,
             bucket_a_label=exercise.bucket_a_label,
             bucket_b_label=exercise.bucket_b_label,
@@ -388,6 +406,7 @@ def sanitize_exercise_for_student(
             exercise_id=exercise.exercise_id,
             curriculum_item_code=exercise.curriculum_item_code,
             prompt=exercise.prompt,
+            instruction_es=exercise.instruction_es,
             audio_text=exercise.audio_text,
             text=exercise.text,
             gaps=[
@@ -405,6 +424,7 @@ def sanitize_exercise_for_student(
             exercise_id=exercise.exercise_id,
             curriculum_item_code=exercise.curriculum_item_code,
             prompt=exercise.prompt,
+            instruction_es=exercise.instruction_es,
             audio_text=exercise.audio_text,
             target_phoneme=exercise.target_phoneme,
             audio_asset_key=exercise.audio_asset_key,
@@ -432,6 +452,8 @@ def sanitize_pack_for_student(pack: HomeworkPack) -> StudentHomeworkPackPublicSc
         pack_title=pack.pack_title,
         estimated_minutes=pack.estimated_minutes,
         status=pack.status,
+        teacher_note=pack.teacher_note,
+        due_date=pack.due_date,
         completed_at=pack.completed_at,
         exercises=sanitized_exercises,
         friday_quiz_result=quiz_result,

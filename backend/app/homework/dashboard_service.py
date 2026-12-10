@@ -66,6 +66,7 @@ from app.models.academic import (
     Course,
     CourseTeacher,
     EnrollmentStatus,
+    ParentStudentLink,
     User,
     UserRole,
 )
@@ -104,6 +105,8 @@ def _alert_to_schema(alert: TeacherAlert) -> TeacherAlertSchema:
 
 def _summary_to_teacher_schema(
     record: WeeklyFamilySummary,
+    *,
+    parent_emails: list[str] | None = None,
 ) -> WeeklyFamilySummaryTeacherSchema:
     original_blocks = FamilySummaryBlocksSchema.model_validate(record.summary_json)
     edited_blocks = (
@@ -121,6 +124,7 @@ def _summary_to_teacher_schema(
         student_full_name=(
             record.student.full_name if record.student is not None else ""
         ),
+        parent_emails=list(parent_emails or []),
         weekly_log_id=record.weekly_log_id,
         week_start_date=record.weekly_log.week_start_date,
         status=record.status,
@@ -553,7 +557,27 @@ class HomeworkDashboardService:
 
         stmt = stmt.order_by(WeeklyFamilySummary.created_at.desc())
         rows = list((await db.execute(stmt)).scalars().all())
-        return [_summary_to_teacher_schema(r) for r in rows]
+        student_ids = {r.student_id for r in rows}
+        emails_by_student: dict[uuid.UUID, list[str]] = defaultdict(list)
+        if student_ids:
+            link_stmt = (
+                select(ParentStudentLink)
+                .where(ParentStudentLink.student_id.in_(student_ids))
+                .options(selectinload(ParentStudentLink.parent))
+            )
+            for lnk in (await db.execute(link_stmt)).scalars().all():
+                if (
+                    lnk.parent is not None
+                    and lnk.parent.is_active
+                    and lnk.parent.email
+                ):
+                    emails_by_student[lnk.student_id].append(lnk.parent.email)
+        return [
+            _summary_to_teacher_schema(
+                r, parent_emails=emails_by_student.get(r.student_id, [])
+            )
+            for r in rows
+        ]
 
     @classmethod
     async def update_family_summary(
@@ -650,8 +674,30 @@ class HomeworkDashboardService:
             report_url=report_url,
         )
 
+        link_rows = list(
+            (
+                await db.execute(
+                    select(ParentStudentLink)
+                    .where(ParentStudentLink.student_id == record.student_id)
+                    .options(selectinload(ParentStudentLink.parent))
+                )
+            )
+            .scalars()
+            .all()
+        )
+        linked_parent_emails = [
+            lnk.parent.email
+            for lnk in link_rows
+            if lnk.parent is not None and lnk.parent.is_active and lnk.parent.email
+        ]
+        resolved_recipient = (
+            payload.recipient_email
+            if payload.recipient_email and payload.recipient_email.strip()
+            else (linked_parent_emails[0] if linked_parent_emails else None)
+        )
+
         delivery = FamilyEmailSender.send_family_summary_email(
-            recipient_email=payload.recipient_email,
+            recipient_email=resolved_recipient,
             student_first_name=record.student.first_name,
             level_name=level_name,
             week_label=week_label,
@@ -662,7 +708,9 @@ class HomeworkDashboardService:
         await db.commit()
         await db.refresh(record)
         return WeeklyFamilySummarySendResponse(
-            summary=_summary_to_teacher_schema(record),
+            summary=_summary_to_teacher_schema(
+                record, parent_emails=linked_parent_emails
+            ),
             share_token=raw_share_token,
             share_url=report_url,
             whatsapp_text=whatsapp_text,

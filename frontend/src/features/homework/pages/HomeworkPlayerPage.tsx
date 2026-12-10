@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import {
   AlertCircle,
+  ArrowLeft,
   ArrowRight,
   Award,
   CheckCircle2,
@@ -42,12 +43,20 @@ export const DAILY_MISSION_COMPLETE_MESSAGE =
 
 const WEEKDAY_SHORT_LABELS = ['L', 'M', 'X', 'J', 'V'] as const;
 
-type PlayerStage = 'welcome' | 'playing' | 'completed';
+type PlayerStage = 'welcome' | 'playing' | 'review' | 'completed';
+
+interface MissedReviewItem {
+  exercise: StudentExercisePublic;
+  correctAnswerLabel: string | null;
+  explanation: string | null;
+}
 
 export interface HomeworkPlayerPageProps {
-  mode: 'token' | 'jwt';
+  mode: 'token' | 'jwt' | 'parent';
   /** Optional explicit token override (useful in tests). */
   tokenOverride?: string;
+  /** Optional explicit studentId override for parent mode. */
+  studentIdOverride?: string;
   /** Optional injected API client (useful in tests). */
   apiClient?: StudentHomeworkApiClient;
   /** Optional pre-loaded session (useful for SSR/testing). */
@@ -131,11 +140,13 @@ const WeeklyProgressStrip: React.FC<{
 export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
   mode,
   tokenOverride,
+  studentIdOverride,
   apiClient: injectedClient,
   initialSession = null,
 }) => {
-  const params = useParams<{ token?: string }>();
+  const params = useParams<{ token?: string; studentId?: string }>();
   const resolvedToken = tokenOverride ?? params.token ?? '';
+  const resolvedStudentId = studentIdOverride ?? params.studentId ?? '';
 
   const client = useMemo<StudentHomeworkApiClient>(
     () => injectedClient ?? new HttpStudentHomeworkApiClient(),
@@ -145,6 +156,7 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
   const [session, setSession] = useState<StudentHomeworkSessionResponse | null>(
     initialSession,
   );
+  const [selectedPackId, setSelectedPackId] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(initialSession === null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [stage, setStage] = useState<PlayerStage>(() =>
@@ -156,6 +168,12 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
   const [lastResult, setLastResult] = useState<HomeworkAnswerResultResponse | null>(
     null,
   );
+  const [hintAcknowledged, setHintAcknowledged] = useState<boolean>(true);
+  const [missedReviewQueue, setMissedReviewQueue] = useState<MissedReviewItem[]>(
+    [],
+  );
+  const [reviewIndex, setReviewIndex] = useState<number>(0);
+  const [reviewConfirmed, setReviewConfirmed] = useState<boolean>(false);
   const [sessionStarsEarned, setSessionStarsEarned] = useState<number>(0);
   const [sessionNewBadges, setSessionNewBadges] = useState<string[]>([]);
 
@@ -168,7 +186,9 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
       const data =
         mode === 'token'
           ? await client.getSessionByToken(resolvedToken)
-          : await client.getMySession();
+          : mode === 'parent' && client.getParentChildSession
+            ? await client.getParentChildSession(resolvedStudentId)
+            : await client.getMySession();
       setSession(data);
       setStage(
         data.active_pack?.status === 'completed' ? 'completed' : 'welcome',
@@ -187,7 +207,7 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
     } finally {
       setLoading(false);
     }
-  }, [client, mode, resolvedToken]);
+  }, [client, mode, resolvedStudentId, resolvedToken]);
 
   useEffect(() => {
     if (initialSession !== null) {
@@ -201,13 +221,36 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
     : 'primary';
   const isPrimary = theme === 'primary';
 
-  const activePack = session?.active_pack ?? null;
+  const availablePacks = useMemo(() => {
+    if (!session) return [];
+    const list = [];
+    if (session.active_pack) list.push(session.active_pack);
+    for (const rp of session.reinforcement_packs ?? []) {
+      if (!list.some((p) => p.id === rp.id)) {
+        list.push(rp);
+      }
+    }
+    for (const sp of session.seasonal_packs ?? []) {
+      if (!list.some((p) => p.id === sp.id)) {
+        list.push(sp);
+      }
+    }
+    return list;
+  }, [session]);
+
+  const activePack =
+    (selectedPackId
+      ? availablePacks.find((p) => p.id === selectedPackId)
+      : null) ??
+    session?.active_pack ??
+    null;
   const exercises = activePack?.exercises ?? [];
   const currentExercise: StudentExercisePublic | null =
     exercises[currentIndex] ?? null;
 
   const isExerciseLocked = Boolean(
-    lastResult && (lastResult.is_correct || !lastResult.allow_retry),
+    (lastResult && (lastResult.is_correct || !lastResult.allow_retry)) ||
+      (lastResult && !lastResult.is_correct && lastResult.allow_retry && !hintAcknowledged),
   );
 
   const handleStartMission = () => {
@@ -215,6 +258,10 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
     setStage('playing');
     setCurrentIndex(0);
     setLastResult(null);
+    setHintAcknowledged(true);
+    setMissedReviewQueue([]);
+    setReviewIndex(0);
+    setReviewConfirmed(false);
     setSubmitError(null);
   };
 
@@ -237,9 +284,32 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
       const result =
         mode === 'token'
           ? await client.submitAnswerByToken(resolvedToken, payload)
-          : await client.submitMyAnswer(payload);
+          : mode === 'parent' && client.submitParentChildAnswer
+            ? await client.submitParentChildAnswer(resolvedStudentId, payload)
+            : await client.submitMyAnswer(payload);
 
       setLastResult(result);
+      if (!result.is_correct && result.allow_retry) {
+        // Require student to acknowledge the hint before attempting again (anti-inertia)
+        setHintAcknowledged(false);
+      } else {
+        setHintAcknowledged(true);
+      }
+      if (!result.is_correct && !result.allow_retry) {
+        // Queue missed exercise for end-of-session comprehension check
+        setMissedReviewQueue((prev) =>
+          prev.some((m) => m.exercise.exercise_id === currentExercise.exercise_id)
+            ? prev
+            : [
+                ...prev,
+                {
+                  exercise: currentExercise,
+                  correctAnswerLabel: formatRevealedAnswer(result.correct_answer),
+                  explanation: result.explanation ?? null,
+                },
+              ],
+        );
+      }
       if (result.stars_earned > 0) {
         setSessionStarsEarned((prev) => prev + result.stars_earned);
       }
@@ -292,12 +362,20 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
   const handleNextExercise = () => {
     const isLast = currentIndex + 1 >= exercises.length;
     if (isLast || lastResult?.pack_completed) {
+      if (missedReviewQueue.length > 0) {
+        setStage('review');
+        setReviewIndex(0);
+        setReviewConfirmed(false);
+        setLastResult(null);
+        return;
+      }
       setStage('completed');
       setLastResult(null);
       return;
     }
     setCurrentIndex((prev) => prev + 1);
     setLastResult(null);
+    setHintAcknowledged(true);
     setSubmitError(null);
     exerciseStartedAtRef.current = Date.now();
   };
@@ -347,6 +425,22 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
   return (
     <div className={mode === 'token' ? outerBg : 'w-full'} data-player-theme={theme}>
       <div className={containerPadding}>
+        {/* Back bar for Parent Portal guided homework mode */}
+        {mode === 'parent' && (
+          <div className="mb-4 flex items-center justify-between bg-emerald-50 border border-emerald-200 rounded-2xl px-4 py-2.5">
+            <Link
+              to="/parent"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-900 hover:text-emerald-700"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Volver al Área de Familias
+            </Link>
+            <span className="text-[11px] font-semibold text-emerald-700">
+              Modo práctica acompañado
+            </span>
+          </div>
+        )}
+
         {/* Minimal safe header for public /hw/:token view */}
         {mode === 'token' && (
           <header className="flex items-center justify-between mb-5">
@@ -383,6 +477,49 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
               </div>
             )}
           </header>
+        )}
+
+        {/* Mission switcher when student has extra reinforcement / seasonal packs */}
+        {!loading && !errorMessage && session && availablePacks.length > 1 && (
+          <div className="mb-4 flex flex-wrap items-center gap-2">
+            {availablePacks.map((pack) => {
+              const isSelected = activePack?.id === pack.id;
+              const isReinf = pack.pack_type === 'reinforcement';
+              return (
+                <button
+                  key={pack.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedPackId(pack.id);
+                    setStage(pack.status === 'completed' ? 'completed' : 'welcome');
+                    setCurrentIndex(0);
+                    setLastResult(null);
+                    setHintAcknowledged(true);
+                    setMissedReviewQueue([]);
+                  }}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-extrabold border-2 transition-all cursor-pointer ${
+                    isSelected
+                      ? isReinf
+                        ? 'bg-indigo-600 border-indigo-600 text-white shadow-xs'
+                        : 'bg-[#0d3471] border-[#0d3471] text-white shadow-xs'
+                      : isReinf
+                        ? 'bg-indigo-50 border-indigo-200 text-indigo-900 hover:bg-indigo-100'
+                        : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                  }`}
+                >
+                  {isReinf
+                    ? `🎯 Refuerzo: ${pack.pack_title}`
+                    : pack.pack_type === 'summer_review'
+                      ? `☀️ Verano: ${pack.pack_title}`
+                      : pack.pack_type === 'festivity'
+                        ? `🎉 Especial: ${pack.pack_title}`
+                        : pack.pack_type === 'friday_quiz'
+                          ? '★ Mini-Quiz del viernes'
+                          : '📚 Práctica semanal'}
+                </button>
+              );
+            })}
+          </div>
         )}
 
         {/* Loading state */}
@@ -477,7 +614,13 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
                   <Sparkles className="w-3.5 h-3.5" />
                   {activePack.pack_type === 'friday_quiz'
                     ? 'Mini-Quiz del viernes'
-                    : `Día ${activePack.day_index} de 5 · ${activePack.estimated_minutes} min`}
+                    : activePack.pack_type === 'reinforcement'
+                      ? `🎯 Refuerzo de tu profe · ${activePack.estimated_minutes} min`
+                      : activePack.pack_type === 'summer_review'
+                        ? `☀️ Misión de Verano ${activePack.day_index} · ${activePack.estimated_minutes} min`
+                        : activePack.pack_type === 'festivity'
+                          ? `🎉 Actividad especial · ${activePack.estimated_minutes} min`
+                          : `Día ${activePack.day_index} de 5 · ${activePack.estimated_minutes} min`}
                 </span>
                 <h1
                   className={
@@ -491,6 +634,11 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
                 <p className="text-sm sm:text-base text-slate-600">
                   {activePack.pack_title || 'Tu práctica diaria de inglés está lista.'}
                 </p>
+                {activePack.teacher_note && (
+                  <p className="mt-2 inline-block px-4 py-2 rounded-2xl bg-indigo-50 border border-indigo-200 text-xs sm:text-sm font-semibold text-indigo-900">
+                    Nota de tu profe: “{activePack.teacher_note}”
+                  </p>
+                )}
               </div>
 
               {/* Streak & stars summary cards */}
@@ -612,6 +760,12 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
                     : 'rounded-2xl border-slate-200'
                 }`}
               >
+                {currentExercise.instruction_es && (
+                  <div className="mb-4 px-3.5 py-2 rounded-xl bg-sky-50/80 border border-sky-200/80 text-xs font-semibold text-sky-900">
+                    Guía: {currentExercise.instruction_es}
+                  </div>
+                )}
+
                 {renderExerciseCard(currentExercise)}
 
                 {/* Submission error */}
@@ -622,26 +776,56 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
                   </div>
                 )}
 
-                {/* Attempt 1 gentle hint (allow_retry = true) */}
+                {/* Anti-inertia gentle speed warning */}
+                {lastResult?.is_inertia_warning && (
+                  <div
+                    role="status"
+                    className="mt-4 p-3.5 rounded-2xl bg-orange-50 border border-orange-200 text-xs sm:text-sm font-semibold text-orange-900 flex items-center gap-2"
+                  >
+                    <Clock className="w-4 h-4 text-orange-600 flex-shrink-0" />
+                    <span>
+                      ¡Sin prisa! Lee con calma toda la frase antes de responder.
+                    </span>
+                  </div>
+                )}
+
+                {/* Attempt 1 gentle hint (allow_retry = true) + reflexive acknowledgement */}
                 {lastResult && !lastResult.is_correct && lastResult.allow_retry && (
                   <div
                     role="status"
-                    className="mt-5 p-4 rounded-2xl bg-amber-50 border-2 border-amber-300 text-amber-950 space-y-1.5"
+                    className="mt-5 p-4 rounded-2xl bg-amber-50 border-2 border-amber-300 text-amber-950 space-y-2.5"
                   >
                     <div className="flex items-center gap-2 font-extrabold text-sm text-amber-900">
                       <Lightbulb className="w-5 h-5 text-amber-500 flex-shrink-0" />
-                      <span>{lastResult.feedback_message}</span>
+                      <span>
+                        Intento {lastResult.attempt_number} de{' '}
+                        {lastResult.max_attempts} · {lastResult.feedback_message}
+                      </span>
                     </div>
                     {lastResult.hint && (
                       <p className="text-sm font-semibold text-amber-900 pl-7">
                         Pista: {lastResult.hint}
                       </p>
                     )}
+                    {!hintAcknowledged && (
+                      <div className="pl-7 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setHintAcknowledged(true);
+                            exerciseStartedAtRef.current = Date.now();
+                          }}
+                          className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold transition-colors cursor-pointer"
+                        >
+                          He leído la pista, quiero volver a intentarlo
+                        </button>
+                      </div>
+                    )}
                   </div>
                 )}
 
-                {/* Finalized feedback banner (correct or attempt 2 complete) */}
-                {lastResult && isExerciseLocked && (
+                {/* Finalized feedback banner (correct OR Step 3 system pedagogical explanation) */}
+                {lastResult && (lastResult.is_correct || !lastResult.allow_retry) && (
                   <div
                     role="status"
                     className={`mt-5 p-4 sm:p-5 rounded-2xl border-2 space-y-3 ${
@@ -659,10 +843,15 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
                               : 'text-sky-600'
                           }`}
                         />
-                        <div className="space-y-1">
+                        <div className="space-y-1.5">
                           <p className="font-extrabold text-base">
                             {lastResult.feedback_message}
                           </p>
+                          {!lastResult.is_correct && lastResult.system_message && (
+                            <p className="text-xs font-bold uppercase tracking-wide text-[#0d3471]">
+                              {lastResult.system_message}
+                            </p>
+                          )}
                           {!lastResult.is_correct &&
                             formatRevealedAnswer(lastResult.correct_answer) && (
                               <p className="text-sm font-bold text-emerald-800">
@@ -670,6 +859,18 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
                                 {formatRevealedAnswer(lastResult.correct_answer)}
                               </p>
                             )}
+                          {!lastResult.is_correct && lastResult.explanation && (
+                            <p className="text-sm text-slate-800 bg-white/80 rounded-xl p-3 border border-sky-200">
+                              <strong className="text-[#0d3471]">¿Por qué?</strong>{' '}
+                              {lastResult.explanation}
+                            </p>
+                          )}
+                          {!lastResult.is_correct && (
+                            <p className="text-xs text-sky-800 font-semibold">
+                              Repasaremos esta regla al final de la sesión para
+                              asegurarnos de que queda clara.
+                            </p>
+                          )}
                         </div>
                       </div>
 
@@ -698,23 +899,90 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
                     <button
                       type="button"
                       onClick={handleNextExercise}
-                      className={`w-full flex items-center justify-center gap-2 font-extrabold transition-all ${
+                      className={`w-full flex items-center justify-center gap-2 font-extrabold transition-all cursor-pointer ${
                         isPrimary
                           ? 'min-h-[52px] rounded-2xl text-base bg-emerald-600 hover:bg-emerald-700 text-white'
                           : 'min-h-[44px] rounded-xl text-sm bg-[#0d3471] hover:bg-[#092654] text-white'
                       }`}
                     >
                       <span>
-                        {currentIndex + 1 >= exercises.length ||
-                        lastResult.pack_completed
-                          ? 'Ver mi recompensa'
-                          : 'Siguiente ejercicio'}
+                        {!lastResult.is_correct
+                          ? 'Entendido, continuar'
+                          : currentIndex + 1 >= exercises.length ||
+                              lastResult.pack_completed
+                            ? missedReviewQueue.length > 0
+                              ? 'Hacer repaso rápido final'
+                              : 'Ver mi recompensa'
+                            : 'Siguiente ejercicio'}
                       </span>
                       <ArrowRight className="w-5 h-5" />
                     </button>
                   </div>
                 )}
               </div>
+            </section>
+          )}
+
+        {/* End-of-session comprehension check for missed items */}
+        {!loading &&
+          !errorMessage &&
+          session &&
+          stage === 'review' &&
+          missedReviewQueue[reviewIndex] && (
+            <section className="bg-white border-2 border-indigo-200 rounded-3xl p-6 sm:p-8 shadow-sm space-y-5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 text-indigo-800 text-xs font-extrabold">
+                  <Lightbulb className="w-3.5 h-3.5" />
+                  Repaso de comprensión ({reviewIndex + 1} /{' '}
+                  {missedReviewQueue.length})
+                </span>
+              </div>
+
+              <div className="space-y-2">
+                <h2 className="text-lg font-extrabold text-slate-900">
+                  {missedReviewQueue[reviewIndex].exercise.prompt}
+                </h2>
+                {missedReviewQueue[reviewIndex].explanation && (
+                  <p className="text-sm text-slate-700 bg-indigo-50/70 border border-indigo-100 rounded-2xl p-4">
+                    <strong className="text-indigo-900">Regla clave:</strong>{' '}
+                    {missedReviewQueue[reviewIndex].explanation}
+                  </p>
+                )}
+                {missedReviewQueue[reviewIndex].correctAnswerLabel && (
+                  <p className="text-sm font-bold text-emerald-800">
+                    Forma correcta:{' '}
+                    {missedReviewQueue[reviewIndex].correctAnswerLabel}
+                  </p>
+                )}
+              </div>
+
+              <label className="flex items-center gap-2.5 text-sm font-semibold text-slate-800 cursor-pointer p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <input
+                  type="checkbox"
+                  checked={reviewConfirmed}
+                  onChange={(e) => setReviewConfirmed(e.target.checked)}
+                  className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-600"
+                />
+                He revisado la explicación y entiendo por qué es la respuesta correcta
+              </label>
+
+              <button
+                type="button"
+                disabled={!reviewConfirmed}
+                onClick={() => {
+                  if (reviewIndex + 1 < missedReviewQueue.length) {
+                    setReviewIndex((prev) => prev + 1);
+                    setReviewConfirmed(false);
+                  } else {
+                    setStage('completed');
+                  }
+                }}
+                className="w-full min-h-[50px] rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm disabled:opacity-40 cursor-pointer"
+              >
+                {reviewIndex + 1 < missedReviewQueue.length
+                  ? 'Siguiente punto de repaso'
+                  : '¡Listo! Ver mi recompensa'}
+              </button>
             </section>
           )}
 

@@ -65,7 +65,8 @@ class CurriculumUnitSchema(BaseModel):
     code: str
     title: str
     unit_type: UnitType
-    term: int = Field(..., ge=1, le=3)
+    term: int = Field(..., ge=1, le=4)
+    season_tag: str | None = None
     sort_order: int
     paired_unit_code: str | None = None
     items: list[CurriculumItemSchema] = Field(default_factory=list)
@@ -83,7 +84,8 @@ class CurriculumUnitTreeSchema(BaseModel):
     code: str
     title: str
     unit_type: UnitType
-    term: int = Field(..., ge=1, le=3)
+    term: int = Field(..., ge=1, le=4)
+    season_tag: str | None = None
     sort_order: int
     paired_unit_code: str | None = None
     items: list[CurriculumItemTreeSchema] = Field(default_factory=list)

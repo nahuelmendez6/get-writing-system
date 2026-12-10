@@ -24,6 +24,7 @@ interface AuthContextType {
   isAuthenticated: boolean;
   isAuthLoading: boolean;
   login: (email: string, password: string) => Promise<boolean>;
+  studentLogin: (accessCode: string) => Promise<boolean>;
   logout: () => void;
   refreshCurrentUser: () => Promise<void>;
 }
@@ -35,10 +36,12 @@ function mapAuthenticatedUser(authUser: AuthenticatedUser): User {
   return {
     id: authUser.id,
     name: authUser.full_name,
-    email: authUser.email,
+    email: authUser.email ?? authUser.student_access_code ?? '',
     dni: '',
     role: authUser.role,
     avatar: `https://ui-avatars.com/api/?name=${initials}&background=0d3471&color=fff&bold=true`,
+    schoolGrade: authUser.school_grade ?? null,
+    studentAccessCode: authUser.student_access_code ?? null,
     status: authUser.is_active ? 'active' : 'inactive',
     courseIds: [],
     createdAt: authUser.created_at,
@@ -111,6 +114,27 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     }
   };
 
+  const studentLogin = async (accessCode: string): Promise<boolean> => {
+    try {
+      const result = await authApi.studentLogin({ access_code: accessCode });
+      const mapped = mapAuthenticatedUser(result.user);
+      setCurrentUser(mapped);
+      showToast(
+        'success',
+        '¡Hola!',
+        `Bienvenido/a, ${result.user.first_name}. ¡A practicar!`,
+      );
+      return true;
+    } catch (err) {
+      const message =
+        err instanceof HomeworkApiError
+          ? err.message
+          : 'Código de alumno no reconocido. Revisa las letras y números.';
+      showToast('error', 'Código incorrecto', message);
+      return false;
+    }
+  };
+
   const logout = useCallback(() => {
     authApi.logout();
     setCurrentUser(null);
@@ -128,6 +152,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         isAuthenticated,
         isAuthLoading,
         login,
+        studentLogin,
         logout,
         refreshCurrentUser,
       }}

@@ -7,6 +7,8 @@ import {
   Clock,
   Layers,
   Link2,
+  Sparkles,
+  Sun,
   Volume2,
 } from 'lucide-react';
 import type { CurriculumUnitTree, UnitType } from '../types/homework';
@@ -43,6 +45,14 @@ const UNIT_TYPE_STYLES: Record<
   phonics: {
     badge: 'bg-amber-50 text-amber-800 border-amber-200',
     icon: Volume2,
+  },
+  festivity: {
+    badge: 'bg-rose-50 text-rose-800 border-rose-200',
+    icon: Sparkles,
+  },
+  summer_review: {
+    badge: 'bg-orange-50 text-orange-800 border-orange-200',
+    icon: Sun,
   },
 };
 

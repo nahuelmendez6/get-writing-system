@@ -3,7 +3,14 @@
  * Never import Writing evaluation types or expose learning_band in student-facing modules.
  */
 
-export type UnitType = 'book' | 'bridging' | 'phonics';
+export type UnitType =
+  | 'book'
+  | 'bridging'
+  | 'phonics'
+  | 'festivity'
+  | 'summer_review';
+
+export type SeasonalPeriodType = 'christmas' | 'easter' | 'summer';
 
 export type CurriculumItemType =
   | 'vocabulary'
@@ -50,7 +57,8 @@ export interface CurriculumUnitTree {
   code: string;
   title: string;
   unit_type: UnitType;
-  term: 1 | 2 | 3;
+  term: 1 | 2 | 3 | 4;
+  season_tag?: SeasonalPeriodType | null;
   sort_order: number;
   paired_unit_code: string | null;
   items: CurriculumItemTree[];
@@ -159,5 +167,37 @@ export interface HomeworkCourseOption {
   curriculum_profile_id: string | null;
 }
 
+export interface SeasonalPlanUpsertPayload {
+  course_id?: string | null;
+  curriculum_profile_id: string;
+  period_type: SeasonalPeriodType;
+  title: string;
+  description?: string;
+  curriculum_item_ids: string[];
+  total_sessions: number;
+  is_published: boolean;
+  open_for_pre_enrolled: boolean;
+  available_from?: string | null;
+  available_until?: string | null;
+}
+
+export interface SeasonalPlan {
+  id: string;
+  course_id: string | null;
+  curriculum_profile_id: string;
+  period_type: SeasonalPeriodType;
+  title: string;
+  description: string;
+  curriculum_item_ids: string[];
+  total_sessions: number;
+  is_published: boolean;
+  open_for_pre_enrolled: boolean;
+  available_from: string | null;
+  available_until: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 export type UnitTypeFilter = 'all' | UnitType;
-export type TermFilter = 'all' | 1 | 2 | 3;
+export type TermFilter = 'all' | 1 | 2 | 3 | 4;
+export type SeasonSubFilter = 'all' | 'regular' | 'christmas' | 'easter';

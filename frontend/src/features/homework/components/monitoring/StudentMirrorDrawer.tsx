@@ -7,6 +7,7 @@ import {
   Lightbulb,
   Loader2,
   Star,
+  Target,
   X,
   XCircle,
 } from 'lucide-react';
@@ -22,6 +23,7 @@ interface StudentMirrorDrawerProps {
   error: string | null;
   mirror: StudentMirrorViewResponse | null;
   onClose: () => void;
+  onSendReinforcement?: (curriculumItemId?: string) => void;
 }
 
 const MASTERY_BADGE_STYLES: Record<
@@ -71,6 +73,7 @@ export const StudentMirrorDrawer: React.FC<StudentMirrorDrawerProps> = ({
   error,
   mirror,
   onClose,
+  onSendReinforcement,
 }) => {
   if (!isOpen) {
     return null;
@@ -195,11 +198,26 @@ export const StudentMirrorDrawer: React.FC<StudentMirrorDrawerProps> = ({
                               {item.interval_days}d
                             </p>
                           </div>
-                          <span
-                            className={`px-2.5 py-1 rounded-full text-xs font-bold border ${style.classes}`}
-                          >
-                            {style.label} ({Math.round(item.mastery_score)}%)
-                          </span>
+                          <div className="flex items-center gap-2">
+                            <span
+                              className={`px-2.5 py-1 rounded-full text-xs font-bold border ${style.classes}`}
+                            >
+                              {style.label} ({Math.round(item.mastery_score)}%)
+                            </span>
+                            {onSendReinforcement && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  onSendReinforcement(item.curriculum_item_id)
+                                }
+                                title="Enviar ejercicio de refuerzo de este tema"
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0d3471]/10 text-[#0d3471] hover:bg-[#0d3471] hover:text-white text-[11px] font-bold transition-colors cursor-pointer"
+                              >
+                                <Target className="w-3 h-3" />
+                                Reforzar
+                              </button>
+                            )}
+                          </div>
                         </div>
                       );
                     })}
@@ -311,6 +329,13 @@ export const StudentMirrorDrawer: React.FC<StudentMirrorDrawerProps> = ({
                                           <span className="truncate">
                                             {formatStudentAnswer(att.student_answer_json)}
                                           </span>
+                                          {!att.is_correct &&
+                                            att.response_time_ms > 0 &&
+                                            att.response_time_ms < 2000 && (
+                                              <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-bold flex-shrink-0">
+                                                Posible inercia (&lt;2s)
+                                              </span>
+                                            )}
                                         </div>
                                         <span className="text-[11px] opacity-75 flex-shrink-0">
                                           {(att.response_time_ms / 1000).toFixed(1)}s

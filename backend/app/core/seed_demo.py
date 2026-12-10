@@ -16,6 +16,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.security import hash_password
+from app.core.student_code import build_parent_initial_password
 from app.homework.models import CurriculumProfile
 from app.homework.seeds.loader import load_curriculum_seed, parse_seed_file
 from app.models.academic import (
@@ -24,6 +25,7 @@ from app.models.academic import (
     CourseTeacher,
     EnrollmentStatus,
     LearningBand,
+    ParentStudentLink,
     User,
     UserRole,
 )
@@ -46,6 +48,8 @@ class SeedAccountSpec:
     initial_dni: str
     role: UserRole
     birth_date: date | None = None
+    school_grade: str | None = None
+    student_access_code: str | None = None
     learning_band: LearningBand | None = None
 
 
@@ -71,6 +75,8 @@ DEMO_ACCOUNTS: tuple[SeedAccountSpec, ...] = (
         initial_dni="30000001",
         role=UserRole.STUDENT,
         birth_date=date(2017, 4, 12),
+        school_grade="3º Primaria",
+        student_access_code="GET3-LUCAS-01",
         learning_band=LearningBand.CORE,
     ),
     SeedAccountSpec(
@@ -80,6 +86,8 @@ DEMO_ACCOUNTS: tuple[SeedAccountSpec, ...] = (
         initial_dni="30000002",
         role=UserRole.STUDENT,
         birth_date=date(2017, 9, 3),
+        school_grade="3º Primaria",
+        student_access_code="GET3-MIA-01",
         learning_band=LearningBand.SUPPORT,
     ),
     SeedAccountSpec(
@@ -89,7 +97,16 @@ DEMO_ACCOUNTS: tuple[SeedAccountSpec, ...] = (
         initial_dni="30000003",
         role=UserRole.STUDENT,
         birth_date=date(2016, 11, 20),
+        school_grade="4º Primaria",
+        student_access_code="GET3-HUGO-01",
         learning_band=LearningBand.PLUS,
+    ),
+    SeedAccountSpec(
+        email="maria.martin@familia.getidiomas.com",
+        first_name="María",
+        full_name="María Martín",
+        initial_dni=build_parent_initial_password("Lucas Martín", "Lucas"),
+        role=UserRole.PARENT,
     ),
 )
 
@@ -112,9 +129,16 @@ class DemoSeedReport:
 
 
 async def _upsert_user(db: AsyncSession, spec: SeedAccountSpec) -> tuple[User, bool]:
-    stmt = select(User).where(func.lower(User.email) == spec.email.lower())
+    stmt = select(User).where(
+        User.email.is_not(None),
+        func.lower(User.email) == spec.email.lower(),
+    )
     existing = (await db.execute(stmt)).scalar_one_or_none()
     if existing is not None:
+        if spec.school_grade and not existing.school_grade:
+            existing.school_grade = spec.school_grade
+        if spec.student_access_code and not existing.student_access_code:
+            existing.student_access_code = spec.student_access_code
         return existing, False
 
     user = User(
@@ -125,6 +149,8 @@ async def _upsert_user(db: AsyncSession, spec: SeedAccountSpec) -> tuple[User, b
         role=spec.role,
         is_active=True,
         birth_date=spec.birth_date,
+        school_grade=spec.school_grade,
+        student_access_code=spec.student_access_code,
     )
     db.add(user)
     await db.flush()
@@ -215,6 +241,28 @@ async def seed_demo_data(
             )
             await db.flush()
             report.enrollments_created += 1
+
+    # Link demo parent María Martín to Lucas Martín
+    parent_user = users_by_email.get("maria.martin@familia.getidiomas.com")
+    lucas_user = users_by_email.get("lucas@getidiomas.com")
+    if parent_user is not None and lucas_user is not None:
+        existing_link = (
+            await db.execute(
+                select(ParentStudentLink).where(
+                    ParentStudentLink.parent_id == parent_user.id,
+                    ParentStudentLink.student_id == lucas_user.id,
+                )
+            )
+        ).scalar_one_or_none()
+        if existing_link is None:
+            db.add(
+                ParentStudentLink(
+                    parent_id=parent_user.id,
+                    student_id=lucas_user.id,
+                    relationship_label="Madre",
+                )
+            )
+            await db.flush()
 
     return report
 

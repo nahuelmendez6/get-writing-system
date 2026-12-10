@@ -191,15 +191,26 @@ def test_option_index_and_duplicate_option_validators() -> None:
             }
         )
 
-    # DialogueResponse accepts at most 3 options
+    # DialogueResponse accepts up to 4 options and rejects 5
+    valid_dlg4 = DialogueResponseExercise.model_validate(
+        {
+            **_base("ex-dlg-4"),
+            "archetype": "dialogue_response",
+            "speaker_name": "Doctor",
+            "speaker_line": "What's the matter?",
+            "options": ["A", "B", "C", "D"],
+            "correct_option_index": 0,
+        }
+    )
+    assert len(valid_dlg4.options) == 4
     with pytest.raises(ValidationError):
         DialogueResponseExercise.model_validate(
             {
-                **_base("ex-dlg-4"),
+                **_base("ex-dlg-5"),
                 "archetype": "dialogue_response",
                 "speaker_name": "Doctor",
                 "speaker_line": "What's the matter?",
-                "options": ["A", "B", "C", "D"],
+                "options": ["A", "B", "C", "D", "E"],
                 "correct_option_index": 0,
             }
         )

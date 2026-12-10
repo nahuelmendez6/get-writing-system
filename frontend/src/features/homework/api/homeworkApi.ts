@@ -5,6 +5,9 @@ import type {
   CurriculumProfileTree,
   HomeworkCourseOption,
   LearningBandUpdatePayload,
+  SeasonalPeriodType,
+  SeasonalPlan,
+  SeasonalPlanUpsertPayload,
   StandardApiErrorPayload,
   WeeklyClassLog,
   WeeklyClassLogCreatePayload,
@@ -58,6 +61,12 @@ export interface HomeworkApiClient {
   ): Promise<WeeklyClassLog>;
   publishWeeklyLog(logId: string): Promise<WeeklyClassLogPublishResponse>;
   listTeacherCourses?(): Promise<HomeworkCourseOption[]>;
+  upsertSeasonalPlan?(payload: SeasonalPlanUpsertPayload): Promise<SeasonalPlan>;
+  listSeasonalPlans?(params?: {
+    courseId?: string;
+    curriculumProfileId?: string;
+    periodType?: SeasonalPeriodType;
+  }): Promise<SeasonalPlan[]>;
 }
 
 function isStandardErrorPayload(value: unknown): value is StandardApiErrorPayload {
@@ -304,6 +313,32 @@ export class HttpHomeworkApiClient implements HomeworkApiClient {
       level: course.level,
       curriculum_profile_id: course.curriculum_profile_id,
     }));
+  }
+
+  public async upsertSeasonalPlan(
+    payload: SeasonalPlanUpsertPayload,
+  ): Promise<SeasonalPlan> {
+    return this.request<SeasonalPlan>('/api/v1/homework/seasonal-plans', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  public async listSeasonalPlans(params?: {
+    courseId?: string;
+    curriculumProfileId?: string;
+    periodType?: SeasonalPeriodType;
+  }): Promise<SeasonalPlan[]> {
+    const search = new URLSearchParams();
+    if (params?.courseId) search.set('course_id', params.courseId);
+    if (params?.curriculumProfileId) {
+      search.set('curriculum_profile_id', params.curriculumProfileId);
+    }
+    if (params?.periodType) search.set('period_type', params.periodType);
+    const qs = search.toString() ? `?${search.toString()}` : '';
+    return this.request<SeasonalPlan[]>(
+      `/api/v1/homework/seasonal-plans${qs}`,
+    );
   }
 }
 

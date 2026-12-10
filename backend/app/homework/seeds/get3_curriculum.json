@@ -6,6 +6,7 @@
     "age_min": 8,
     "age_max": 10,
     "cefr_level": "A1+",
+    "hint_language": "es",
     "session_minutes_target": 10,
     "exercises_per_daily_pack": 7,
     "exercises_per_friday_quiz": 10,
@@ -21,7 +22,7 @@
       "support": {
         "principle": "Support changes how students reach the target, never what the target is.",
         "word_bank_mode": "visible_with_hints",
-        "max_options": 3,
+        "max_options": 4,
         "provide_sentence_starters": true,
         "show_rule_cue_card": true,
         "allow_free_typing": false
@@ -29,7 +30,7 @@
       "core": {
         "principle": "Standard GET 3 and Cambridge A1 Movers target format.",
         "word_bank_mode": "standard",
-        "max_options": 3,
+        "max_options": 4,
         "provide_sentence_starters": false,
         "show_rule_cue_card": false,
         "allow_free_typing": false
@@ -2174,6 +2175,156 @@
             "GET3-BM2-WHY-BECAUSE-DEFS"
           ],
           "sort_order": 4
+        }
+      ]
+    },
+    {
+      "code": "GET3-FEST-XMAS",
+      "title": "Festivity T1: Christmas Traditions & Winter Fun",
+      "unit_type": "festivity",
+      "term": 1,
+      "season_tag": "christmas",
+      "sort_order": 90,
+      "paired_unit_code": null,
+      "items": [
+        {
+          "code": "GET3-FEST-XMAS-VOCAB",
+          "title": "Christmas vocabulary, winter gifts & festive wishes",
+          "item_type": "vocabulary",
+          "target_content": {
+            "vocabulary": [
+              "Christmas tree",
+              "Father Christmas",
+              "presents",
+              "stocking",
+              "snowman",
+              "reindeer",
+              "sleigh",
+              "Christmas crackers",
+              "mince pies",
+              "tinsel",
+              "carols",
+              "winter holidays"
+            ],
+            "structures": [
+              "What would you like for Christmas?",
+              "We decorate the Christmas tree in December.",
+              "Happy Christmas!"
+            ]
+          },
+          "common_traps": [
+            "Using American 'Santa Claus' or 'Merry' only instead of recognising British 'Father Christmas' and 'Happy Christmas'.",
+            "Writing 'on December' instead of 'in December'."
+          ],
+          "scaffolding_rules": {
+            "support": "Use visual clues and a visible 4-word bank with Spanish hints.",
+            "core": "Combine Christmas vocabulary with 'in December / on Christmas Day' prepositions.",
+            "plus": "Write/order full polite Christmas gift dialogues using 'I'd like...'."
+          },
+          "few_shot_examples": [],
+          "recycles_item_codes": ["GET3-U1-VOCAB-SUBJECTS"],
+          "sort_order": 1
+        }
+      ]
+    },
+    {
+      "code": "GET3-FEST-EASTER",
+      "title": "Festivity T2: Easter Egg Hunt & Springtime",
+      "unit_type": "festivity",
+      "term": 2,
+      "season_tag": "easter",
+      "sort_order": 90,
+      "paired_unit_code": null,
+      "items": [
+        {
+          "code": "GET3-FEST-EASTER-HUNT",
+          "title": "Easter eggs, spring nature & prepositions of place",
+          "item_type": "vocabulary",
+          "target_content": {
+            "vocabulary": [
+              "Easter bunny",
+              "chocolate egg",
+              "basket",
+              "chick",
+              "lamb",
+              "spring flowers",
+              "garden",
+              "behind",
+              "under",
+              "between",
+              "in front of"
+            ],
+            "structures": [
+              "The chocolate egg is behind the flowers.",
+              "How many eggs are there in the basket?",
+              "There are five eggs under the tree."
+            ]
+          },
+          "common_traps": [
+            "Confusing 'there is' (singular) and 'there are' (plural) when counting Easter eggs.",
+            "Confusing 'under' and 'behind' in garden location clues."
+          ],
+          "scaffolding_rules": {
+            "support": "Provide 4 clear options with Spanish preposition hints.",
+            "core": "Combine Easter nouns with 'there is / there are' and place prepositions.",
+            "plus": "Short Easter garden treasure-hunt cloze with 1-3 word gaps."
+          },
+          "few_shot_examples": [],
+          "recycles_item_codes": ["GET3-U1-VOCAB-SUBJECTS"],
+          "sort_order": 1
+        }
+      ]
+    },
+    {
+      "code": "GET3-SUMMER-REVIEW",
+      "title": "Vacaciones de Verano: Resumen Integral GET 3",
+      "unit_type": "summer_review",
+      "term": 4,
+      "season_tag": "summer",
+      "sort_order": 100,
+      "paired_unit_code": null,
+      "items": [
+        {
+          "code": "GET3-SUMMER-ANNUAL-MIX",
+          "title": "Resumen anual: rutinas, reglas, pasado y vocabulario clave",
+          "item_type": "grammar",
+          "target_content": {
+            "vocabulary": [
+              "holiday",
+              "beach",
+              "swimming pool",
+              "ice cream",
+              "suncream",
+              "sunglasses",
+              "timetable",
+              "biscuits",
+              "crisps",
+              "trainers"
+            ],
+            "structures": [
+              "You mustn't run by the swimming pool.",
+              "You don't have to wear a uniform in summer.",
+              "Yesterday we went to the beach and ate ice cream.",
+              "Can I have an ice cream, please?"
+            ]
+          },
+          "common_traps": [
+            "Confusing 'mustn't' (prohibición) with 'don't have to' (no es obligatorio).",
+            "Using American 'vacation' instead of British 'holiday'.",
+            "Forgetting irregular past tense forms (went, ate, saw) when talking about summer trips."
+          ],
+          "scaffolding_rules": {
+            "support": "Mix T1-T3 core vocabulary and simple grammar with Spanish hints and clear rules.",
+            "core": "Balanced annual review blending modal rules, polite requests, and past simple.",
+            "plus": "Multi-topic summer story cloze and sentence building recycling T1, T2, and T3."
+          },
+          "few_shot_examples": [],
+          "recycles_item_codes": [
+            "GET3-U1-VOCAB-SUBJECTS",
+            "GET3-BM2-MUSTNT-VS-DONT-HAVE-TO",
+            "GET3-BM4-IRREGULAR-HEROES"
+          ],
+          "sort_order": 1
         }
       ]
     }

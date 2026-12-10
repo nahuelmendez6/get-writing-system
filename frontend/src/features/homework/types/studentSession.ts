@@ -9,7 +9,13 @@
 
 import type { BucketKey } from './exercises';
 
-export type HomeworkPackKind = 'daily' | 'friday_quiz' | 'phonics';
+export type HomeworkPackKind =
+  | 'daily'
+  | 'friday_quiz'
+  | 'phonics'
+  | 'reinforcement'
+  | 'festivity'
+  | 'summer_review';
 
 export type HomeworkPackStatus =
   | 'pending'
@@ -22,6 +28,7 @@ export interface StudentBaseExercisePublic {
   exercise_id: string;
   curriculum_item_code: string;
   prompt: string;
+  instruction_es?: string | null;
   audio_text: string | null;
 }
 
@@ -111,6 +118,8 @@ export interface StudentHomeworkPackPublic {
   pack_title: string;
   estimated_minutes: number;
   status: HomeworkPackStatus;
+  teacher_note?: string | null;
+  due_date?: string | null;
   completed_at: string | null;
   exercises: StudentExercisePublic[];
 }
@@ -119,6 +128,7 @@ export interface StudentHomeworkSessionResponse {
   student_first_name: string;
   course_name: string;
   level_code: string;
+  hint_language?: 'es' | 'en' | 'bilingual';
   age_min: number;
   age_max: number;
   session_minutes_target: number;
@@ -127,6 +137,8 @@ export interface StudentHomeworkSessionResponse {
   weekly_progress: WeeklyDayProgress[];
   gamification: StudentGamificationSummary;
   active_pack: StudentHomeworkPackPublic | null;
+  reinforcement_packs?: StudentHomeworkPackPublic[];
+  seasonal_packs?: StudentHomeworkPackPublic[];
 }
 
 export interface StudentAnswerPayload {
@@ -167,6 +179,9 @@ export interface HomeworkAnswerResultResponse {
   is_correct: boolean;
   allow_retry: boolean;
   hint: string | null;
+  explanation?: string | null;
+  system_message?: string | null;
+  is_inertia_warning?: boolean;
   feedback_message: string;
   correct_answer: Record<string, unknown> | null;
   item_results: BucketSortItemGrade[] | null;

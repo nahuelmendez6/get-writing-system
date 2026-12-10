@@ -82,12 +82,21 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
     },
   ];
 
+  const parentSections: NavSection[] = [
+    {
+      title: 'Área de Familias',
+      items: [{ to: '/parent', label: 'Mis Hijos y Deberes', icon: Users }],
+    },
+  ];
+
   const sections =
     role === 'admin'
       ? adminSections
       : role === 'teacher'
         ? teacherSections
-        : studentSections;
+        : role === 'parent'
+          ? parentSections
+          : studentSections;
 
   return (
     <>

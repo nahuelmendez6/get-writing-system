@@ -173,6 +173,7 @@ export interface WeeklyFamilySummaryTeacher {
   student_id: string;
   student_first_name: string;
   student_full_name: string;
+  parent_emails?: string[];
   weekly_log_id: string;
   week_start_date: string;
   status: FamilySummaryStatus;

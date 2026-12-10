@@ -13,15 +13,19 @@ import {
   Flame,
   Loader2,
   Mail,
+  MessageSquare,
+  Target,
   Users,
 } from 'lucide-react';
 import { adminApi, type CourseSummary } from '../../../services/adminApi';
+import { CommunicationsPanel } from '../../communications/CommunicationsPanel';
 import { HomeworkApiError } from '../api/homeworkApi';
 import {
   HttpHomeworkMonitoringApiClient,
   type HomeworkMonitoringApiClient,
 } from '../api/monitoringApi';
 import { FamilySummariesTab } from '../components/monitoring/FamilySummariesTab';
+import { SendReinforcementModal } from '../components/monitoring/SendReinforcementModal';
 import { StudentMirrorDrawer } from '../components/monitoring/StudentMirrorDrawer';
 import type {
   CourseDashboardStudentRow,
@@ -33,7 +37,7 @@ import type {
 
 const DAY_HEADERS = ['L', 'M', 'X', 'J'] as const;
 
-type DashboardTab = 'matrix' | 'families';
+type DashboardTab = 'matrix' | 'families' | 'communications';
 
 export interface HomeworkCourseDashboardPageProps {
   courseId?: string;
@@ -54,6 +58,17 @@ export const HomeworkCourseDashboardPage: React.FC<
     () => injectedClient ?? new HttpHomeworkMonitoringApiClient(),
     [injectedClient],
   );
+
+  // Reinforcement modal state
+  const [reinforcementTarget, setReinforcementTarget] = useState<{
+    studentId: string;
+    studentName: string;
+    preselectedItemId?: string | null;
+  } | null>(null);
+  const [reinforcementNotice, setReinforcementNotice] = useState<string | null>(
+    null,
+  );
+  const [commStudentId, setCommStudentId] = useState<string | null>(null);
 
   const [courses, setCourses] = useState<CourseSummary[]>([]);
   const [selectedCourseId, setSelectedCourseId] = useState<string>(
@@ -375,6 +390,22 @@ export const HomeworkCourseDashboardPage: React.FC<
         </div>
       )}
 
+      {reinforcementNotice && (
+        <div
+          role="status"
+          className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-900 flex items-center justify-between gap-3"
+        >
+          <span>{reinforcementNotice}</span>
+          <button
+            type="button"
+            onClick={() => setReinforcementNotice(null)}
+            className="text-emerald-700 hover:text-emerald-950 font-bold cursor-pointer"
+          >
+            Cerrar
+          </button>
+        </div>
+      )}
+
       {!loading && !loadingCourses && !error && dashboard && (
         <>
           {/* Top Active Alerts section */}
@@ -469,6 +500,21 @@ export const HomeworkCourseDashboardPage: React.FC<
               <Mail className="w-4 h-4" />
               Resúmenes para familias ({summaries.length})
             </button>
+            <button
+              type="button"
+              onClick={() => {
+                setCommStudentId(null);
+                setActiveTab('communications');
+              }}
+              className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-all cursor-pointer ${
+                activeTab === 'communications'
+                  ? 'bg-sky-600 text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+              }`}
+            >
+              <MessageSquare className="w-4 h-4" />
+              Comunicaciones
+            </button>
           </div>
 
           {activeTab === 'matrix' ? (
@@ -497,6 +543,31 @@ export const HomeworkCourseDashboardPage: React.FC<
                       >
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setCommStudentId(row.student_id);
+                                setActiveTab('communications');
+                              }}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 text-xs font-bold text-emerald-800 hover:bg-emerald-100 cursor-pointer"
+                            >
+                              <MessageSquare className="w-3.5 h-3.5" />
+                              Mensaje
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setReinforcementTarget({
+                                  studentId: row.student_id,
+                                  studentName: row.full_name,
+                                  preselectedItemId: null,
+                                })
+                              }
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 text-xs font-bold text-indigo-800 hover:bg-indigo-100 cursor-pointer"
+                            >
+                              <Target className="w-3.5 h-3.5" />
+                              Refuerzo
+                            </button>
                             <button
                               type="button"
                               onClick={() => void handleOpenMirror(row)}
@@ -572,6 +643,31 @@ export const HomeworkCourseDashboardPage: React.FC<
                             </button>
                             <button
                               type="button"
+                              onClick={() => {
+                                setCommStudentId(row.student_id);
+                                setActiveTab('communications');
+                              }}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 text-xs font-bold text-emerald-800 hover:bg-emerald-100 cursor-pointer"
+                            >
+                              <MessageSquare className="w-3.5 h-3.5" />
+                              Mensaje
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setReinforcementTarget({
+                                  studentId: row.student_id,
+                                  studentName: row.full_name,
+                                  preselectedItemId: null,
+                                })
+                              }
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 text-xs font-bold text-indigo-800 hover:bg-indigo-100 cursor-pointer"
+                            >
+                              <Target className="w-3.5 h-3.5" />
+                              Refuerzo
+                            </button>
+                            <button
+                              type="button"
                               onClick={() => void handleOpenMirror(row)}
                               className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#0d3471] text-white text-xs font-bold hover:bg-[#092654]"
                             >
@@ -586,11 +682,23 @@ export const HomeworkCourseDashboardPage: React.FC<
                 </table>
               </div>
             </div>
-          ) : (
+          ) : activeTab === 'families' ? (
             <FamilySummariesTab
               summaries={summaries}
               onSaveEdit={handleSaveSummaryEdit}
               onSendSummary={handleSendSummary}
+            />
+          ) : (
+            <CommunicationsPanel
+              mode="teacher"
+              courseId={dashboard.course_id}
+              students={dashboard.students.map((s) => ({
+                studentId: s.student_id,
+                studentName: s.full_name,
+                courseId: dashboard.course_id,
+                courseName: dashboard.course_name,
+              }))}
+              preselectedStudentId={commStudentId}
             />
           )}
         </>
@@ -603,7 +711,40 @@ export const HomeworkCourseDashboardPage: React.FC<
         error={mirrorError}
         mirror={mirrorData}
         onClose={() => setMirrorOpen(false)}
+        onSendReinforcement={
+          mirrorData
+            ? (itemId) => {
+                setReinforcementTarget({
+                  studentId: mirrorData.student_id,
+                  studentName: mirrorData.full_name,
+                  preselectedItemId: itemId ?? null,
+                });
+              }
+            : undefined
+        }
       />
+
+      {/* Individual Reinforcement Modal */}
+      {dashboard && reinforcementTarget && (
+        <SendReinforcementModal
+          isOpen={Boolean(reinforcementTarget)}
+          onClose={() => setReinforcementTarget(null)}
+          courseId={dashboard.course_id}
+          curriculumProfileId={
+            courses.find((c) => c.id === dashboard.course_id)
+              ?.curriculum_profile_id ?? null
+          }
+          studentId={reinforcementTarget.studentId}
+          studentName={reinforcementTarget.studentName}
+          preselectedItemId={reinforcementTarget.preselectedItemId}
+          monitoringClient={client}
+          onSent={(pack) => {
+            setReinforcementNotice(
+              `Refuerzo "${pack.pack_title}" (${pack.exercise_count} ejercicios) enviado a ${reinforcementTarget.studentName}.`,
+            );
+          }}
+        />
+      )}
     </div>
   );
 };

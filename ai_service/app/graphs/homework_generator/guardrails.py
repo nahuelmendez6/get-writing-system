@@ -155,6 +155,10 @@ def _collect_student_facing_strings(pack: HomeworkPackOutput) -> list[tuple[str,
         prefix = ex.exercise_id
         entries.append((f"{prefix}.prompt", ex.prompt))
         entries.append((f"{prefix}.hint", ex.hint))
+        if ex.explanation:
+            entries.append((f"{prefix}.explanation", ex.explanation))
+        if ex.instruction_es:
+            entries.append((f"{prefix}.instruction_es", ex.instruction_es))
         entries.append((f"{prefix}.positive_feedback", ex.positive_feedback))
         if ex.audio_text:
             entries.append((f"{prefix}.audio_text", ex.audio_text))
@@ -449,11 +453,21 @@ def validate_pedagogical_guardrails(
                     f"Internal learning band label leaked to student in {label}."
                 )
 
-        for us_term, us_pattern, uk_term in AMERICANISM_PATTERNS:
-            if us_pattern.search(text):
-                errors.append(
-                    f"British English violation in {label}: replace American '{us_term}' with British '{uk_term}'."
-                )
+        # Skip Americanism check on Spanish-language scaffolding fields (e.g. 'color' is valid Spanish!)
+        is_spanish_scaffold = (
+            getattr(request.profile, "hint_language", "en") in ("es", "bilingual")
+            and (
+                label.endswith(".hint")
+                or label.endswith(".explanation")
+                or label.endswith(".instruction_es")
+            )
+        )
+        if not is_spanish_scaffold:
+            for us_term, us_pattern, uk_term in AMERICANISM_PATTERNS:
+                if us_pattern.search(text):
+                    errors.append(
+                        f"British English violation in {label}: replace American '{us_term}' with British '{uk_term}'."
+                    )
 
     # 2. Exercise-level tone, traps, Movers Part 5, and band differentiation
     for ex in pack.exercises:
@@ -512,7 +526,7 @@ def validate_pedagogical_guardrails(
 
         # Band differentiation rules
         if band == "support":
-            max_opts = int(band_defaults.get("max_options", 3))
+            max_opts = int(band_defaults.get("max_options", 4))
             if isinstance(ex, MultipleChoiceExercise) and len(ex.options) > max_opts:
                 errors.append(
                     f"{ex.exercise_id}: 'support' band multiple_choice exceeds max_options ({max_opts})."

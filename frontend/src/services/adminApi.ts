@@ -13,55 +13,101 @@ export interface UserCourseBrief {
   name: string;
   level: string;
   relation: 'teacher' | 'student';
+  enrollment_status?: 'active' | 'pre_enrolled' | 'inactive' | 'completed' | null;
+  summer_profile_id?: string | null;
+}
+
+export interface LinkedUserBrief {
+  id: string;
+  first_name: string;
+  full_name: string;
+  email: string | null;
+  student_access_code?: string | null;
+  school_grade?: string | null;
+  relationship_label?: string | null;
 }
 
 export interface AdminUser {
   id: string;
-  email: string;
+  email: string | null;
   first_name: string;
   full_name: string;
   role: UserRole;
   is_active: boolean;
   birth_date: string | null;
+  school_grade: string | null;
+  student_access_code: string | null;
   courses: UserCourseBrief[];
+  linked_parents: LinkedUserBrief[];
+  linked_children: LinkedUserBrief[];
+  generated_initial_password_hint?: string | null;
   created_at: string;
   updated_at: string;
+}
+
+export interface InlineParentCreatePayload {
+  first_name: string;
+  full_name: string;
+  email: string;
+  relationship_label?: string | null;
+}
+
+export interface StudentParentAssignmentPayload {
+  existing_parent_id?: string | null;
+  create_parent?: InlineParentCreatePayload | null;
+  relationship_label?: string | null;
 }
 
 export interface AdminUserCreatePayload {
   first_name: string;
   full_name: string;
-  email: string;
-  dni: string;
+  email?: string | null;
+  dni?: string | null;
   role: UserRole;
   birth_date?: string | null;
+  school_grade?: string | null;
+  student_access_code?: string | null;
   course_ids?: string[];
+  enrollment_status?: 'active' | 'pre_enrolled' | 'inactive' | 'completed';
+  summer_profile_id?: string | null;
+  child_student_ids?: string[];
+  parent_ids?: string[];
+  parent_assignment?: StudentParentAssignmentPayload | null;
 }
 
 export interface AdminUserUpdatePayload {
   first_name?: string;
   full_name?: string;
-  email?: string;
+  email?: string | null;
   role?: UserRole;
   is_active?: boolean;
   birth_date?: string | null;
+  school_grade?: string | null;
+  student_access_code?: string | null;
   reset_password?: string | null;
   course_ids?: string[];
+  enrollment_status?: 'active' | 'pre_enrolled' | 'inactive' | 'completed';
+  summer_profile_id?: string | null;
+  child_student_ids?: string[];
+  parent_ids?: string[];
 }
 
 export interface CourseTeacherBrief {
   id: string;
   first_name: string;
   full_name: string;
-  email: string;
+  email: string | null;
 }
 
 export interface CourseStudentBrief {
   id: string;
   first_name: string;
   full_name: string;
-  email: string;
-  status: 'active' | 'inactive' | 'completed';
+  email: string | null;
+  student_access_code?: string | null;
+  school_grade?: string | null;
+  status: 'active' | 'pre_enrolled' | 'inactive' | 'completed';
+  summer_profile_id?: string | null;
 }
 
 export interface CourseSummary {
@@ -167,6 +213,13 @@ export const adminApi = {
     );
   },
 
+  regenerateStudentCode(userId: string): Promise<AdminUser> {
+    return adminRequest<AdminUser>(
+      `/users/${encodeURIComponent(userId)}/regenerate-student-code`,
+      { method: 'POST' },
+    );
+  },
+
   listCourses(): Promise<CourseSummary[]> {
     return adminRequest<CourseSummary[]>('/courses', { method: 'GET' });
   },
@@ -204,12 +257,39 @@ export const adminApi = {
   enrollStudentInCourse(
     courseId: string,
     studentId: string,
+    options?: {
+      status?: 'active' | 'pre_enrolled' | 'inactive' | 'completed';
+      summer_profile_id?: string | null;
+    },
   ): Promise<CourseSummary> {
     return adminRequest<CourseSummary>(
       `/courses/${encodeURIComponent(courseId)}/enrollments`,
       {
         method: 'POST',
-        body: JSON.stringify({ student_id: studentId }),
+        body: JSON.stringify({
+          student_id: studentId,
+          ...(options?.status ? { status: options.status } : {}),
+          ...(options?.summer_profile_id !== undefined
+            ? { summer_profile_id: options.summer_profile_id }
+            : {}),
+        }),
+      },
+    );
+  },
+
+  updateStudentEnrollment(
+    courseId: string,
+    studentId: string,
+    payload: {
+      status?: 'active' | 'pre_enrolled' | 'inactive' | 'completed';
+      summer_profile_id?: string | null;
+    },
+  ): Promise<CourseSummary> {
+    return adminRequest<CourseSummary>(
+      `/courses/${encodeURIComponent(courseId)}/enrollments/${encodeURIComponent(studentId)}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
       },
     );
   },

@@ -161,6 +161,7 @@ class WeeklyFamilySummaryTeacherSchema(BaseModel):
     student_id: uuid.UUID
     student_first_name: str
     student_full_name: str
+    parent_emails: list[str] = Field(default_factory=list)
     weekly_log_id: uuid.UUID
     week_start_date: date
     status: FamilySummaryStatus

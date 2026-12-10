@@ -93,11 +93,24 @@ _CONTRACTION_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
 )
 
 RETRY_ENCOURAGEMENT = "Almost there! Have another try with this little clue."
+RETRY_ENCOURAGEMENT_ES = "¡Casi lo tienes! Lee esta pista con calma y vuelve a intentarlo."
 FINAL_FAIL_ENCOURAGEMENT = (
-    "Good effort! Check the right answer below — you'll remember it next time!"
+    "Good effort! Check the explanation below — you'll remember it next time!"
+)
+FINAL_FAIL_ENCOURAGEMENT_ES = (
+    "¡Buen intento! Revisa la explicación del sistema para entender el porqué."
 )
 FRIDAY_FAIL_ENCOURAGEMENT = (
     "Nice try on the Friday Mini-Quiz! Check the right answer and keep going!"
+)
+FRIDAY_FAIL_ENCOURAGEMENT_ES = (
+    "¡Buen esfuerzo en el Mini-Quiz del viernes! Revisa la respuesta correcta."
+)
+SYSTEM_EXPLANATION_PREFIX_ES = (
+    "Mensaje del sistema: observa la regla antes de continuar para fijar lo aprendido."
+)
+SYSTEM_EXPLANATION_PREFIX_EN = (
+    "System guide: read why this is the right answer before moving on."
 )
 
 
@@ -152,6 +165,8 @@ class ExerciseGradeOutcome:
     hint: str | None
     feedback_message: str
     correct_answer: dict[str, Any] | None
+    explanation: str | None = None
+    system_message: str | None = None
     item_results: list[BucketSortItemGrade] | None = None
     gap_results: list[ClozeGapGrade] | None = None
 
@@ -392,8 +407,9 @@ class ExerciseGraderService:
         student_answer: dict[str, Any],
         pack_type: HomeworkPackKind,
         attempt_number: int,
+        hint_language: str = "en",
     ) -> ExerciseGradeOutcome:
-        """Grade an attempt applying 2-attempt daily vs 1-attempt Friday rules."""
+        """Grade an attempt applying 2-attempt active + Step 3 system explanation rules."""
         max_attempts = cls.max_attempts_for_pack(pack_type)
         if attempt_number < 1 or attempt_number > max_attempts:
             raise BadRequestError(
@@ -404,6 +420,7 @@ class ExerciseGraderService:
                 error_code="INVALID_ATTEMPT_NUMBER",
             )
 
+        use_spanish = hint_language in ("es", "bilingual")
         is_final_attempt = attempt_number >= max_attempts
         is_correct, item_results, gap_results = cls._evaluate_raw(
             exercise,
@@ -418,6 +435,8 @@ class ExerciseGraderService:
                 attempt_number=attempt_number,
                 max_attempts=max_attempts,
                 hint=None,
+                explanation=exercise.explanation,
+                system_message=None,
                 feedback_message=exercise.positive_feedback,
                 correct_answer=None,
                 item_results=item_results,
@@ -425,31 +444,50 @@ class ExerciseGraderService:
             )
 
         if not is_final_attempt:
-            # Attempt 1 failed on daily/phonics pack -> allow retry + hint, NO solution
+            # Attempt 1 failed -> allow retry + pedagogical hint, NO solution yet
             return ExerciseGradeOutcome(
                 is_correct=False,
                 allow_retry=True,
                 attempt_number=attempt_number,
                 max_attempts=max_attempts,
                 hint=exercise.hint,
-                feedback_message=RETRY_ENCOURAGEMENT,
+                explanation=None,
+                system_message=None,
+                feedback_message=(
+                    RETRY_ENCOURAGEMENT_ES if use_spanish else RETRY_ENCOURAGEMENT
+                ),
                 correct_answer=None,
                 item_results=item_results,
                 gap_results=gap_results,
             )
 
-        # Final attempt failed (Attempt 2 daily or Attempt 1 Friday Mini-Quiz)
-        encouragement = (
-            FRIDAY_FAIL_ENCOURAGEMENT
-            if pack_type == HomeworkPackKind.FRIDAY_QUIZ
-            else FINAL_FAIL_ENCOURAGEMENT
+        # Step 3: Final attempt failed -> reveal solution + system pedagogical explanation
+        if pack_type == HomeworkPackKind.FRIDAY_QUIZ:
+            encouragement = (
+                FRIDAY_FAIL_ENCOURAGEMENT_ES
+                if use_spanish
+                else FRIDAY_FAIL_ENCOURAGEMENT
+            )
+        else:
+            encouragement = (
+                FINAL_FAIL_ENCOURAGEMENT_ES
+                if use_spanish
+                else FINAL_FAIL_ENCOURAGEMENT
+            )
+
+        resolved_explanation = (exercise.explanation or "").strip() or exercise.hint
+        system_msg = (
+            SYSTEM_EXPLANATION_PREFIX_ES if use_spanish else SYSTEM_EXPLANATION_PREFIX_EN
         )
+
         return ExerciseGradeOutcome(
             is_correct=False,
             allow_retry=False,
             attempt_number=attempt_number,
             max_attempts=max_attempts,
             hint=None,
+            explanation=resolved_explanation,
+            system_message=system_msg,
             feedback_message=encouragement,
             correct_answer=cls._build_correct_answer_payload(exercise),
             item_results=item_results,

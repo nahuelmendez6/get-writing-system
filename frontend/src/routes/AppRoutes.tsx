@@ -10,13 +10,18 @@ import { FamilyReportPage } from '../features/homework/pages/FamilyReportPage';
 import { HomeworkCourseDashboardPage } from '../features/homework/pages/HomeworkCourseDashboardPage';
 import { HomeworkPlayerPage } from '../features/homework/pages/HomeworkPlayerPage';
 import { WeeklyLogChecklistPage } from '../features/homework/pages/WeeklyLogChecklistPage';
+import { ParentDashboardPage } from '../features/parent/ParentDashboardPage';
 import { UserManagementPage } from '../features/users/UserManagementPage';
 
 export const AppRoutes: React.FC = () => {
   const { isAuthenticated, isAuthLoading, role } = useAuth();
 
   const defaultHomePath =
-    role === 'admin' || role === 'teacher' ? '/homework' : '/student/homework';
+    role === 'admin' || role === 'teacher'
+      ? '/homework'
+      : role === 'parent'
+        ? '/parent'
+        : '/student/homework';
 
   if (isAuthLoading) {
     return (
@@ -90,14 +95,36 @@ export const AppRoutes: React.FC = () => {
           }
         />
 
-        {/* Homework Agent — Authenticated Student Player (Teens / STUDENT role) */}
+        {/* Homework Agent — Authenticated Student Player (Code / Teens JWT) */}
         <Route
           path="student/homework"
           element={
             role === 'student' ? (
               <HomeworkPlayerPage mode="jwt" />
             ) : (
-              <Navigate to="/homework" replace />
+              <Navigate to={defaultHomePath} replace />
+            )
+          }
+        />
+
+        {/* Parent / Family Portal & Direct Child Homework Access */}
+        <Route
+          path="parent"
+          element={
+            role === 'parent' ? (
+              <ParentDashboardPage />
+            ) : (
+              <Navigate to={defaultHomePath} replace />
+            )
+          }
+        />
+        <Route
+          path="parent/children/:studentId/homework"
+          element={
+            role === 'parent' ? (
+              <HomeworkPlayerPage mode="parent" />
+            ) : (
+              <Navigate to={defaultHomePath} replace />
             )
           }
         />

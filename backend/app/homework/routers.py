@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, File, Form, Query, UploadFile, status
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.v1.endpoints.parent import assert_parent_child_link
 from app.core.config import settings
 from app.core.database import get_db_session
 from app.core.exceptions import BadRequestError
@@ -29,7 +30,18 @@ from app.homework.models import (
     CurriculumIngestionMode,
     CurriculumProfile,
     FamilySummaryStatus,
+    SeasonalPeriodType,
     WeeklyClassLog,
+)
+from app.homework.reinforcement_service import (
+    HomeworkReinforcementService,
+    ReinforcementCreateRequest,
+    ReinforcementPackSummarySchema,
+)
+from app.homework.seasonal_service import (
+    SeasonalHomeworkService,
+    SeasonalPlanSchema,
+    SeasonalPlanUpsertRequest,
 )
 from app.homework.schemas import (
     CourseEnrollmentTeacherSchema,
@@ -68,6 +80,7 @@ router = APIRouter()
 require_admin = require_role(UserRole.ADMIN)
 require_teacher_or_admin = require_role(UserRole.ADMIN, UserRole.TEACHER)
 require_student = require_role(UserRole.STUDENT)
+require_parent = require_role(UserRole.PARENT)
 
 
 @router.get(
@@ -423,6 +436,64 @@ async def submit_my_homework_answer(
 
 
 @router.get(
+    "/parent/children/{student_id}/session",
+    response_model=StudentHomeworkSessionResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Load a linked child's homework session from the Parent Portal",
+    description=(
+        "Allows an authenticated PARENT to open their linked child's active "
+        "homework session directly (especially for younger primary students). "
+        "Strips all solutions and never exposes learning_band."
+    ),
+)
+async def get_child_homework_session_for_parent(
+    student_id: uuid.UUID,
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+    current_parent: Annotated[User, Depends(require_parent)],
+    day_index: Annotated[
+        int | None,
+        Query(
+            ge=1,
+            le=5,
+            description="Optional Monday-Friday day index override (1..5)",
+        ),
+    ] = None,
+) -> StudentHomeworkSessionResponse:
+    """Resolve a linked child's homework session for an authenticated PARENT."""
+    child = await assert_parent_child_link(
+        db, parent_id=current_parent.id, student_id=student_id
+    )
+    return await HomeworkSessionService.get_session_for_authenticated_student(
+        db,
+        current_user=child,
+        day_index=day_index,
+    )
+
+
+@router.post(
+    "/parent/children/{student_id}/answer",
+    response_model=HomeworkAnswerResultResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Submit a linked child's exercise answer from the Parent Portal",
+)
+async def submit_child_homework_answer_for_parent(
+    student_id: uuid.UUID,
+    payload: HomeworkAnswerSubmitRequest,
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+    current_parent: Annotated[User, Depends(require_parent)],
+) -> HomeworkAnswerResultResponse:
+    """Deterministically grade a linked child's answer initiated from Parent Portal."""
+    child = await assert_parent_child_link(
+        db, parent_id=current_parent.id, student_id=student_id
+    )
+    return await HomeworkAnswerService.submit_answer_for_authenticated_student(
+        db,
+        current_user=child,
+        payload=payload,
+    )
+
+
+@router.get(
     "/courses/{course_id}/dashboard",
     response_model=CourseHomeworkDashboardResponse,
     status_code=status.HTTP_200_OK,
@@ -514,6 +585,95 @@ async def issue_student_weekly_link(
         student_id=student_id,
         weekly_log_id=weekly_log_id,
         current_user=current_user,
+    )
+
+
+@router.post(
+    "/courses/{course_id}/students/{student_id}/reinforcements",
+    response_model=ReinforcementPackSummarySchema,
+    status_code=status.HTTP_201_CREATED,
+    summary="Send targeted reinforcement exercises to an individual student",
+    description=(
+        "Generate and assign a personalized 1-8 exercise reinforcement pack for "
+        "a single student based on specific curriculum items. Strictly ADMIN "
+        "and assigned TEACHER only."
+    ),
+)
+async def create_student_reinforcement(
+    course_id: uuid.UUID,
+    student_id: uuid.UUID,
+    payload: ReinforcementCreateRequest,
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+    current_user: Annotated[User, Depends(require_teacher_or_admin)],
+) -> ReinforcementPackSummarySchema:
+    """Create and assign an individual reinforcement pack to a course student."""
+    return await HomeworkReinforcementService.create_reinforcement_for_student(
+        db,
+        course_id=course_id,
+        student_id=student_id,
+        payload=payload,
+        current_user=current_user,
+    )
+
+
+@router.get(
+    "/courses/{course_id}/students/{student_id}/reinforcements",
+    response_model=list[ReinforcementPackSummarySchema],
+    status_code=status.HTTP_200_OK,
+    summary="List individual reinforcement packs sent to a student",
+)
+async def list_student_reinforcements(
+    course_id: uuid.UUID,
+    student_id: uuid.UUID,
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+    current_user: Annotated[User, Depends(require_teacher_or_admin)],
+) -> list[ReinforcementPackSummarySchema]:
+    """List targeted reinforcement packs assigned to a student in a course."""
+    return await HomeworkReinforcementService.list_student_reinforcements(
+        db,
+        course_id=course_id,
+        student_id=student_id,
+        current_user=current_user,
+    )
+
+
+@router.post(
+    "/seasonal-plans",
+    response_model=SeasonalPlanSchema,
+    status_code=status.HTTP_200_OK,
+    summary="Create or publish a Christmas, Easter, or Summer Review homework plan",
+)
+async def upsert_seasonal_plan(
+    payload: SeasonalPlanUpsertRequest,
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+    current_user: Annotated[User, Depends(require_teacher_or_admin)],
+) -> SeasonalPlanSchema:
+    """Create or update a festivity (Christmas/Easter) or Summer Review plan."""
+    return await SeasonalHomeworkService.upsert_plan(
+        db, payload=payload, current_user=current_user
+    )
+
+
+@router.get(
+    "/seasonal-plans",
+    response_model=list[SeasonalPlanSchema],
+    status_code=status.HTTP_200_OK,
+    summary="List seasonal (Christmas, Easter, Summer) homework plans",
+)
+async def list_seasonal_plans(
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+    current_user: Annotated[User, Depends(require_teacher_or_admin)],
+    course_id: Annotated[uuid.UUID | None, Query()] = None,
+    curriculum_profile_id: Annotated[uuid.UUID | None, Query()] = None,
+    period_type: Annotated[SeasonalPeriodType | None, Query()] = None,
+) -> list[SeasonalPlanSchema]:
+    """List seasonal plans for a course or curriculum profile."""
+    return await SeasonalHomeworkService.list_plans(
+        db,
+        current_user=current_user,
+        course_id=course_id,
+        curriculum_profile_id=curriculum_profile_id,
+        period_type=period_type,
     )
 
 

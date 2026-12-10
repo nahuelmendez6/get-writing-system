@@ -15,6 +15,7 @@ import {
   Search,
   Send,
   Sparkles,
+  Sun,
   X,
 } from 'lucide-react';
 import { Button } from '../../../components/ui/Button';
@@ -37,6 +38,8 @@ import type {
   CurriculumProfileTree,
   CurriculumUnitTree,
   HomeworkCourseOption,
+  SeasonalPeriodType,
+  SeasonSubFilter,
   TermFilter,
   UnitTypeFilter,
   WeeklyClassLog,
@@ -93,10 +96,19 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
   // Filters & accordion state
   const [unitTypeFilter, setUnitTypeFilter] = useState<UnitTypeFilter>('all');
   const [termFilter, setTermFilter] = useState<TermFilter>('all');
+  const [seasonSubFilter, setSeasonSubFilter] =
+    useState<SeasonSubFilter>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [expandedUnitIds, setExpandedUnitIds] = useState<ReadonlySet<string>>(
     () => new Set(),
   );
+
+  // Seasonal (Christmas / Easter / Summer) plan publisher state
+  const [summerSessions, setSummerSessions] = useState<number>(10);
+  const [summerOpenPreEnrolled, setSummerOpenPreEnrolled] =
+    useState<boolean>(true);
+  const [isPublishingSeasonal, setIsPublishingSeasonal] =
+    useState<boolean>(false);
 
   // UI states (Loading / Error / Success / Modals)
   const [isBootstrapping, setIsBootstrapping] = useState<boolean>(true);
@@ -257,10 +269,81 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
       filterCurriculumTree(profileTree?.units ?? [], {
         unitType: unitTypeFilter,
         term: termFilter,
+        seasonSubFilter,
         searchQuery,
       }),
-    [profileTree, unitTypeFilter, termFilter, searchQuery],
+    [profileTree, unitTypeFilter, termFilter, seasonSubFilter, searchQuery],
   );
+
+  const activeSeasonalPeriod: SeasonalPeriodType | null = useMemo(() => {
+    if (termFilter === 4) return 'summer';
+    if (termFilter === 1 && seasonSubFilter === 'christmas') return 'christmas';
+    if (termFilter === 2 && seasonSubFilter === 'easter') return 'easter';
+    return null;
+  }, [termFilter, seasonSubFilter]);
+
+  const handleSelectAnnualSummaryItems = () => {
+    if (!profileTree) return;
+    const summaryIds = profileTree.units.flatMap((u) =>
+      u.items.slice(0, u.unit_type === 'summer_review' ? u.items.length : 1).map((i) => i.id),
+    );
+    setSelectedItemIds(Array.from(new Set(summaryIds)));
+    setIsDirty(true);
+    setSuccessNotice(
+      `Seleccionados ${summaryIds.length} contenidos clave de todo el año (T1+T2+T3+Verano).`,
+    );
+  };
+
+  const handlePublishSeasonalPlan = async () => {
+    if (!activeSeasonalPeriod || !selectedProfileId || !apiClient.upsertSeasonalPlan) {
+      return;
+    }
+    const itemsToUse =
+      selectedItemIds.length > 0
+        ? selectedItemIds
+        : filteredUnits.flatMap((u) => u.items.map((i) => i.id));
+    if (itemsToUse.length === 0) {
+      setActionError('Selecciona al menos un contenido para publicar esta actividad especial.');
+      return;
+    }
+    setIsPublishingSeasonal(true);
+    setActionError(null);
+    setSuccessNotice(null);
+    try {
+      const periodTitles: Record<SeasonalPeriodType, string> = {
+        christmas: 'Especial Navidad (T1)',
+        easter: 'Especial Pascuas (T2)',
+        summer: `Vacaciones de Verano · Resumen Anual (${profileTree?.code ?? 'Nivel'})`,
+      };
+      const published = await apiClient.upsertSeasonalPlan({
+        course_id: activeSeasonalPeriod === 'summer' ? null : (selectedCourseId || null),
+        curriculum_profile_id: selectedProfileId,
+        period_type: activeSeasonalPeriod,
+        title: periodTitles[activeSeasonalPeriod],
+        description:
+          activeSeasonalPeriod === 'summer'
+            ? 'Actividades de repaso integral de todo lo visto en el año (también disponible para alumnos nuevos pre-matriculados).'
+            : `Actividades temáticas de ${activeSeasonalPeriod === 'christmas' ? 'Navidad' : 'Pascuas'}.`,
+        curriculum_item_ids: itemsToUse,
+        total_sessions: activeSeasonalPeriod === 'summer' ? summerSessions : 2,
+        is_published: true,
+        open_for_pre_enrolled:
+          activeSeasonalPeriod === 'summer' ? summerOpenPreEnrolled : false,
+      });
+      const msg = `Plan "${published.title}" publicado correctamente (${published.curriculum_item_ids.length} contenidos).`;
+      setSuccessNotice(msg);
+      showToast('success', 'Actividad especial publicada', msg);
+    } catch (err) {
+      const message =
+        err instanceof HomeworkApiError
+          ? err.message
+          : 'No se pudo publicar la actividad especial.';
+      setActionError(message);
+      showToast('error', 'Error al publicar', message);
+    } finally {
+      setIsPublishingSeasonal(false);
+    }
+  };
 
   // Selection handlers
   const handleToggleItem = useCallback((itemId: string) => {
@@ -730,24 +813,160 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
                   )}
                 </div>
 
-                {/* Term selector */}
-                <div className="inline-flex items-center rounded-xl bg-slate-100 p-1 gap-1 self-start">
-                  {(['all', 1, 2, 3] as const).map((term) => (
+                {/* Term & Summer selector */}
+                <div className="inline-flex flex-wrap items-center rounded-xl bg-slate-100 p-1 gap-1 self-start">
+                  {(['all', 1, 2, 3, 4] as const).map((term) => (
                     <button
                       key={String(term)}
                       type="button"
-                      onClick={() => setTermFilter(term)}
-                      className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                      onClick={() => {
+                        setTermFilter(term);
+                        setSeasonSubFilter('all');
+                      }}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                         termFilter === term
-                          ? 'bg-white text-[#0d3471] shadow-2xs'
+                          ? term === 4
+                            ? 'bg-orange-500 text-white shadow-2xs'
+                            : 'bg-white text-[#0d3471] shadow-2xs'
                           : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
-                      {term === 'all' ? 'Todos' : `T${term}`}
+                      {term === 'all' ? (
+                        'Todos'
+                      ) : term === 4 ? (
+                        <>
+                          <Sun className="w-3.5 h-3.5" />
+                          Verano
+                        </>
+                      ) : (
+                        `T${term}`
+                      )}
                     </button>
                   ))}
                 </div>
               </div>
+
+              {/* Nested Festivity Sub-Tabs for T1 (Christmas) and T2 (Easter) */}
+              {(termFilter === 1 || termFilter === 2) && (
+                <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-100">
+                  <span className="text-[11px] font-bold text-slate-400 uppercase mr-1">
+                    {termFilter === 1 ? 'Trimestre 1:' : 'Trimestre 2:'}
+                  </span>
+                  {(
+                    [
+                      { key: 'all', label: `Todo T${termFilter}` },
+                      { key: 'regular', label: 'Contenidos regulares' },
+                      termFilter === 1
+                        ? { key: 'christmas', label: '🎄 Navidad' }
+                        : { key: 'easter', label: '🐣 Pascuas' },
+                    ] satisfies Array<{ key: SeasonSubFilter; label: string }>
+                  ).map((sub) => (
+                    <button
+                      key={sub.key}
+                      type="button"
+                      onClick={() => setSeasonSubFilter(sub.key)}
+                      className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                        seasonSubFilter === sub.key
+                          ? sub.key === 'christmas' || sub.key === 'easter'
+                            ? 'bg-rose-600 text-white shadow-2xs'
+                            : 'bg-[#0d3471] text-white shadow-2xs'
+                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      }`}
+                    >
+                      {sub.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {/* Special Seasonal Plan Publisher Card (Christmas / Easter / Summer Vacation) */}
+              {activeSeasonalPeriod && (
+                <div
+                  className={`rounded-2xl border p-4 space-y-3 ${
+                    activeSeasonalPeriod === 'summer'
+                      ? 'bg-orange-50/70 border-orange-200'
+                      : 'bg-rose-50/60 border-rose-200'
+                  }`}
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="space-y-1">
+                      <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
+                        {activeSeasonalPeriod === 'summer' ? (
+                          <>
+                            <Sun className="w-4 h-4 text-orange-600" />
+                            Plan Especial de Vacaciones de Verano (Resumen Anual)
+                          </>
+                        ) : activeSeasonalPeriod === 'christmas' ? (
+                          '🎄 Actividades Especiales de Navidad (T1)'
+                        ) : (
+                          '🐣 Actividades Especiales de Pascuas (T2)'
+                        )}
+                      </h3>
+                      <p className="text-xs text-slate-600">
+                        {activeSeasonalPeriod === 'summer'
+                          ? 'Resumen integrador de todo lo visto en el año. También accesible para alumnos nuevos pre-matriculados antes del inicio del curso.'
+                          : 'Publica un pack temático de festividad disponible para todo el grupo.'}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {activeSeasonalPeriod === 'summer' && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={handleSelectAnnualSummaryItems}
+                        >
+                          Seleccionar resumen anual (T1+T2+T3)
+                        </Button>
+                      )}
+                      <Button
+                        type="button"
+                        variant="primary"
+                        size="sm"
+                        isLoading={isPublishingSeasonal}
+                        icon={<Send className="w-3.5 h-3.5" />}
+                        onClick={() => void handlePublishSeasonalPlan()}
+                      >
+                        {activeSeasonalPeriod === 'summer'
+                          ? 'Publicar Plan de Verano'
+                          : activeSeasonalPeriod === 'christmas'
+                            ? 'Publicar Navidad'
+                            : 'Publicar Pascuas'}
+                      </Button>
+                    </div>
+                  </div>
+
+                  {activeSeasonalPeriod === 'summer' && (
+                    <div className="flex flex-wrap items-center gap-4 pt-1 border-t border-orange-200/70 text-xs">
+                      <label className="inline-flex items-center gap-2 font-semibold text-slate-700">
+                        Misiones de verano:
+                        <select
+                          value={summerSessions}
+                          onChange={(e) => setSummerSessions(Number(e.target.value))}
+                          className="rounded-lg border border-orange-200 bg-white px-2 py-1 text-xs font-bold text-slate-800"
+                        >
+                          {[5, 8, 10, 12, 15].map((n) => (
+                            <option key={n} value={n}>
+                              {n} sesiones
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className="inline-flex items-center gap-2 font-semibold text-slate-800 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={summerOpenPreEnrolled}
+                          onChange={(e) =>
+                            setSummerOpenPreEnrolled(e.target.checked)
+                          }
+                          className="rounded border-orange-300 text-orange-600 focus:ring-orange-500"
+                        />
+                        Habilitar también para alumnos nuevos pre-matriculados
+                      </label>
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* Category tabs (Booklet / Bridging / Phonics) + Expand/Collapse */}
               <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100">
@@ -773,6 +992,16 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
                         key: 'phonics',
                         label: 'Phonics',
                         count: unitTypeCounts.phonics,
+                      },
+                      {
+                        key: 'festivity',
+                        label: 'Festividades',
+                        count: unitTypeCounts.festivity,
+                      },
+                      {
+                        key: 'summer_review',
+                        label: 'Verano',
+                        count: unitTypeCounts.summer_review,
                       },
                     ] as const
                   ).map((tab) => {

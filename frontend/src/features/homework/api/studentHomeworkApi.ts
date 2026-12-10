@@ -30,6 +30,14 @@ export interface StudentHomeworkApiClient {
   submitMyAnswer(
     payload: HomeworkAnswerSubmitRequest,
   ): Promise<HomeworkAnswerResultResponse>;
+  getParentChildSession?(
+    studentId: string,
+    dayIndex?: number,
+  ): Promise<StudentHomeworkSessionResponse>;
+  submitParentChildAnswer?(
+    studentId: string,
+    payload: HomeworkAnswerSubmitRequest,
+  ): Promise<HomeworkAnswerResultResponse>;
 }
 
 export interface HttpStudentHomeworkClientOptions {
@@ -151,6 +159,35 @@ export class HttpStudentHomeworkApiClient implements StudentHomeworkApiClient {
   ): Promise<HomeworkAnswerResultResponse> {
     return this.request<HomeworkAnswerResultResponse>(
       '/homework/my-session/answer',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      },
+      true,
+    );
+  }
+
+  public async getParentChildSession(
+    studentId: string,
+    dayIndex?: number,
+  ): Promise<StudentHomeworkSessionResponse> {
+    const query =
+      dayIndex !== undefined
+        ? `?day_index=${encodeURIComponent(String(dayIndex))}`
+        : '';
+    return this.request<StudentHomeworkSessionResponse>(
+      `/homework/parent/children/${encodeURIComponent(studentId)}/session${query}`,
+      { method: 'GET' },
+      true,
+    );
+  }
+
+  public async submitParentChildAnswer(
+    studentId: string,
+    payload: HomeworkAnswerSubmitRequest,
+  ): Promise<HomeworkAnswerResultResponse> {
+    return this.request<HomeworkAnswerResultResponse>(
+      `/homework/parent/children/${encodeURIComponent(studentId)}/answer`,
       {
         method: 'POST',
         body: JSON.stringify(payload),

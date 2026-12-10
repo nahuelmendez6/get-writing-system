@@ -10,7 +10,7 @@ from typing import Any, Final
 
 from app.schemas.homework import CurriculumItemPromptContext, HomeworkGenerationRequest
 
-PROMPT_VERSION: Final[str] = "hw_gen_v1.0"
+PROMPT_VERSION: Final[str] = "hw_gen_v1.1"
 
 
 def _compute_mix_instructions(request: HomeworkGenerationRequest) -> str:
@@ -21,6 +21,30 @@ def _compute_mix_instructions(request: HomeworkGenerationRequest) -> str:
             "- Cover EVERY item in `weekly_items` with balanced distribution.\n"
             "- Keep prompts concise, assessment-ready, and faithful to class content.\n"
             "- Still include helpful hints and encouraging positive feedback per schema."
+        )
+
+    if request.pack_type == "reinforcement":
+        return (
+            f"PACK TYPE: TARGETED INDIVIDUAL REINFORCEMENT ({count} exercises).\n"
+            "- Focus 100% on the specific reinforcement targets in `weekly_items`.\n"
+            "- Scaffold carefully, target the `common_traps` directly, and prefer "
+            "constructive archetypes (`fill_blank_bank`, `word_unscramble`, `bucket_sort`) "
+            "so the student builds real mastery instead of guessing."
+        )
+
+    if request.pack_type == "festivity":
+        return (
+            f"PACK TYPE: FESTIVITY ACTIVITY PACK ({count} exercises).\n"
+            "- Contextualize prompts around the festivity theme (e.g. Christmas or Easter) "
+            "while staying 100% faithful to the listed curriculum items and British English."
+        )
+
+    if request.pack_type == "summer_review":
+        return (
+            f"PACK TYPE: SUMMER VACATION COMPREHENSIVE REVIEW ({count} exercises).\n"
+            "- Blend topics across the year's summary items listed in `weekly_items` "
+            "(plus any weak SRS items in `srs_review_items`) to keep English fresh over summer.\n"
+            "- Keep tone upbeat, fun, and motivating with varied closed archetypes."
         )
 
     if request.srs_review_items:
@@ -76,6 +100,39 @@ def build_homework_system_prompt(request: HomeworkGenerationRequest) -> str:
     band_config = profile.band_defaults.get(band, {})
     allowed_archetypes = [a.value for a in profile.allowed_archetypes]
 
+    hint_lang = getattr(profile, "hint_language", "es")
+    if hint_lang == "es":
+        language_scaffolding_rule = (
+            "8. SPANISH HINTS & GUIDES FOR LOWER LEVELS:\n"
+            "   - Keep the English task itself (`prompt`, `options`, `sentence_template`, `text`, "
+            "`scrambled_tokens`, `speaker_line`, `items`) strictly in BRITISH ENGLISH.\n"
+            "   - Write `hint`, `explanation` (why the answer is right for Step 3 system feedback), "
+            "and `instruction_es` (brief friendly guidance) in CLEAR, CHILD-FRIENDLY SPANISH so "
+            "younger learners truly understand the rule instead of guessing.\n"
+        )
+    elif hint_lang == "bilingual":
+        language_scaffolding_rule = (
+            "8. BILINGUAL SCAFFOLDING:\n"
+            "   - Keep exercise content strictly in BRITISH ENGLISH.\n"
+            "   - Provide `hint` and `explanation` in simple English with a brief Spanish key-rule note, "
+            "and optionally `instruction_es`.\n"
+        )
+    else:
+        language_scaffolding_rule = (
+            "8. ENGLISH EXPLANATIONS:\n"
+            "   - Keep all content, `hint`, and `explanation` in clear, concise BRITISH ENGLISH.\n"
+        )
+
+    anti_inertia_rule = (
+        "9. ANTI-INERTIA & MINDFUL SOLVING ('A CONCIENCIA'):\n"
+        "   - For `multiple_choice`, `dialogue_response`, and `phonics_sound_match`, generate "
+        "EXACTLY 4 unique options with plausible distractors grounded in `common_traps` (never trivial throwaways).\n"
+        "   - Avoid overusing `multiple_choice`: when constructive archetypes (`fill_blank_bank`, "
+        "`word_unscramble`, `bucket_sort`, `short_text_cloze`) are allowed, keep `multiple_choice` "
+        "to at most ~40% of the pack so students actively construct and reason.\n"
+        "   - ALWAYS include a concise `explanation` explaining the underlying rule (never just repeat the answer).\n"
+    )
+
     return (
         f"You are the Get Idiomas Pedagogical Homework Generator ({PROMPT_VERSION}).\n"
         "You generate structured, child-safe English homework packs as strict JSON.\n\n"
@@ -110,11 +167,13 @@ def build_homework_system_prompt(request: HomeworkGenerationRequest) -> str:
         "   - `exercise_id` (string), `archetype` (one of allowed_archetypes), "
         "`curriculum_item_code` (exact code from weekly_items or srs_review_items), "
         f"`difficulty_band` ('{band}'), `prompt` (string), `hint` (string), "
+        "`explanation` (concise pedagogical explanation of WHY the answer is correct, REQUIRED), "
+        "`instruction_es` (optional brief Spanish guide for lower levels, string or null), "
         "`positive_feedback` (warm encouraging string, REQUIRED), `audio_text` (string or null).\n"
         "   PLUS exact archetype-specific required fields:\n"
-        "   - `multiple_choice`: `options` (array of 2-4 strings), `correct_option_index` (int 0..len-1).\n"
+        "   - `multiple_choice`: `options` (array of 4 unique strings), `correct_option_index` (int 0..3).\n"
         "   - `dialogue_response`: `speaker_name` (string), `speaker_line` (string), "
-        "`options` (array of 2-4 strings), `correct_option_index` (int 0..len-1).\n"
+        "`options` (array of 4 unique strings), `correct_option_index` (int 0..3).\n"
         "   - `fill_blank_bank`: `sentence_template` (string containing '___'), "
         "`word_bank` (array of 2-6 strings), `accepted_answers` (non-empty array of strings), "
         "`allow_free_typing` (boolean).\n"
@@ -127,7 +186,9 @@ def build_homework_system_prompt(request: HomeworkGenerationRequest) -> str:
         "`gaps` (array of `{gap_number: int, options: array of strings or null, "
         "accepted_answers: non-empty array of strings, max_words: int 1..3}`).\n"
         "   - `phonics_sound_match`: `target_phoneme` (string), `audio_asset_key` (string), "
-        "`options` (array of 2-4 strings), `correct_option_index` (int 0..len-1).\n"
+        "`options` (array of 4 unique strings), `correct_option_index` (int 0..3).\n"
+        f"{language_scaffolding_rule}"
+        f"{anti_inertia_rule}"
         "   Do NOT include markdown fences or commentary outside the JSON object."
     )
 

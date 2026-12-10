@@ -14,7 +14,7 @@ class CourseTeacherBriefSchema(BaseModel):
     id: uuid.UUID
     first_name: str
     full_name: str
-    email: str
+    email: str | None = None
 
 
 class CourseStudentBriefSchema(BaseModel):
@@ -23,8 +23,11 @@ class CourseStudentBriefSchema(BaseModel):
     id: uuid.UUID
     first_name: str
     full_name: str
-    email: str
+    email: str | None = None
+    student_access_code: str | None = None
+    school_grade: str | None = None
     status: EnrollmentStatus
+    summer_profile_id: uuid.UUID | None = None
 
 
 class CourseSummarySchema(BaseModel):
@@ -78,8 +81,19 @@ class CourseTeacherAssignRequest(BaseModel):
 
 
 class CourseEnrollmentCreateRequest(BaseModel):
-    """ADMIN payload to enroll a student in a course (default learning_band='core')."""
+    """ADMIN/TEACHER payload to enroll a student in a course (default learning_band='core')."""
 
     model_config = ConfigDict(extra="forbid")
 
     student_id: uuid.UUID
+    status: EnrollmentStatus = EnrollmentStatus.ACTIVE
+    summer_profile_id: uuid.UUID | None = None
+
+
+class CourseEnrollmentUpdateRequest(BaseModel):
+    """ADMIN/TEACHER payload to update enrollment status or summer review level."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    status: EnrollmentStatus | None = None
+    summer_profile_id: uuid.UUID | None = None

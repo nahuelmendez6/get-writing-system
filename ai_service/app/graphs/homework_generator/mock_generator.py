@@ -37,6 +37,51 @@ _HINTS_BY_BAND: dict[str, str] = {
     "plus": "Check both the meaning and the exact grammar pattern before you confirm.",
 }
 
+_HINTS_BY_BAND_ES: dict[str, str] = {
+    "support": "Tómate tu tiempo: fíjate bien en las palabras clave de la frase antes de responder.",
+    "core": "Recuerda la regla que practicamos en clase y lee toda la frase con atención.",
+    "plus": "Comprueba tanto el significado como la estructura exacta antes de confirmar.",
+}
+
+_INSTRUCTION_ES_BY_ARCHETYPE: dict[str, str] = {
+    "multiple_choice": "Lee bien la frase y elige la opción correcta.",
+    "dialogue_response": "Lee lo que dice el personaje y elige la mejor respuesta.",
+    "fill_blank_bank": "Completa el hueco con la palabra adecuada.",
+    "word_unscramble": "Ordena las palabras tocándolas una a una para formar la frase.",
+    "bucket_sort": "Clasifica cada tarjeta en la caja que le corresponde.",
+    "short_text_cloze": "Lee el texto con calma y completa los huecos numerados.",
+    "phonics_sound_match": "Escucha el sonido y elige la palabra que coincide.",
+}
+
+
+def _resolve_hint_and_explanation(
+    *,
+    request: HomeworkGenerationRequest,
+    item: CurriculumItemPromptContext,
+    archetype: str,
+    raw_hint: str | None = None,
+) -> tuple[str, str, str | None]:
+    band = request.difficulty_band
+    use_es = getattr(request.profile, "hint_language", "es") in ("es", "bilingual")
+    hint = (
+        (raw_hint or "").strip()
+        if (raw_hint and not use_es)
+        else (_HINTS_BY_BAND_ES[band] if use_es else _HINTS_BY_BAND[band])
+    )
+    if use_es:
+        explanation = (
+            f"Recuerda la clave de '{item.title}': revisa con calma la regla "
+            "para no confundirla con las trampas habituales."
+        )
+        instruction_es = _INSTRUCTION_ES_BY_ARCHETYPE.get(archetype)
+    else:
+        explanation = (
+            f"Check the key rule for '{item.title}' and compare it with the "
+            "context in the sentence."
+        )
+        instruction_es = None
+    return hint, explanation, instruction_es
+
 
 def _trim_prompt(text: str, max_len: int) -> str:
     cleaned = " ".join(text.split())
@@ -163,7 +208,12 @@ def _adapt_few_shot_example(
         used_prompts=used_prompts,
         max_len=effective_prompt_limit,
     )
-    hint = str(example.get("hint", "")).strip() or _HINTS_BY_BAND[band]
+    hint, explanation, instruction_es = _resolve_hint_and_explanation(
+        request=request,
+        item=item,
+        archetype=archetype,
+        raw_hint=str(example.get("hint", "")).strip() or None,
+    )
     feedback = _POSITIVE_FEEDBACK_POOL[(slot_num - 1) % len(_POSITIVE_FEEDBACK_POOL)]
 
     base: dict[str, Any] = {
@@ -172,6 +222,8 @@ def _adapt_few_shot_example(
         "difficulty_band": band,
         "prompt": prompt,
         "hint": hint,
+        "explanation": explanation,
+        "instruction_es": instruction_es,
         "positive_feedback": feedback,
         "audio_text": None,
         "archetype": archetype,
@@ -308,13 +360,19 @@ def _synthesize_exercise(
     structures = _extract_structures(item)
     focus_word = vocab[(slot_num - 1) % len(vocab)]
     feedback = _POSITIVE_FEEDBACK_POOL[(slot_num - 1) % len(_POSITIVE_FEEDBACK_POOL)]
-    hint = _HINTS_BY_BAND[band]
+    hint, explanation, instruction_es = _resolve_hint_and_explanation(
+        request=request,
+        item=item,
+        archetype=archetype.value,
+    )
 
     base: dict[str, Any] = {
         "exercise_id": f"ex-{slot_num}",
         "curriculum_item_code": item.code,
         "difficulty_band": band,
         "hint": hint,
+        "explanation": explanation,
+        "instruction_es": instruction_es,
         "positive_feedback": feedback,
         "audio_text": None,
     }
@@ -325,7 +383,13 @@ def _synthesize_exercise(
         for fb in fallback_distractors:
             if fb.lower() != focus_word.lower() and fb not in distractors:
                 distractors.append(fb)
-        option_count = 4 if band == "plus" else 3
+        band_cfg = request.profile.band_defaults.get(band, {})
+        max_opts = (
+            int(band_cfg.get("max_options", 4))
+            if isinstance(band_cfg, dict)
+            else 4
+        )
+        option_count = max(2, min(4, max_opts))
         options = [focus_word, *distractors[: option_count - 1]]
         prompt = _unique_prompt(
             f"Choose the best word from '{item.title}' to complete challenge {slot_num}: We are practising '{focus_word}'.",

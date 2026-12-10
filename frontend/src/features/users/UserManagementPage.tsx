@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
+  Check,
   CheckCircle2,
+  Copy,
   Edit,
   KeyRound,
   Plus,
@@ -15,6 +17,7 @@ import { LoadingSpinner } from '../../components/ui/LoadingSpinner';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastContext';
 import { HomeworkApiError } from '../homework/api/homeworkApi';
+import type { CurriculumProfileSummary } from '../homework/types/homework';
 import {
   adminApi,
   type AdminUser,
@@ -28,9 +31,12 @@ export const UserManagementPage: React.FC = () => {
   const { showToast } = useToast();
 
   const [users, setUsers] = useState<AdminUser[]>([]);
+  const [allUsers, setAllUsers] = useState<AdminUser[]>([]);
   const [courses, setCourses] = useState<CourseSummary[]>([]);
+  const [profiles, setProfiles] = useState<CurriculumProfileSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [copiedCodeId, setCopiedCodeId] = useState<string | null>(null);
 
   const [searchTerm, setSearchTerm] = useState('');
   const [roleFilter, setRoleFilter] = useState<'all' | UserRole>('all');
@@ -41,15 +47,20 @@ export const UserManagementPage: React.FC = () => {
     setLoading(true);
     setError(null);
     try {
-      const [loadedUsers, loadedCourses] = await Promise.all([
-        adminApi.listUsers({
-          q: searchTerm.trim() || undefined,
-          role: roleFilter === 'all' ? undefined : roleFilter,
-        }),
-        adminApi.listCourses(),
-      ]);
+      const [loadedUsers, loadedAllUsers, loadedCourses, loadedProfiles] =
+        await Promise.all([
+          adminApi.listUsers({
+            q: searchTerm.trim() || undefined,
+            role: roleFilter === 'all' ? undefined : roleFilter,
+          }),
+          adminApi.listUsers(),
+          adminApi.listCourses(),
+          adminApi.listCurriculumProfiles().catch(() => []),
+        ]);
       setUsers(loadedUsers);
+      setAllUsers(loadedAllUsers);
       setCourses(loadedCourses);
+      setProfiles(loadedProfiles);
     } catch (err) {
       setError(
         err instanceof HomeworkApiError
@@ -60,6 +71,14 @@ export const UserManagementPage: React.FC = () => {
       setLoading(false);
     }
   }, [searchTerm, roleFilter]);
+
+  const handleCopyCode = async (userId: string, code: string) => {
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      await navigator.clipboard.writeText(code);
+    }
+    setCopiedCodeId(userId);
+    setTimeout(() => setCopiedCodeId((curr) => (curr === userId ? null : curr)), 2000);
+  };
 
   useEffect(() => {
     void loadData();
@@ -139,10 +158,11 @@ export const UserManagementPage: React.FC = () => {
         <div className="text-xs text-amber-900 leading-relaxed">
           <span className="font-bold">Política institucional de credenciales:</span>
           <p className="mt-0.5 text-amber-800">
-            La contraseña inicial de cada usuario al darse de alta es su{' '}
-            <strong>DNI</strong>, almacenado únicamente mediante hash seguro{' '}
-            <code className="font-mono">scrypt</code> (nunca visible en texto
-            plano).
+            <strong>Alumnos:</strong> código rápido (ej.{' '}
+            <code className="font-mono">GET3-LUCAS-01</code>, correo opcional para Teens).{' '}
+            <strong>Familias:</strong> correo + contraseña inicial automática{' '}
+            <code className="font-mono">nombre+apellido</code> del hijo.{' '}
+            <strong>Docentes / Dirección:</strong> correo + <strong>DNI</strong>.
           </p>
         </div>
       </div>
@@ -168,6 +188,7 @@ export const UserManagementPage: React.FC = () => {
             [
               { id: 'all', label: 'Todos' },
               { id: 'student', label: 'Alumnos' },
+              { id: 'parent', label: 'Familias' },
               { id: 'teacher', label: 'Docentes' },
               { id: 'admin', label: 'Admins' },
             ] as const
@@ -230,9 +251,9 @@ export const UserManagementPage: React.FC = () => {
                 <tr className="border-b border-slate-200 bg-slate-100/80 text-[11px] font-bold text-slate-600 uppercase tracking-wider">
                   <th className="py-3 px-4">Usuario</th>
                   <th className="py-3 px-4">Rol</th>
+                  <th className="py-3 px-4">Código / Grado / Familia</th>
                   <th className="py-3 px-4">Cursos</th>
                   <th className="py-3 px-4">Estado</th>
-                  <th className="py-3 px-4">Alta</th>
                   <th className="py-3 px-4 text-right">Acciones</th>
                 </tr>
               </thead>
@@ -263,7 +284,7 @@ export const UserManagementPage: React.FC = () => {
                               )}
                             </div>
                             <p className="text-[11px] text-slate-400">
-                              {user.email}
+                              {user.email ?? 'Acceso con código de alumno'}
                             </p>
                           </div>
                         </div>
@@ -274,6 +295,63 @@ export const UserManagementPage: React.FC = () => {
                       </td>
 
                       <td className="py-3 px-4">
+                        {user.role === 'student' ? (
+                          <div className="space-y-1">
+                            {user.student_access_code && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void handleCopyCode(
+                                    user.id,
+                                    user.student_access_code!,
+                                  )
+                                }
+                                title="Copiar código de alumno"
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-50 border border-sky-200 text-[#0d3471] font-mono text-[11px] font-bold hover:bg-sky-100 cursor-pointer"
+                              >
+                                {user.student_access_code}
+                                {copiedCodeId === user.id ? (
+                                  <Check className="w-3 h-3 text-emerald-600" />
+                                ) : (
+                                  <Copy className="w-3 h-3 opacity-60" />
+                                )}
+                              </button>
+                            )}
+                            {user.school_grade && (
+                              <p className="text-[11px] text-slate-600 font-medium">
+                                {user.school_grade}
+                              </p>
+                            )}
+                            {user.linked_parents.length > 0 && (
+                              <p className="text-[10px] text-emerald-700">
+                                Familia:{' '}
+                                {user.linked_parents
+                                  .map((p) => p.full_name)
+                                  .join(', ')}
+                              </p>
+                            )}
+                          </div>
+                        ) : user.role === 'parent' ? (
+                          user.linked_children.length > 0 ? (
+                            <div className="flex flex-wrap gap-1">
+                              {user.linked_children.map((child) => (
+                                <span
+                                  key={child.id}
+                                  className="px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-semibold"
+                                >
+                                  {child.full_name}
+                                </span>
+                              ))}
+                            </div>
+                          ) : (
+                            <span className="text-slate-400">Sin hijos vinculados</span>
+                          )
+                        ) : (
+                          <span className="text-slate-400">—</span>
+                        )}
+                      </td>
+
+                      <td className="py-3 px-4">
                         {user.courses.length === 0 ? (
                           <span className="text-slate-400">—</span>
                         ) : (
@@ -281,9 +359,16 @@ export const UserManagementPage: React.FC = () => {
                             {user.courses.map((course) => (
                               <span
                                 key={`${user.id}-${course.id}`}
-                                className="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-mono text-[11px] font-semibold"
+                                className={`inline-flex items-center px-2 py-0.5 rounded-md font-mono text-[11px] font-semibold ${
+                                  course.enrollment_status === 'pre_enrolled'
+                                    ? 'bg-amber-100 text-amber-900'
+                                    : 'bg-slate-100 text-slate-700'
+                                }`}
                               >
                                 {course.code}
+                                {course.enrollment_status === 'pre_enrolled'
+                                  ? ' (Verano)'
+                                  : ''}
                               </span>
                             ))}
                           </div>
@@ -301,10 +386,6 @@ export const UserManagementPage: React.FC = () => {
                             Inactivo
                           </span>
                         )}
-                      </td>
-
-                      <td className="py-3 px-4 text-slate-500 text-[11px]">
-                        {new Date(user.created_at).toLocaleDateString('es-ES')}
                       </td>
 
                       <td className="py-3 px-4 text-right">
@@ -358,6 +439,8 @@ export const UserManagementPage: React.FC = () => {
         onClose={() => setIsModalOpen(false)}
         onSaved={() => void loadData()}
         courses={courses}
+        profiles={profiles}
+        allUsers={allUsers}
         userToEdit={userToEdit}
       />
     </div>

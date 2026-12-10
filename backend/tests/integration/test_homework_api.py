@@ -287,7 +287,7 @@ async def test_list_profiles_and_tree_with_covered_weeks(
     assert tree_plain.status_code == 200
     plain_data = tree_plain.json()
     assert plain_data["code"] == "GET_3"
-    assert len(plain_data["units"]) == 12
+    assert len(plain_data["units"]) == 15
     unit_keys = [(u["term"], u["sort_order"]) for u in plain_data["units"]]
     assert unit_keys == sorted(unit_keys)
     first_item_plain = plain_data["units"][0]["items"][0]

@@ -18,6 +18,27 @@ import type {
 } from '../types/monitoring';
 import { getCurrentMondayIsoDate } from '../utils/weekUtils';
 
+export interface ReinforcementCreatePayload {
+  curriculum_item_ids: string[];
+  exercise_count: number;
+  teacher_note?: string | null;
+  due_date?: string | null;
+}
+
+export interface ReinforcementPackSummary {
+  id: string;
+  course_id: string;
+  student_id: string;
+  pack_title: string;
+  status: 'pending' | 'ready' | 'in_progress' | 'completed' | 'failed';
+  exercise_count: number;
+  teacher_note: string | null;
+  due_date: string | null;
+  target_date: string;
+  created_at: string;
+  completed_at: string | null;
+}
+
 export interface HomeworkMonitoringApiClient {
   readonly mode: 'http' | 'dev_preview';
   getCourseDashboard(
@@ -54,6 +75,15 @@ export interface HomeworkMonitoringApiClient {
     studentId: string,
     weeklyLogId?: string,
   ): Promise<StudentWeeklyLinkResponse>;
+  createStudentReinforcement?(
+    courseId: string,
+    studentId: string,
+    payload: ReinforcementCreatePayload,
+  ): Promise<ReinforcementPackSummary>;
+  listStudentReinforcements?(
+    courseId: string,
+    studentId: string,
+  ): Promise<ReinforcementPackSummary[]>;
 }
 
 export interface HttpMonitoringClientOptions {
@@ -235,6 +265,29 @@ export class HttpHomeworkMonitoringApiClient
     return this.request<StudentWeeklyLinkResponse>(
       `/homework/courses/${encodeURIComponent(courseId)}/students/${encodeURIComponent(studentId)}/weekly-link${q}`,
       { method: 'POST' },
+      true,
+    );
+  }
+
+  public async createStudentReinforcement(
+    courseId: string,
+    studentId: string,
+    payload: ReinforcementCreatePayload,
+  ): Promise<ReinforcementPackSummary> {
+    return this.request<ReinforcementPackSummary>(
+      `/homework/courses/${encodeURIComponent(courseId)}/students/${encodeURIComponent(studentId)}/reinforcements`,
+      { method: 'POST', body: JSON.stringify(payload) },
+      true,
+    );
+  }
+
+  public async listStudentReinforcements(
+    courseId: string,
+    studentId: string,
+  ): Promise<ReinforcementPackSummary[]> {
+    return this.request<ReinforcementPackSummary[]>(
+      `/homework/courses/${encodeURIComponent(courseId)}/students/${encodeURIComponent(studentId)}/reinforcements`,
+      { method: 'GET' },
       true,
     );
   }

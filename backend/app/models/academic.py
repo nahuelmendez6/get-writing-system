@@ -30,12 +30,14 @@ class UserRole(StrEnum):
     ADMIN = "admin"
     TEACHER = "teacher"
     STUDENT = "student"
+    PARENT = "parent"
 
 
 class EnrollmentStatus(StrEnum):
     """Lifecycle states for a student's course enrollment."""
 
     ACTIVE = "active"
+    PRE_ENROLLED = "pre_enrolled"
     INACTIVE = "inactive"
     COMPLETED = "completed"
 
@@ -58,13 +60,13 @@ class User(BaseModel):
     __tablename__ = "users"
     __table_args__ = (
         CheckConstraint(
-            "role IN ('admin', 'teacher', 'student')",
+            "role IN ('admin', 'teacher', 'student', 'parent')",
             name="ck_users_role_valid",
         ),
     )
 
-    email: Mapped[str] = mapped_column(
-        String(255), unique=True, nullable=False, index=True
+    email: Mapped[str | None] = mapped_column(
+        String(255), unique=True, nullable=True, index=True
     )
     first_name: Mapped[str] = mapped_column(String(100), nullable=False)
     full_name: Mapped[str] = mapped_column(String(200), nullable=False)
@@ -82,6 +84,10 @@ class User(BaseModel):
     )
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     birth_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    school_grade: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    student_access_code: Mapped[str | None] = mapped_column(
+        String(40), unique=True, nullable=True, index=True
+    )
     guardian_consent_json: Mapped[dict[str, Any] | None] = mapped_column(
         JSON().with_variant(JSONB(), "postgresql"),
         nullable=True,
@@ -100,6 +106,56 @@ class User(BaseModel):
     weekly_class_logs: Mapped[list["WeeklyClassLog"]] = relationship(
         "WeeklyClassLog",
         back_populates="teacher",
+    )
+    children_links: Mapped[list["ParentStudentLink"]] = relationship(
+        "ParentStudentLink",
+        foreign_keys="ParentStudentLink.parent_id",
+        back_populates="parent",
+        cascade="all, delete-orphan",
+    )
+    parent_links: Mapped[list["ParentStudentLink"]] = relationship(
+        "ParentStudentLink",
+        foreign_keys="ParentStudentLink.student_id",
+        back_populates="student",
+        cascade="all, delete-orphan",
+    )
+
+
+class ParentStudentLink(BaseModel):
+    """Association between a PARENT account and one or more STUDENT accounts."""
+
+    __tablename__ = "parent_student_links"
+    __table_args__ = (
+        UniqueConstraint(
+            "parent_id",
+            "student_id",
+            name="uq_parent_student_links_pair",
+        ),
+        Index("ix_parent_student_links_parent_id", "parent_id"),
+        Index("ix_parent_student_links_student_id", "student_id"),
+    )
+
+    parent_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    student_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    relationship_label: Mapped[str | None] = mapped_column(String(40), nullable=True)
+
+    parent: Mapped["User"] = relationship(
+        "User",
+        foreign_keys=[parent_id],
+        back_populates="children_links",
+    )
+    student: Mapped["User"] = relationship(
+        "User",
+        foreign_keys=[student_id],
+        back_populates="parent_links",
     )
 
 
@@ -193,7 +249,7 @@ class CourseEnrollment(BaseModel):
             name="uq_course_enrollments_course_student",
         ),
         CheckConstraint(
-            "status IN ('active', 'inactive', 'completed')",
+            "status IN ('active', 'pre_enrolled', 'inactive', 'completed')",
             name="ck_course_enrollments_status_valid",
         ),
         CheckConstraint(
@@ -240,6 +296,16 @@ class CourseEnrollment(BaseModel):
         server_default=LearningBand.CORE.value,
         nullable=False,
     )
+    summer_profile_id: Mapped[uuid.UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("curriculum_profiles.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
 
     course: Mapped["Course"] = relationship("Course", back_populates="enrollments")
     student: Mapped["User"] = relationship("User", back_populates="enrollments")
+    summer_profile: Mapped["CurriculumProfile | None"] = relationship(
+        "CurriculumProfile",
+        foreign_keys=[summer_profile_id],
+    )

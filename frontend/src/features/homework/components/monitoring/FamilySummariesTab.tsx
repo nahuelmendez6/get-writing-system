@@ -86,7 +86,12 @@ export const FamilySummariesTab: React.FC<FamilySummariesTabProps> = ({
   const handleSend = async (item: WeeklyFamilySummaryTeacher) => {
     setBusyId(item.id);
     try {
-      const res = await onSendSummary(item.id, emailById[item.id]?.trim());
+      const targetEmail = (
+        emailById[item.id] ??
+        item.parent_emails?.[0] ??
+        ''
+      ).trim();
+      const res = await onSendSummary(item.id, targetEmail);
       setDeliveryFeedbackById((prev) => ({
         ...prev,
         [item.id]: {
@@ -263,7 +268,7 @@ export const FamilySummariesTab: React.FC<FamilySummariesTabProps> = ({
                     <Mail className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
                     <input
                       type="email"
-                      value={emailById[item.id] ?? ''}
+                      value={emailById[item.id] ?? item.parent_emails?.[0] ?? ''}
                       onChange={(e) =>
                         setEmailById((prev) => ({
                           ...prev,

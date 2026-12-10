@@ -89,6 +89,7 @@ async def _upsert_profile(
             age_min=profile_seed.age_min,
             age_max=profile_seed.age_max,
             cefr_level=profile_seed.cefr_level,
+            hint_language=profile_seed.hint_language,
             session_minutes_target=profile_seed.session_minutes_target,
             exercises_per_daily_pack=profile_seed.exercises_per_daily_pack,
             exercises_per_friday_quiz=profile_seed.exercises_per_friday_quiz,
@@ -105,6 +106,7 @@ async def _upsert_profile(
         or existing.age_min != profile_seed.age_min
         or existing.age_max != profile_seed.age_max
         or existing.cefr_level != profile_seed.cefr_level
+        or existing.hint_language != profile_seed.hint_language
         or existing.session_minutes_target != profile_seed.session_minutes_target
         or existing.exercises_per_daily_pack != profile_seed.exercises_per_daily_pack
         or existing.exercises_per_friday_quiz != profile_seed.exercises_per_friday_quiz
@@ -122,6 +124,7 @@ async def _upsert_profile(
     existing.age_min = profile_seed.age_min
     existing.age_max = profile_seed.age_max
     existing.cefr_level = profile_seed.cefr_level
+    existing.hint_language = profile_seed.hint_language
     existing.session_minutes_target = profile_seed.session_minutes_target
     existing.exercises_per_daily_pack = profile_seed.exercises_per_daily_pack
     existing.exercises_per_friday_quiz = profile_seed.exercises_per_friday_quiz
@@ -163,6 +166,7 @@ async def load_curriculum_seed(
                 title=unit_seed.title,
                 unit_type=unit_seed.unit_type,
                 term=unit_seed.term,
+                season_tag=unit_seed.season_tag,
                 sort_order=unit_seed.sort_order,
                 paired_unit_code=unit_seed.paired_unit_code,
             )
@@ -176,6 +180,7 @@ async def load_curriculum_seed(
                 or unit.title != unit_seed.title
                 or unit.unit_type != unit_seed.unit_type
                 or unit.term != unit_seed.term
+                or unit.season_tag != unit_seed.season_tag
                 or unit.sort_order != unit_seed.sort_order
                 or unit.paired_unit_code != unit_seed.paired_unit_code
             )
@@ -184,6 +189,7 @@ async def load_curriculum_seed(
                 unit.title = unit_seed.title
                 unit.unit_type = unit_seed.unit_type
                 unit.term = unit_seed.term
+                unit.season_tag = unit_seed.season_tag
                 unit.sort_order = unit_seed.sort_order
                 unit.paired_unit_code = unit_seed.paired_unit_code
                 await db.flush()

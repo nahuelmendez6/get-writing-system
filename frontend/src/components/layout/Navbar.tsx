@@ -13,12 +13,14 @@ const ROLE_LABELS: Record<UserRole, string> = {
   admin: 'Dirección',
   teacher: 'Docente',
   student: 'Alumno',
+  parent: 'Familia',
 };
 
 const ROLE_BADGE_STYLES: Record<UserRole, string> = {
   admin: 'bg-[#0d3471]/10 text-[#0d3471] border-[#0d3471]/20',
   teacher: 'bg-sky-50 text-sky-800 border-sky-200',
   student: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+  parent: 'bg-teal-50 text-teal-800 border-teal-200',
 };
 
 interface SectionMeta {
@@ -29,6 +31,14 @@ interface SectionMeta {
 }
 
 function getSectionMeta(pathname: string): SectionMeta {
+  if (pathname.startsWith('/parent')) {
+    return {
+      title: 'Área de Familias',
+      subtitle: 'Hijos, deberes y comunicaciones',
+      dotClass: 'bg-emerald-600',
+      badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+    };
+  }
   if (pathname.startsWith('/homework/dashboard')) {
     return {
       title: 'Seguimiento Deberes',

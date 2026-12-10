@@ -133,11 +133,31 @@ class HomeworkAnswerService:
         attempt_number = len(prior_attempts) + 1
         answer_dict = payload.answer.model_dump(exclude_none=True)
 
+        # Resolve profile hint_language (defaults to 'es' for younger/lower levels)
+        hint_language = "es"
+        if (
+            pack.weekly_log is not None
+            and pack.weekly_log.course is not None
+            and pack.weekly_log.course.curriculum_profile is not None
+        ):
+            hint_language = pack.weekly_log.course.curriculum_profile.hint_language
+        elif (
+            pack.course is not None
+            and pack.course.curriculum_profile is not None
+        ):
+            hint_language = pack.course.curriculum_profile.hint_language
+
         grade = ExerciseGraderService.grade(
             exercise=exercise,
             student_answer=answer_dict,
             pack_type=pack.pack_type,
             attempt_number=attempt_number,
+            hint_language=hint_language,
+        )
+        is_inertia_warning = (
+            not grade.is_correct
+            and payload.response_time_ms > 0
+            and payload.response_time_ms < 2000
         )
 
         curriculum_item = await CurriculumRepository.get_item_by_code(
@@ -200,7 +220,7 @@ class HomeworkAnswerService:
             )
 
         full_week_completed = False
-        if pack_completed:
+        if pack_completed and pack.weekly_log_id is not None:
             week_packs = await HomeworkPackRepository.list_for_student_week(
                 db,
                 weekly_log_id=pack.weekly_log_id,
@@ -266,6 +286,9 @@ class HomeworkAnswerService:
             is_correct=grade.is_correct,
             allow_retry=grade.allow_retry,
             hint=grade.hint,
+            explanation=grade.explanation,
+            system_message=grade.system_message,
+            is_inertia_warning=is_inertia_warning,
             feedback_message=grade.feedback_message,
             correct_answer=grade.correct_answer,
             item_results=item_schemas,

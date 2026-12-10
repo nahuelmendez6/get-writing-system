@@ -103,6 +103,21 @@ class ConflictError(AppException):
         )
 
 
+class RateLimitError(AppException):
+    def __init__(
+        self,
+        message: str = "Demasiadas solicitudes. Inténtalo de nuevo más tarde.",
+        error_code: str = "RATE_LIMIT_EXCEEDED",
+        details: dict[str, Any] | None = None,
+    ) -> None:
+        super().__init__(
+            error_code=error_code,
+            message=message,
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            details=details,
+        )
+
+
 class DatabaseConnectionError(AppException):
     def __init__(
         self,

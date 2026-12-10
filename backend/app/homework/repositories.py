@@ -352,10 +352,47 @@ class HomeworkPackRepository:
     async def get_by_id(
         db: AsyncSession, pack_id: uuid.UUID
     ) -> HomeworkPack | None:
-        """Fetch a HomeworkPack by UUID."""
-        stmt = select(HomeworkPack).where(HomeworkPack.id == pack_id)
+        """Fetch a HomeworkPack by UUID with course/profile metadata eager-loaded."""
+        stmt = (
+            select(HomeworkPack)
+            .where(HomeworkPack.id == pack_id)
+            .options(
+                selectinload(HomeworkPack.weekly_log)
+                .selectinload(WeeklyClassLog.course)
+                .selectinload(Course.curriculum_profile),
+                selectinload(HomeworkPack.course).selectinload(
+                    Course.curriculum_profile
+                ),
+            )
+        )
         result = await db.execute(stmt)
         return result.scalar_one_or_none()
+
+    @staticmethod
+    async def list_pending_reinforcements_for_student(
+        db: AsyncSession,
+        *,
+        student_id: uuid.UUID,
+    ) -> list[HomeworkPack]:
+        """List active/pending reinforcement packs assigned to a student."""
+        stmt = (
+            select(HomeworkPack)
+            .where(
+                HomeworkPack.student_id == student_id,
+                HomeworkPack.pack_type == HomeworkPackKind.REINFORCEMENT,
+                HomeworkPack.status.in_(
+                    (HomeworkPackStatus.READY, HomeworkPackStatus.IN_PROGRESS)
+                ),
+            )
+            .options(
+                selectinload(HomeworkPack.course).selectinload(
+                    Course.curriculum_profile
+                )
+            )
+            .order_by(HomeworkPack.created_at.desc())
+        )
+        result = await db.execute(stmt)
+        return list(result.scalars().all())
 
     @staticmethod
     async def get_by_key(

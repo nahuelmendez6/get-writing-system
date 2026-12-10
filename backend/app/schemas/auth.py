@@ -26,16 +26,18 @@ class AuthenticatedUserSchema(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID
-    email: str
+    email: str | None = None
     first_name: str
     full_name: str
     role: UserRole
     is_active: bool
+    school_grade: str | None = None
+    student_access_code: str | None = None
     created_at: datetime
 
 
 class LoginRequest(BaseModel):
-    """Email + password (initial DNI) login request."""
+    """Email + password login request (ADMIN, TEACHER, PARENT, or Teen STUDENT)."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -46,6 +48,22 @@ class LoginRequest(BaseModel):
     @classmethod
     def _validate_email(cls, value: str) -> str:
         return normalize_and_validate_email(value)
+
+
+class StudentCodeLoginRequest(BaseModel):
+    """Simplified student login request using course+name+number code (e.g. GET3-LUCAS-01)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    access_code: str = Field(..., min_length=3, max_length=40)
+
+    @field_validator("access_code")
+    @classmethod
+    def _strip_code(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Introduce tu código de alumno.")
+        return cleaned
 
 
 class LoginResponse(BaseModel):

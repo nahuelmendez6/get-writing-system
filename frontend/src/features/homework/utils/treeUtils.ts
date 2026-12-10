@@ -4,6 +4,7 @@ import type {
   CurriculumUnitTree,
   ItemCoveredWeek,
   LearningBand,
+  SeasonSubFilter,
   TermFilter,
   UnitType,
   UnitTypeFilter,
@@ -15,6 +16,8 @@ export interface UnitTypeCounts {
   book: number;
   bridging: number;
   phonics: number;
+  festivity: number;
+  summer_review: number;
 }
 
 export interface BandDistribution {
@@ -72,10 +75,12 @@ export function filterCurriculumTree(
   options: {
     unitType: UnitTypeFilter;
     term: TermFilter;
+    seasonSubFilter?: SeasonSubFilter;
     searchQuery: string;
   },
 ): CurriculumUnitTree[] {
   const normalizedQuery = normalizeQuery(options.searchQuery);
+  const seasonSub = options.seasonSubFilter ?? 'all';
   const filtered: CurriculumUnitTree[] = [];
 
   for (const unit of units) {
@@ -83,6 +88,15 @@ export function filterCurriculumTree(
       continue;
     }
     if (options.term !== 'all' && unit.term !== options.term) {
+      continue;
+    }
+    if (seasonSub === 'regular' && unit.unit_type === 'festivity') {
+      continue;
+    }
+    if (
+      (seasonSub === 'christmas' || seasonSub === 'easter') &&
+      unit.season_tag !== seasonSub
+    ) {
       continue;
     }
     const matchingItems = normalizedQuery
@@ -107,7 +121,14 @@ export function countItemsByUnitType(
   units: CurriculumUnitTree[],
   term: TermFilter = 'all',
 ): UnitTypeCounts {
-  const counts: UnitTypeCounts = { all: 0, book: 0, bridging: 0, phonics: 0 };
+  const counts: UnitTypeCounts = {
+    all: 0,
+    book: 0,
+    bridging: 0,
+    phonics: 0,
+    festivity: 0,
+    summer_review: 0,
+  };
   for (const unit of units) {
     if (term !== 'all' && unit.term !== term) {
       continue;
@@ -156,6 +177,10 @@ export function getUnitTypeLabel(unitType: UnitType): string {
       return 'Bridging';
     case 'phonics':
       return 'Phonics';
+    case 'festivity':
+      return 'Festividad';
+    case 'summer_review':
+      return 'Verano';
   }
 }
 

@@ -401,9 +401,9 @@ async def test_curriculum_check_constraints_reject_invalid_values(
     bad_unit = CurriculumUnit(
         profile_id=valid_profile.id,
         code="GET2-BAD-TERM",
-        title="Term 4 Invalid",
+        title="Term 5 Invalid",
         unit_type=UnitType.BOOK,
-        term=4,
+        term=5,
     )
     db_session.add(bad_unit)
     with pytest.raises(IntegrityError):

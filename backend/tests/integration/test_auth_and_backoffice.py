@@ -41,7 +41,7 @@ async def test_scrypt_password_hashing_and_jwt_login_flow(
     report = await seed_demo_data(db_session)
     await db_session.commit()
     assert report.profile_code == "GET_3"
-    assert report.users_created == 5
+    assert report.users_created == 6
     assert report.course_created is True
     assert report.enrollments_created == 3
 

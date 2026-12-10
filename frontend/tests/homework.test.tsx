@@ -181,9 +181,16 @@ const SAMPLE_UNITS: CurriculumUnitTree[] = [
   },
 ];
 
-test('filterCurriculumTree filters by unitType, term, and instant search query', () => {
+test('filterCurriculumTree filters by unitType, term, seasonSubFilter, and instant search query', () => {
   const counts = countItemsByUnitType(SAMPLE_UNITS);
-  assert.deepEqual(counts, { all: 2, book: 1, bridging: 1, phonics: 0 });
+  assert.deepEqual(counts, {
+    all: 2,
+    book: 1,
+    bridging: 1,
+    phonics: 0,
+    festivity: 0,
+    summer_review: 0,
+  });
 
   const bridgingOnly = filterCurriculumTree(SAMPLE_UNITS, {
     unitType: 'bridging',
@@ -207,6 +214,90 @@ test('filterCurriculumTree filters by unitType, term, and instant search query',
     formatPreviouslyCoveredLabel(priorWeeks),
     'Ya visto en semana 38 (14 sep)',
   );
+
+  // Seasonal sub-tabs (Christmas in T1, Easter in T2) & Summer Review (term 4)
+  const seasonalUnits: CurriculumUnitTree[] = [
+    ...SAMPLE_UNITS,
+    {
+      id: 'u-xmas',
+      profile_id: 'p-1',
+      code: 'GET3-FEST-XMAS',
+      title: 'Christmas Special',
+      unit_type: 'festivity',
+      term: 1,
+      season_tag: 'christmas',
+      sort_order: 10,
+      paired_unit_code: null,
+      created_at: '2026-09-01T00:00:00Z',
+      updated_at: '2026-09-01T00:00:00Z',
+      items: [
+        {
+          ...SAMPLE_UNITS[0].items[0],
+          id: 'i-xmas',
+          unit_id: 'u-xmas',
+          code: 'GET3-XMAS-VOC-01',
+          title: 'Christmas traditions',
+        },
+      ],
+    },
+    {
+      id: 'u-summer',
+      profile_id: 'p-1',
+      code: 'GET3-SUMMER-REVIEW',
+      title: 'Summer Vacation Review',
+      unit_type: 'summer_review',
+      term: 4,
+      season_tag: 'summer',
+      sort_order: 20,
+      paired_unit_code: null,
+      created_at: '2026-09-01T00:00:00Z',
+      updated_at: '2026-09-01T00:00:00Z',
+      items: [
+        {
+          ...SAMPLE_UNITS[0].items[0],
+          id: 'i-summer',
+          unit_id: 'u-summer',
+          code: 'GET3-SUM-REV-01',
+          title: 'Full-year review pack',
+        },
+      ],
+    },
+  ];
+
+  assert.deepEqual(countItemsByUnitType(seasonalUnits), {
+    all: 4,
+    book: 1,
+    bridging: 1,
+    phonics: 0,
+    festivity: 1,
+    summer_review: 1,
+  });
+
+  const t1Christmas = filterCurriculumTree(seasonalUnits, {
+    unitType: 'all',
+    term: 1,
+    seasonSubFilter: 'christmas',
+    searchQuery: '',
+  });
+  assert.equal(t1Christmas.length, 1);
+  assert.equal(t1Christmas[0].code, 'GET3-FEST-XMAS');
+
+  const t1Regular = filterCurriculumTree(seasonalUnits, {
+    unitType: 'all',
+    term: 1,
+    seasonSubFilter: 'regular',
+    searchQuery: '',
+  });
+  assert.equal(t1Regular.length, 1);
+  assert.equal(t1Regular[0].code, 'GET3-U4');
+
+  const summerOnly = filterCurriculumTree(seasonalUnits, {
+    unitType: 'all',
+    term: 4,
+    searchQuery: '',
+  });
+  assert.equal(summerOnly.length, 1);
+  assert.equal(summerOnly[0].code, 'GET3-SUMMER-REVIEW');
 });
 
 test('optimistic band update and rollback helpers preserve immutability', () => {
