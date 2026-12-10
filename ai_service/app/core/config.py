@@ -26,6 +26,7 @@ class Settings(BaseSettings):
     # LLM Settings
     LLM_PROVIDER: Literal["mock", "openai", "anthropic", "gemini"] = "mock"
     LLM_MODEL_NAME: str = "gemini-3.5-flash"
+    INGEST_LLM_MODEL_NAME: str = "gemini-3-flash-preview"
     LLM_TEMPERATURE: float = 0.2
     LLM_TIMEOUT_SECONDS: int = 45
 

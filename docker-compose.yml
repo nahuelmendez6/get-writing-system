@@ -86,6 +86,7 @@ services:
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       LLM_PROVIDER: ${LLM_PROVIDER:-mock}
       LLM_MODEL_NAME: ${LLM_MODEL_NAME:-gpt-4o}
+      INGEST_LLM_MODEL_NAME: ${INGEST_LLM_MODEL_NAME:-gemini-3-flash-preview}
       ENFORCE_ZDR: ${ENFORCE_ZDR:-true}
       AI_DETECTION_THRESHOLD: ${AI_DETECTION_THRESHOLD:-0.70}
     volumes:

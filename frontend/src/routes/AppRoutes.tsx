@@ -5,6 +5,7 @@ import { LoadingSpinner } from '../components/ui/LoadingSpinner';
 import { useAuth } from '../contexts/AuthContext';
 import { LoginPage } from '../features/auth/LoginPage';
 import { CourseListPage } from '../features/courses/CourseListPage';
+import { CurriculumManagementPage } from '../features/curriculum/pages/CurriculumManagementPage';
 import { FamilyReportPage } from '../features/homework/pages/FamilyReportPage';
 import { HomeworkCourseDashboardPage } from '../features/homework/pages/HomeworkCourseDashboardPage';
 import { HomeworkPlayerPage } from '../features/homework/pages/HomeworkPlayerPage';
@@ -107,6 +108,18 @@ export const AppRoutes: React.FC = () => {
           element={
             role === 'admin' ? (
               <UserManagementPage />
+            ) : (
+              <Navigate to={defaultHomePath} replace />
+            )
+          }
+        />
+
+        {/* Curriculum & Booklets Management (strictly ADMIN only) */}
+        <Route
+          path="curriculum"
+          element={
+            role === 'admin' ? (
+              <CurriculumManagementPage />
             ) : (
               <Navigate to={defaultHomePath} replace />
             )

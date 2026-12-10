@@ -1,0 +1,584 @@
+"""Integration & CLI tests for Curriculum Ingestion (HW-BE-07 / HW-DATA-02)."""
+
+from __future__ import annotations
+
+import json
+import uuid
+from pathlib import Path
+from typing import Any
+from unittest.mock import patch
+
+import pytest
+import pytest_asyncio
+from httpx import AsyncClient
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.config import settings
+from app.core.security import create_access_token
+from app.homework.ai_client import HomeworkAIServiceError
+from app.homework.exercise_schemas import HomeworkTokenUsage
+from app.homework.ingestion_schemas import (
+    CurriculumIngestAIRequest,
+    CurriculumIngestAIResponse,
+    ExtractedFileSummarySchema,
+    ExtractionSummarySchema,
+)
+from app.homework.ingestion_service import (
+    CurriculumIngestionService,
+    get_job_temp_dir,
+)
+from app.homework.models import (
+    CurriculumIngestionStatus,
+    CurriculumItem,
+)
+from app.homework.seeds.ingest_cli import build_arg_parser, run_ingest_cli_async
+from app.homework.seeds.loader import parse_seed_file
+from app.homework.seeds.schema import CurriculumSeedSchema
+from app.models.academic import User, UserRole
+from app.models.consumption import TokenUsageRecord
+from tests.conftest import TestAsyncSessionLocal
+
+
+class FakeCurriculumIngestAIClient:
+    """Deterministic fake AI client mirroring ai_service /curriculum/ingest."""
+
+    def __init__(self, *, should_fail: bool = False) -> None:
+        self.should_fail = should_fail
+        self.calls: list[CurriculumIngestAIRequest] = []
+
+    async def ingest_curriculum(
+        self,
+        request: CurriculumIngestAIRequest,
+        *,
+        timeout_seconds: float = 120.0,
+    ) -> CurriculumIngestAIResponse:
+        self.calls.append(request)
+        if self.should_fail:
+            raise HomeworkAIServiceError(
+                "Simulated AI provider outage", status_code=502, retryable=True
+            )
+
+        prefix = request.profile.code.replace("_", "")
+        if request.existing_curriculum_json:
+            # Update mode: preserve existing codes and enrich first item + add new item
+            raw_seed = json.loads(json.dumps(request.existing_curriculum_json))
+            raw_seed["profile"] = request.profile.model_dump(mode="json")
+            first_unit = raw_seed["units"][0]
+            first_unit["items"][0]["title"] = (
+                f"{first_unit['items'][0]['title']} (Updated)"
+            )
+            first_unit["items"].append(
+                {
+                    "code": f"{first_unit['code']}-EXTRA1",
+                    "title": "New Enriched Vocabulary Item",
+                    "item_type": "vocabulary",
+                    "target_content": {"vocabulary": ["biscuits", "rubber"]},
+                    "common_traps": ["British English spelling"],
+                    "scaffolding_rules": {
+                        "support": "Word bank",
+                        "core": "Multiple choice",
+                        "plus": "Recall",
+                    },
+                    "few_shot_examples": [{"archetype": "multiple_choice"}],
+                    "recycles_item_codes": [first_unit["items"][0]["code"]],
+                    "sort_order": len(first_unit["items"]) + 1,
+                }
+            )
+            seed = CurriculumSeedSchema.model_validate(raw_seed)
+        else:
+            seed = CurriculumSeedSchema.model_validate(
+                {
+                    "schema_version": "1.0",
+                    "profile": request.profile.model_dump(mode="json"),
+                    "units": [
+                        {
+                            "code": f"{prefix}-U1",
+                            "title": "Unit 1: Classroom Fun",
+                            "unit_type": "book",
+                            "term": 1,
+                            "sort_order": 1,
+                            "paired_unit_code": None,
+                            "items": [
+                                {
+                                    "code": f"{prefix}-U1-V1",
+                                    "title": "Classroom Vocabulary",
+                                    "item_type": "vocabulary",
+                                    "target_content": {
+                                        "vocabulary": ["rubber", "ruler", "colour"]
+                                    },
+                                    "common_traps": ["Avoid 'eraser'"],
+                                    "scaffolding_rules": {
+                                        "support": "3 options",
+                                        "core": "4 options",
+                                        "plus": "Short recall",
+                                    },
+                                    "few_shot_examples": [
+                                        {"archetype": "multiple_choice"}
+                                    ],
+                                    "recycles_item_codes": [],
+                                    "sort_order": 1,
+                                }
+                            ],
+                        }
+                    ],
+                }
+            )
+
+        return CurriculumIngestAIResponse(
+            seed_json=seed,
+            extraction_summary=ExtractionSummarySchema(
+                total_files=len(request.documents),
+                total_pages=2,
+                total_chars=500,
+                suspected_scanned_pages={},
+                total_pii_redacted=3,
+                pii_types=["STUDENT_NAME"],
+                files=[
+                    ExtractedFileSummarySchema(
+                        filename=doc.filename,
+                        doc_role=doc.doc_role,
+                        size_bytes=120,
+                        page_count=2,
+                        char_count=500,
+                        suspected_scanned_pages=[],
+                        pii_redacted_count=3,
+                        pii_types=["STUDENT_NAME"],
+                    )
+                    for doc in request.documents
+                ],
+            ),
+            warnings=["Revisa las páginas de vocabulario de la Unidad 1."],
+            model_used="gemini-3-flash-preview",
+            prompt_version="curr_ingest_v1.0",
+            token_usage=HomeworkTokenUsage(
+                input_tokens=450,
+                output_tokens=320,
+                total_tokens=770,
+                estimated_cost_usd=0.000173,
+                estimated_cost_eur=0.000159,
+            ),
+        )
+
+
+def _auth_header(user: User) -> dict[str, str]:
+    token = create_access_token(user_id=user.id, role=user.role)
+    return {"Authorization": f"Bearer {token}"}
+
+
+def _profile_meta_dict(code: str = "GET_2") -> dict[str, Any]:
+    return {
+        "code": code,
+        "name": "GET 2 (Team Up Now 2 + Pre-A1 Starters)",
+        "age_min": 7,
+        "age_max": 8,
+        "cefr_level": "Pre-A1",
+        "session_minutes_target": 10,
+        "exercises_per_daily_pack": 7,
+        "exercises_per_friday_quiz": 10,
+        "allowed_archetypes": [
+            "multiple_choice",
+            "fill_blank_bank",
+            "word_unscramble",
+            "phonics_sound_match",
+        ],
+        "band_defaults": {"support": {}, "core": {}, "plus": {}},
+        "tone_guidelines": "British English for young learners.",
+    }
+
+
+@pytest_asyncio.fixture
+async def rbac_users(db_session: AsyncSession) -> dict[str, User]:
+    admin = User(
+        email="admin.ingest@getidiomas.local",
+        first_name="Elena",
+        full_name="Elena Directora",
+        password_hash="hashed",
+        role=UserRole.ADMIN,
+        is_active=True,
+    )
+    teacher = User(
+        email="teacher.ingest@getidiomas.local",
+        first_name="Laura",
+        full_name="Laura Docente",
+        password_hash="hashed",
+        role=UserRole.TEACHER,
+        is_active=True,
+    )
+    student = User(
+        email="student.ingest@getidiomas.local",
+        first_name="Leo",
+        full_name="Leo Alumno",
+        password_hash="hashed",
+        role=UserRole.STUDENT,
+        is_active=True,
+    )
+    db_session.add_all([admin, teacher, student])
+    await db_session.commit()
+    return {"admin": admin, "teacher": teacher, "student": student}
+
+
+@pytest.mark.asyncio
+async def test_curriculum_ingestion_rbac_strictly_admin_only(
+    async_client: AsyncClient,
+    rbac_users: dict[str, User],
+) -> None:
+    fake_id = uuid.uuid4()
+    for role_key in ("teacher", "student"):
+        headers = _auth_header(rbac_users[role_key])
+        assert (
+            await async_client.get(
+                "/api/v1/homework/curriculum/ingest", headers=headers
+            )
+        ).status_code == 403
+        assert (
+            await async_client.get(
+                f"/api/v1/homework/curriculum/ingest/{fake_id}", headers=headers
+            )
+        ).status_code == 403
+        assert (
+            await async_client.patch(
+                f"/api/v1/homework/curriculum/ingest/{fake_id}",
+                headers=headers,
+                json={"draft_json": {}},
+            )
+        ).status_code == 403
+        assert (
+            await async_client.post(
+                f"/api/v1/homework/curriculum/ingest/{fake_id}/publish",
+                headers=headers,
+            )
+        ).status_code == 403
+        assert (
+            await async_client.post(
+                "/api/v1/homework/curriculum/import-json",
+                headers=headers,
+                json={"seed_json": {}, "dry_run": True},
+            )
+        ).status_code == 403
+        assert (
+            await async_client.get(
+                f"/api/v1/homework/curriculum/profiles/{fake_id}/export-json",
+                headers=headers,
+            )
+        ).status_code == 403
+        assert (
+            await async_client.post(
+                "/api/v1/homework/curriculum/ingest",
+                headers=headers,
+                files={"files": ("u1.txt", b"Unit 1", "text/plain")},
+                data={"profile_metadata": json.dumps(_profile_meta_dict())},
+            )
+        ).status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_full_ingestion_lifecycle_temp_cleanup_edit_publish_and_export(
+    async_client: AsyncClient,
+    db_session: AsyncSession,
+    rbac_users: dict[str, User],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    admin_headers = _auth_header(rbac_users["admin"])
+    fake_ai = FakeCurriculumIngestAIClient()
+    monkeypatch.setattr(settings, "CELERY_TASK_ALWAYS_EAGER", True)
+
+    with patch(
+        "app.homework.ingestion_service.HomeworkAIServiceClient",
+        return_value=fake_ai,
+    ):
+        resp = await async_client.post(
+            "/api/v1/homework/curriculum/ingest",
+            headers=admin_headers,
+            files=[
+                ("files", ("get2_booklet.txt", b"Unit 1: Classroom Fun", "text/plain"))
+            ],
+            data={
+                "profile_metadata": json.dumps(_profile_meta_dict("GET_2")),
+                "doc_roles": json.dumps(["booklet"]),
+                "additional_instructions": "Focus on British English.",
+            },
+        )
+
+    assert resp.status_code == 202
+    job_data = resp.json()
+    job_id = job_data["job_id"]
+    assert job_data["status"] == "ready_for_review"
+    assert job_data["diff_preview"]["profile_action"] == "created"
+    assert job_data["diff_preview"]["units_to_create"] == 1
+    assert job_data["diff_preview"]["items_to_create"] == 1
+
+    # Verify temporary staged directory was unconditionally deleted in finally
+    assert not get_job_temp_dir(uuid.UUID(job_id)).exists()
+
+    # Verify BE-14 token usage was logged under operation_type="curriculum_ingestion"
+    usage_rows = (
+        (
+            await db_session.execute(
+                select(TokenUsageRecord).where(
+                    TokenUsageRecord.operation_type == "curriculum_ingestion"
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    assert len(usage_rows) == 1
+    assert usage_rows[0].total_tokens == 770
+
+    # Edit draft via PATCH
+    edited_draft = dict(job_data["draft_json"])
+    edited_draft["units"][0]["title"] = "Unit 1: Classroom Fun (Reviewed)"
+    patch_resp = await async_client.patch(
+        f"/api/v1/homework/curriculum/ingest/{job_id}",
+        headers=admin_headers,
+        json={"draft_json": edited_draft},
+    )
+    assert patch_resp.status_code == 200
+    assert (
+        patch_resp.json()["draft_json"]["units"][0]["title"]
+        == "Unit 1: Classroom Fun (Reviewed)"
+    )
+
+    # Publish via POST /publish
+    pub_resp = await async_client.post(
+        f"/api/v1/homework/curriculum/ingest/{job_id}/publish",
+        headers=admin_headers,
+    )
+    assert pub_resp.status_code == 200
+    pub_body = pub_resp.json()
+    assert pub_body["status"] == "published"
+    assert pub_body["load_report"]["profile_code"] == "GET_2"
+    assert pub_body["load_report"]["units_created"] == 1
+    assert pub_body["load_report"]["items_created"] == 1
+
+    # Verify profile appears in GET /curriculum/profiles and round-trips via export-json
+    profiles_resp = await async_client.get(
+        "/api/v1/homework/curriculum/profiles", headers=admin_headers
+    )
+    assert profiles_resp.status_code == 200
+    get2_profile = next(p for p in profiles_resp.json() if p["code"] == "GET_2")
+
+    export_resp = await async_client.get(
+        f"/api/v1/homework/curriculum/profiles/{get2_profile['id']}/export-json",
+        headers=admin_headers,
+    )
+    assert export_resp.status_code == 200
+    exported_seed = CurriculumSeedSchema.model_validate(export_resp.json())
+    assert exported_seed.profile.code == "GET_2"
+    assert exported_seed.units[0].title == "Unit 1: Classroom Fun (Reviewed)"
+
+
+@pytest.mark.asyncio
+async def test_temp_files_cleaned_up_on_ai_failure(
+    db_session: AsyncSession,
+    rbac_users: dict[str, User],
+) -> None:
+    failing_ai = FakeCurriculumIngestAIClient(should_fail=True)
+    detail = await CurriculumIngestionService.create_ingestion_job(
+        db_session,
+        current_user=rbac_users["admin"],
+        files_payload=[("booklet.txt", b"Unit 1 content", "booklet")],
+        profile_meta=CurriculumSeedSchema.model_validate(
+            {
+                "schema_version": "1.0",
+                "profile": _profile_meta_dict("GET_4"),
+                "units": [
+                    {
+                        "code": "GET4-U1",
+                        "title": "U1",
+                        "unit_type": "book",
+                        "term": 1,
+                        "sort_order": 1,
+                        "items": [
+                            {
+                                "code": "GET4-U1-V1",
+                                "title": "V1",
+                                "item_type": "vocabulary",
+                                "sort_order": 1,
+                            }
+                        ],
+                    }
+                ],
+            }
+        ).profile,
+        ai_client=failing_ai,
+    )
+    assert detail.status == CurriculumIngestionStatus.FAILED
+    assert (
+        detail.error_message and "Simulated AI provider outage" in detail.error_message
+    )
+    # Guaranteed zero-retention temp cleanup even on failure!
+    assert not get_job_temp_dir(detail.id).exists()
+
+
+@pytest.mark.asyncio
+async def test_update_mode_preserves_uuids_and_bumps_version_without_deletes(
+    async_client: AsyncClient,
+    db_session: AsyncSession,
+    rbac_users: dict[str, User],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    admin_headers = _auth_header(rbac_users["admin"])
+    # Initial seed via import-json
+    initial_seed = {
+        "schema_version": "1.0",
+        "profile": _profile_meta_dict("GET_5"),
+        "units": [
+            {
+                "code": "GET5-U1",
+                "title": "Unit 1: Original",
+                "unit_type": "book",
+                "term": 1,
+                "sort_order": 1,
+                "paired_unit_code": None,
+                "items": [
+                    {
+                        "code": "GET5-U1-V1",
+                        "title": "Original Vocab",
+                        "item_type": "vocabulary",
+                        "target_content": {"vocabulary": ["colour"]},
+                        "common_traps": [],
+                        "scaffolding_rules": {"support": "a", "core": "b", "plus": "c"},
+                        "few_shot_examples": [{"archetype": "multiple_choice"}],
+                        "recycles_item_codes": [],
+                        "sort_order": 1,
+                    }
+                ],
+            }
+        ],
+    }
+
+    # Dry-run first
+    dry_resp = await async_client.post(
+        "/api/v1/homework/curriculum/import-json",
+        headers=admin_headers,
+        json={"seed_json": initial_seed, "dry_run": True},
+    )
+    assert dry_resp.status_code == 200
+    assert dry_resp.json()["valid"] is True
+    assert dry_resp.json()["load_report"] is None
+    assert dry_resp.json()["diff_preview"]["units_to_create"] == 1
+
+    # Real import
+    real_resp = await async_client.post(
+        "/api/v1/homework/curriculum/import-json",
+        headers=admin_headers,
+        json={"seed_json": initial_seed, "dry_run": False},
+    )
+    assert real_resp.status_code == 200
+    assert real_resp.json()["load_report"]["items_created"] == 1
+
+    orig_item = (
+        await db_session.execute(
+            select(CurriculumItem).where(CurriculumItem.code == "GET5-U1-V1")
+        )
+    ).scalar_one()
+    orig_uuid = orig_item.id
+    assert orig_item.version == 1
+
+    # Run update-mode ingestion job
+    fake_ai = FakeCurriculumIngestAIClient()
+    monkeypatch.setattr(settings, "CELERY_TASK_ALWAYS_EAGER", True)
+    with patch(
+        "app.homework.ingestion_service.HomeworkAIServiceClient",
+        return_value=fake_ai,
+    ):
+        up_resp = await async_client.post(
+            "/api/v1/homework/curriculum/ingest",
+            headers=admin_headers,
+            files=[("files", ("new_notes.txt", b"Extra notes", "text/plain"))],
+            data={"profile_metadata": json.dumps(_profile_meta_dict("GET_5"))},
+        )
+    assert up_resp.status_code == 202
+    up_job = up_resp.json()
+    assert up_job["mode"] == "update"
+    assert "GET5-U1-V1" in up_job["existing_item_codes"]
+
+    pub_resp = await async_client.post(
+        f"/api/v1/homework/curriculum/ingest/{up_job['job_id']}/publish",
+        headers=admin_headers,
+    )
+    assert pub_resp.status_code == 200
+    report = pub_resp.json()["load_report"]
+    assert report["items_updated"] == 1
+    assert report["items_created"] == 1
+
+    db_session.expire_all()
+    updated_item = (
+        await db_session.execute(
+            select(CurriculumItem).where(CurriculumItem.code == "GET5-U1-V1")
+        )
+    ).scalar_one()
+    assert updated_item.id == orig_uuid
+    assert updated_item.version == 2
+
+
+@pytest.mark.asyncio
+async def test_ingest_cli_end_to_end_with_load_and_export(
+    tmp_path: Path,
+    db_session: AsyncSession,
+) -> None:
+    _ = db_session
+    src_dir = tmp_path / "sources"
+    src_dir.mkdir()
+    (src_dir / "get2_booklet.txt").write_text(
+        "Unit 1: Classroom Objects\nrubber, pencil, ruler\n",
+        encoding="utf-8",
+    )
+    out_file = tmp_path / "get2_curriculum.json"
+    export_file = tmp_path / "get2_exported.json"
+
+    parser = build_arg_parser()
+    args = parser.parse_args(
+        [
+            "--source-dir",
+            str(src_dir),
+            "--code",
+            "GET_2",
+            "--name",
+            "GET 2 (Starters)",
+            "--age-min",
+            "7",
+            "--age-max",
+            "8",
+            "--cefr",
+            "Pre-A1",
+            "--out",
+            str(out_file),
+            "--mock",
+            "--load",
+        ]
+    )
+
+    fake_ai = FakeCurriculumIngestAIClient()
+    exit_code, msg = await run_ingest_cli_async(
+        args,
+        ai_client=fake_ai,
+        session_factory=TestAsyncSessionLocal,
+    )
+    assert exit_code == 0, msg
+    assert "INGEST OK" in msg
+    assert "DB LOADED" in msg
+    assert out_file.exists()
+    parsed = parse_seed_file(out_file)
+    assert parsed.profile.code == "GET_2"
+
+    # Export back from DB
+    export_args = parser.parse_args(
+        [
+            "--export-profile",
+            "GET_2",
+            "--out",
+            str(export_file),
+        ]
+    )
+    exp_code, exp_msg = await run_ingest_cli_async(
+        export_args,
+        session_factory=TestAsyncSessionLocal,
+    )
+    assert exp_code == 0, exp_msg
+    assert "EXPORT OK" in exp_msg
+    exported = parse_seed_file(export_file)
+    assert exported.profile.code == "GET_2"
+    assert len(exported.units) == len(parsed.units)

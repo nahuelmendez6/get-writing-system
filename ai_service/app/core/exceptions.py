@@ -133,6 +133,38 @@ class HomeworkGenerationError(AIServiceException):
         )
 
 
+class DocumentExtractionError(AIServiceException):
+    """Raised when an uploaded curriculum document fails size, extension, or parse checks."""
+
+    def __init__(
+        self,
+        message: str = "No se pudo extraer texto de uno o más documentos.",
+        details: dict[str, Any] | None = None,
+    ) -> None:
+        super().__init__(
+            error_code="DOCUMENT_EXTRACTION_ERROR",
+            message=message,
+            status_code=status.HTTP_400_BAD_REQUEST,
+            details=details,
+        )
+
+
+class CurriculumIngestionError(AIServiceException):
+    """Raised when curriculum_ingestor_graph cannot produce a valid CurriculumSeedSchema."""
+
+    def __init__(
+        self,
+        message: str = "No se pudo generar un currículo válido tras los reintentos permitidos.",
+        details: dict[str, Any] | None = None,
+    ) -> None:
+        super().__init__(
+            error_code="CURRICULUM_INGESTION_FAILED",
+            message=message,
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            details=details,
+        )
+
+
 def setup_exception_handlers(app: FastAPI) -> None:
     """Setup standardized JSON error handlers."""
 

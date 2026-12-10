@@ -18,6 +18,10 @@ from app.homework.exercise_schemas import (
     HomeworkGenerationRequest,
     HomeworkPackOutput,
 )
+from app.homework.ingestion_schemas import (
+    CurriculumIngestAIRequest,
+    CurriculumIngestAIResponse,
+)
 
 
 class HomeworkAIServiceError(Exception):
@@ -56,11 +60,25 @@ class FamilySummaryAIClientProtocol(Protocol):
         ...
 
 
+class CurriculumIngestAIClientProtocol(Protocol):
+    """Minimal async interface for curriculum document ingestion via ai_service."""
+
+    async def ingest_curriculum(
+        self,
+        request: CurriculumIngestAIRequest,
+        *,
+        timeout_seconds: float = 120.0,
+    ) -> CurriculumIngestAIResponse:
+        """Request extraction + structuring of curriculum documents from ai_service."""
+        ...
+
+
 class HomeworkAIServiceClient:
     """Async HTTP client calling internal ai_service homework endpoints."""
 
     GENERATE_PATH = "/internal/homework/generate"
     FAMILY_SUMMARY_PATH = "/internal/homework/family-summary"
+    CURRICULUM_INGEST_PATH = "/internal/homework/curriculum/ingest"
 
     def __init__(
         self,
@@ -232,6 +250,83 @@ class HomeworkAIServiceClient:
         except (ValueError, ValidationError) as exc:
             raise HomeworkAIServiceError(
                 "La respuesta de ai_service no cumple el contrato FamilySummaryOutput.",
+                status_code=response.status_code,
+                retryable=False,
+            ) from exc
+
+    async def ingest_curriculum(
+        self,
+        request: CurriculumIngestAIRequest,
+        *,
+        timeout_seconds: float = 120.0,
+    ) -> CurriculumIngestAIResponse:
+        """Send curriculum documents to ai_service and validate response."""
+        effective_timeout = max(timeout_seconds, self.timeout_seconds)
+        timeout = httpx.Timeout(
+            timeout=effective_timeout,
+            connect=min(10.0, effective_timeout),
+        )
+        payload = request.model_dump(mode="json")
+
+        try:
+            async with httpx.AsyncClient(
+                base_url=self.base_url,
+                timeout=timeout,
+                transport=self._transport,
+            ) as client:
+                response = await client.post(
+                    self.CURRICULUM_INGEST_PATH,
+                    json=payload,
+                    headers=self._build_headers(),
+                )
+        except httpx.TimeoutException as exc:
+            logger.warning(
+                "Timeout calling ai_service curriculum ingestor",
+                extra={
+                    "profile_code": request.profile.code,
+                    "timeout_seconds": effective_timeout,
+                },
+            )
+            raise HomeworkAIServiceError(
+                "Tiempo de espera agotado al procesar los documentos curriculares.",
+                retryable=True,
+            ) from exc
+        except httpx.HTTPError as exc:
+            logger.warning(
+                "Network error calling ai_service curriculum ingestor",
+                extra={
+                    "profile_code": request.profile.code,
+                    "error_type": type(exc).__name__,
+                },
+            )
+            raise HomeworkAIServiceError(
+                "No se pudo conectar con ai_service para ingerir el currículo.",
+                retryable=True,
+            ) from exc
+
+        if response.status_code >= 400:
+            retryable = response.status_code >= 500 or response.status_code == 429
+            detail_msg = ""
+            try:
+                err_json = response.json()
+                detail_obj = err_json.get("detail", {})
+                if isinstance(detail_obj, dict) and detail_obj.get("message"):
+                    detail_msg = f" ({detail_obj['message']})"
+            except Exception:
+                pass
+            raise HomeworkAIServiceError(
+                f"ai_service devolvió HTTP {response.status_code} en "
+                f"curriculum/ingest{detail_msg}.",
+                status_code=response.status_code,
+                retryable=retryable,
+            )
+
+        try:
+            raw_body = response.json()
+            return CurriculumIngestAIResponse.model_validate(raw_body)
+        except (ValueError, ValidationError) as exc:
+            raise HomeworkAIServiceError(
+                "La respuesta de ai_service no cumple CurriculumIngestAIResponse.",
                 status_code=response.status_code,
                 retryable=False,
             ) from exc

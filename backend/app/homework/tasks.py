@@ -11,6 +11,7 @@ from app.homework.automation_service import (
     AlertEvaluationMode,
     HomeworkAutomationService,
 )
+from app.homework.ingestion_service import CurriculumIngestionService
 from app.homework.pack_service import HomeworkPackGenerationService
 from app.homework.repositories import (
     CourseHomeworkRepository,
@@ -89,6 +90,13 @@ async def _run_sunday_family_summaries() -> dict[str, Any]:
     async with AsyncSessionLocal() as session:
         return await HomeworkAutomationService.generate_all_sunday_family_summaries(
             session
+        )
+
+
+async def _run_ingest_curriculum_documents(job_id: uuid.UUID) -> dict[str, Any]:
+    async with AsyncSessionLocal() as session:
+        return await CurriculumIngestionService.process_ingestion_job(
+            session, job_id=job_id
         )
 
 
@@ -211,3 +219,22 @@ def generate_sunday_family_summaries(self: Any) -> dict[str, Any]:
             extra={"error_type": type(exc).__name__},
         )
         raise self.retry(exc=exc) from exc
+
+
+@celery_app.task(  # type: ignore[untyped-decorator]
+    name="homework.ingest_curriculum_documents",
+    bind=True,
+    max_retries=1,
+    default_retry_delay=30,
+)
+def ingest_curriculum_documents(
+    self: Any,
+    job_id: str,
+) -> dict[str, Any]:
+    """Extract and structure uploaded curriculum documents via ai_service (HW-BE-07)."""
+    parsed_job_id = uuid.UUID(job_id)
+    logger.info(
+        "Starting Celery task ingest_curriculum_documents",
+        extra={"job_id": job_id},
+    )
+    return asyncio.run(_run_ingest_curriculum_documents(parsed_job_id))

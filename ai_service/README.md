@@ -45,6 +45,8 @@ El servicio implementa un grafo de estado dirigido (`StateGraph`) estructurado e
 - `GET /health`: Verificación de salud y estado de la política ZDR.
 - `POST /internal/v1/evaluate`: Ejecución completa del pipeline LangGraph sobre la redacción.
 - `POST /internal/homework/generate` (y `/internal/v1/homework/generate`): Generación de packs de deberes inteligentes (`homework_generator_graph`, `PROMPT_VERSION = "hw_gen_v1.0"`) protegida con `X-Internal-API-Key`, guardrails pedagógicos, máximo 2 reintentos y trazabilidad de coste `BE-14` en EUR/USD.
+- `POST /internal/homework/family-summary` (y `/internal/v1/homework/family-summary`): Generación de resúmenes semanales en castellano para familias (`family_summary_graph`, `PROMPT_VERSION = "fam_sum_v1.0"`).
+- `POST /internal/homework/curriculum/ingest` (y `/internal/v1/homework/curriculum/ingest`): Extracción e ingesta estructurada de booklets PDF/DOCX/TXT/MD (`curriculum_ingestor_graph`, `PROMPT_VERSION = "curr_ingest_v1.0"`, modelo dedicado `INGEST_LLM_MODEL_NAME`) devolviendo `CurriculumSeedSchema v1.0`, diagnóstico de páginas escaneadas, redacción PII/ZDR y `token_usage` (`BE-14`).
 - `GET /docs`: Documentación interactiva Swagger UI.
 
 ## Grafo de Deberes Inteligentes (`homework_generator_graph`)
@@ -75,6 +77,11 @@ Aislado en `ai_service/app/graphs/homework_generator/` sin alterar el módulo de
 
 - **Prompt versionado (`fam_sum_v1.0`)**: Genera 4 bloques estructurados en castellano (`what_we_worked_on`, `effort_and_consistency`, `strengths_and_next_steps`, `home_tip_2min`) para lectura móvil en `< 40 s` (`<= 180` palabras).
 - **Guardrails & ZDR**: Tono cálido sin culpa (incluso con 0 días practicados), cero mención de `learning_band`, cero PII duro, fidelidad estricta a `days_practiced` y `friday_quiz_score` (`None` nunca inventa notas), reintentos acotados (`MAX_RETRIES = 2`) y reporte `BE-14` (`token_usage`).
+
+### Grafo `curriculum_ingestor_graph` (`POST /internal/homework/curriculum/ingest` — HW-AI-04)
+
+- **Extracción y ZDR (`app/core/document_extractor.py`)**: Soporta `.pdf` (`pypdf`), `.docx` (`python-docx`, párrafos y tablas Markdown) y `.txt`/`.md` (máx. 15 MB/archivo, 10 archivos / 40 MB totales), detecta páginas potencialmente escaneadas (`< 30` chars) y aplica `PIISanitizer` antes de invocar al LLM.
+- **Pipeline (`app/graphs/curriculum_ingestor/`)**: `extract_and_sanitize` → `chunk_and_index` (map-reduce para booklets largos) → `structure_curriculum` (`INGEST_LLM_MODEL_NAME`, `curr_ingest_v1.0` o modo `mock`) → `validate_seed_schema` (contrato estricto `CurriculumSeedSchema v1.0`, inglés británico, preservación de códigos existentes y reintentos acotados).
 
 ## Ejecución Local y Pruebas
 

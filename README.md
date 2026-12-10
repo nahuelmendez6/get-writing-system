@@ -43,8 +43,11 @@ ruff format --check .
 mypy --strict app tests
 ```
 
-## Documentación Técnica
+## Documentación Técnica y de Usuario
 
+- [Manual de Usuario Completo](docs/MANUAL_DE_USUARIO.md) y [Guías Rápidas por Rol](docs/guias/) (`Dirección`, `Docentes`, `Alumnos`, `Familias`)
+- [Plan de Ingesta Curricular Dual (CLI + Web)](docs/backlog/curriculum-ingestion-plan.md) y [Spec `HW-AI-04`](tasks/HW-AI-04/task_spec.md)
+- [Backlog de Deberes Inteligentes (Agente 3)](docs/backlog/homework-backlog.md)
 - [Decisiones de Arquitectura (ADRs)](docs/adr/)
 - [Requisitos Funcionales y No Funcionales](docs/requirements/functional-and-non-functional-requirements.md)
 - [Backlog General](docs/backlog/backlog.md)

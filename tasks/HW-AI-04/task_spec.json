@@ -1,0 +1,112 @@
+{
+  "$schema": "../../.agent-system/contracts/task_spec.schema.json",
+  "task_id": "HW-AI-04",
+  "backlog_ref": "HW-AI-04",
+  "title": "Automatización Dual de Carga Curricular con IA (CLI + Web /curriculum)",
+  "target_module": "fullstack",
+  "related_requirements": [
+    "HW-AI-04",
+    "HW-BE-07",
+    "HW-DATA-02",
+    "HW-FE-04",
+    "HW-QA-02",
+    "HW-DATA-01",
+    "BE-14",
+    "SEC-01"
+  ],
+  "summary": "Implementación completa del motor compartido de extracción e ingesta curricular con IA (DocumentExtractor PDF/DOCX/TXT + PIISanitizer/ZDR + grafo LangGraph curriculum_ingestor_graph), persistencia asíncrona CurriculumIngestionJob con limpieza temporal en finally y endpoints ADMIN-only, CLI técnico ingest_cli.py, interfaz web /curriculum para Dirección con editor visual de borrador y diff previo, y suite automatizada de pruebas.",
+  "status": "COMPLETED",
+  "database_changes": {
+    "migration_required": true,
+    "migration_file": "backend/alembic/versions/008_create_curriculum_ingestion_jobs.py",
+    "tables_affected": [
+      "curriculum_ingestion_jobs",
+      "curriculum_profiles",
+      "curriculum_units",
+      "curriculum_items",
+      "token_usage_records"
+    ],
+    "breaking_changes": false
+  },
+  "api_endpoints": [
+    {
+      "method": "POST",
+      "path": "/internal/homework/curriculum/ingest",
+      "status_code": 200,
+      "request_schema": "CurriculumIngestRequest",
+      "response_schema": "CurriculumIngestResponse"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/homework/curriculum/ingest",
+      "status_code": 202,
+      "request_schema": "multipart/form-data",
+      "response_schema": "CurriculumIngestionJobDetailSchema"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/homework/curriculum/ingest",
+      "status_code": 200,
+      "response_schema": "list[CurriculumIngestionJobSummarySchema]"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/homework/curriculum/ingest/{job_id}",
+      "status_code": 200,
+      "response_schema": "CurriculumIngestionJobDetailSchema"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/homework/curriculum/ingest/{job_id}",
+      "status_code": 200,
+      "request_schema": "CurriculumIngestionDraftUpdateRequest",
+      "response_schema": "CurriculumIngestionJobDetailSchema"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/homework/curriculum/ingest/{job_id}/publish",
+      "status_code": 200,
+      "response_schema": "CurriculumIngestionPublishResponse"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/homework/curriculum/import-json",
+      "status_code": 200,
+      "request_schema": "CurriculumJsonImportRequest",
+      "response_schema": "CurriculumJsonImportResponse"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/homework/curriculum/profiles/{profile_id}/export-json",
+      "status_code": 200,
+      "response_schema": "CurriculumSeedSchema"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "scenario": "Restricción estricta RBAC solo para ADMIN",
+      "given": "Un usuario autenticado con rol TEACHER o STUDENT.",
+      "when": "Invoca cualquiera de los endpoints /api/v1/homework/curriculum/ingest*, /import-json o /export-json, o navega a /curriculum.",
+      "then": "El backend responde 403 Forbidden y el frontend oculta y bloquea el acceso a /curriculum."
+    },
+    {
+      "scenario": "Extracción segura con detección de escaneados, ZDR y borrado temporal",
+      "given": "Dirección sube archivos PDF/DOCX incluyendo guías docentes con nombres reales de alumnos.",
+      "when": "Se ejecuta el job asíncrono de ingesta.",
+      "then": "PIISanitizer redacta PII antes de llamar al LLM, las páginas PDF con <30 caracteres se reportan en suspected_scanned_pages/warnings, y el directorio temporal se elimina en finally."
+    },
+    {
+      "scenario": "Publicación idempotente y preservación de códigos existentes",
+      "given": "Un borrador revisado en el editor visual o generado por ingest_cli.py.",
+      "when": "Se publica en base de datos mediante /publish, /import-json o --load.",
+      "then": "load_curriculum_seed() hace upsert idempotente sin borrar unidades/ítems existentes, preserva UUIDs y devuelve SeedLoadReport con contadores exactos."
+    }
+  ],
+  "security_considerations": [
+    "Todos los endpoints administrativos de ingesta, importación y exportación exigen require_admin (rol ADMIN).",
+    "El endpoint interno /internal/homework/curriculum/ingest exige cabecera X-Internal-API-Key válida.",
+    "Todo texto extraído de guías docentes pasa por PIISanitizer y política ZDR antes de salir a proveedores LLM.",
+    "Retención cero de archivos binarios en web: los ficheros temporales se eliminan siempre en un bloque finally.",
+    "Validación defensiva de extensiones (.pdf, .docx, .txt, .md) y límites de tamaño (15 MB/archivo, 10 archivos / 40 MB totales)."
+  ]
+}

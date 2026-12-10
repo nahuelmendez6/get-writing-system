@@ -4,6 +4,7 @@ import {
   BarChart3,
   BookOpen,
   ClipboardCheck,
+  FolderKanban,
   ShieldCheck,
   Users,
   type LucideIcon,
@@ -44,6 +45,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
       title: 'Administración',
       items: [
         { to: '/courses', label: 'Cursos', icon: BookOpen },
+        {
+          to: '/curriculum',
+          label: 'Currículos y Booklets',
+          icon: FolderKanban,
+        },
         { to: '/users', label: 'Gestión de Usuarios', icon: Users },
       ],
     },

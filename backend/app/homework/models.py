@@ -96,6 +96,23 @@ class FamilySummaryStatus(StrEnum):
     SENT = "sent"
 
 
+class CurriculumIngestionMode(StrEnum):
+    """Ingestion mode: create a new profile or update an existing one."""
+
+    CREATE = "create"
+    UPDATE = "update"
+
+
+class CurriculumIngestionStatus(StrEnum):
+    """Lifecycle states for an async curriculum ingestion job (HW-BE-07)."""
+
+    QUEUED = "queued"
+    PROCESSING = "processing"
+    READY_FOR_REVIEW = "ready_for_review"
+    PUBLISHED = "published"
+    FAILED = "failed"
+
+
 def _enum_values(enum_cls: type[StrEnum]) -> list[str]:
     return [member.value for member in enum_cls]
 
@@ -872,15 +889,9 @@ class TeacherAlert(BaseModel):
 
     course: Mapped["Course"] = relationship("Course")
     weekly_log: Mapped["WeeklyClassLog"] = relationship("WeeklyClassLog")
-    student: Mapped["User | None"] = relationship(
-        "User", foreign_keys=[student_id]
-    )
-    curriculum_item: Mapped["CurriculumItem | None"] = relationship(
-        "CurriculumItem"
-    )
-    resolver: Mapped["User | None"] = relationship(
-        "User", foreign_keys=[resolved_by]
-    )
+    student: Mapped["User | None"] = relationship("User", foreign_keys=[student_id])
+    curriculum_item: Mapped["CurriculumItem | None"] = relationship("CurriculumItem")
+    resolver: Mapped["User | None"] = relationship("User", foreign_keys=[resolved_by])
 
 
 class WeeklyFamilySummary(BaseModel):
@@ -965,3 +976,106 @@ class WeeklyFamilySummary(BaseModel):
 
     student: Mapped["User"] = relationship("User")
     weekly_log: Mapped["WeeklyClassLog"] = relationship("WeeklyClassLog")
+
+
+class CurriculumIngestionJob(BaseModel):
+    """Asynchronous AI curriculum ingestion job and editable draft (HW-BE-07)."""
+
+    __tablename__ = "curriculum_ingestion_jobs"
+    __table_args__ = (
+        CheckConstraint(
+            "mode IN ('create', 'update')",
+            name="ck_curriculum_ingestion_jobs_mode_valid",
+        ),
+        CheckConstraint(
+            "status IN ('queued', 'processing', 'ready_for_review', "
+            "'published', 'failed')",
+            name="ck_curriculum_ingestion_jobs_status_valid",
+        ),
+        Index(
+            "ix_curriculum_ingestion_jobs_profile_created",
+            "target_profile_code",
+            "created_at",
+        ),
+    )
+
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    target_profile_code: Mapped[str] = mapped_column(
+        String(50),
+        nullable=False,
+        index=True,
+    )
+    mode: Mapped[CurriculumIngestionMode] = mapped_column(
+        Enum(
+            CurriculumIngestionMode,
+            native_enum=False,
+            length=20,
+            values_callable=_enum_values,
+            validate_strings=True,
+        ),
+        default=CurriculumIngestionMode.CREATE,
+        server_default=CurriculumIngestionMode.CREATE.value,
+        nullable=False,
+    )
+    status: Mapped[CurriculumIngestionStatus] = mapped_column(
+        Enum(
+            CurriculumIngestionStatus,
+            native_enum=False,
+            length=30,
+            values_callable=_enum_values,
+            validate_strings=True,
+        ),
+        default=CurriculumIngestionStatus.QUEUED,
+        server_default=CurriculumIngestionStatus.QUEUED.value,
+        nullable=False,
+        index=True,
+    )
+    source_files_meta: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSON().with_variant(JSONB(), "postgresql"),
+        default=list,
+        nullable=False,
+    )
+    request_meta_json: Mapped[dict[str, Any]] = mapped_column(
+        JSON().with_variant(JSONB(), "postgresql"),
+        default=dict,
+        nullable=False,
+    )
+    draft_json: Mapped[dict[str, Any] | None] = mapped_column(
+        JSON().with_variant(JSONB(), "postgresql"),
+        nullable=True,
+    )
+    extraction_summary: Mapped[dict[str, Any] | None] = mapped_column(
+        JSON().with_variant(JSONB(), "postgresql"),
+        nullable=True,
+    )
+    warnings_json: Mapped[list[str]] = mapped_column(
+        JSON().with_variant(JSONB(), "postgresql"),
+        default=list,
+        nullable=False,
+    )
+    validation_errors: Mapped[list[str]] = mapped_column(
+        JSON().with_variant(JSONB(), "postgresql"),
+        default=list,
+        nullable=False,
+    )
+    load_report_json: Mapped[dict[str, Any] | None] = mapped_column(
+        JSON().with_variant(JSONB(), "postgresql"),
+        nullable=True,
+    )
+    model_used: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    token_usage_json: Mapped[dict[str, Any] | None] = mapped_column(
+        JSON().with_variant(JSONB(), "postgresql"),
+        nullable=True,
+    )
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    published_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+
+    creator: Mapped["User | None"] = relationship("User")

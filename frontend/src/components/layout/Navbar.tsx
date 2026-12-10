@@ -53,6 +53,14 @@ function getSectionMeta(pathname: string): SectionMeta {
       badgeClass: 'bg-emerald-50 text-emerald-900 border-emerald-200',
     };
   }
+  if (pathname.startsWith('/curriculum')) {
+    return {
+      title: 'Currículos y Booklets',
+      subtitle: 'Ingesta asistida con IA y catálogo',
+      dotClass: 'bg-indigo-600',
+      badgeClass: 'bg-indigo-50 text-indigo-900 border-indigo-200',
+    };
+  }
   if (pathname.startsWith('/users')) {
     return {
       title: 'Gestión de Usuarios',

@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added - 2026-12-10 (HW-AI-04 — Automatización Dual de Carga Curricular CLI + Web · Fase 6)
+- **AI Document Extractor & `curriculum_ingestor_graph` (`ai_service/app/core/document_extractor.py`, `app/schemas/curriculum_ingest.py`, `app/graphs/curriculum_ingestor/`, `POST /internal/homework/curriculum/ingest`)**:
+  - Added lightweight `.pdf` (`pypdf`), `.docx` (`python-docx`, headings/paragraphs/Markdown tables), and `.txt`/`.md` extraction with defensive limits (15 MB/file, 10 files / 40 MB total), automatic scanned-page detection (`< 30` chars reported in `suspected_scanned_pages` & `warnings`), and pre-LLM PII redaction under strict ZDR policy.
+  - Built 4-node LangGraph `curriculum_ingestor_graph` (`extract_and_sanitize` → `chunk_and_index` → `structure_curriculum` → `validate_seed_schema`, `PROMPT_VERSION = "curr_ingest_v1.0"`, dedicated `INGEST_LLM_MODEL_NAME`, bounded retries, British English & existing-code preservation guardrails, offline `mock_generator`).
+  - Synchronized `ai_service/openapi.json` (14 paths) and added 7 unit tests in `ai_service/tests/unit/test_curriculum_ingestor.py` (`138/138` `ai_service` tests passing).
+- **Async Backend Ingestion Jobs, ADMIN API & Technical CLI (`backend/alembic/versions/008_create_curriculum_ingestion_jobs.py`, `app/homework/models.py`, `ingestion_schemas.py`, `ingestion_service.py`, `ai_client.py`, `tasks.py`, `routers.py`, `seeds/ingest_cli.py`)**:
+  - Added `CurriculumIngestionJob` model and reversible Alembic migration `008` plus Celery task `process_curriculum_ingestion_job_task` with guaranteed temporary-file cleanup in `finally` and `BE-14` token/cost tracking (`operation_type="curriculum_ingestion"`).
+  - Exposed 7 strictly `ADMIN`-only REST endpoints (`/curriculum/ingest` POST/GET, `/curriculum/ingest/{job_id}` GET/PATCH, `/curriculum/ingest/{job_id}/publish`, `/curriculum/import-json`, `/curriculum/profiles/{profile_id}/export-json`) with live DB diff preview and idempotent `load_curriculum_seed()` publishing.
+  - Added Path 1 CLI (`backend/app/homework/seeds/ingest_cli.py`) supporting `--source-dir`, `--file`, `--out`, `--load`, `--merge-existing`, `--export-profile`, and `--mock`.
+  - Synchronized `backend/openapi.json` (47 paths) and added integration tests in `backend/tests/integration/test_curriculum_ingestion_api.py` (`103/103` `backend` tests passing, 0 `ruff`/`mypy --strict` errors).
+- **Admin Web UI (`/curriculum`) & User Documentation (`frontend/src/features/curriculum/`, `docs/MANUAL_DE_USUARIO.md`, `docs/guias/`, `docs/backlog/curriculum-ingestion-plan.md`, `tasks/HW-AI-04/`)**:
+  - Built `ADMIN`-only `/curriculum` (`Currículos y Booklets`) with `CurriculumManagementPage`, multi-file drag-and-drop `CurriculumUploadModal`, live polling `IngestionProgressBanner`, visual + advanced JSON `CurriculumDraftEditor` (existing `En BD` code locks + pre-publish diff modal), and `CurriculumJsonImportModal` (`dry_run`).
+  - Expanded frontend test suite to `21/21` passing tests (`npm test`) and verified clean `tsc -b && vite build`.
+  - Authored complete user manual (`docs/MANUAL_DE_USUARIO.md`), 4 role-specific quick guides (`docs/guias/GUIA_{DIRECCION,DOCENTES,ALUMNOS,FAMILIAS}.md`), and `tasks/HW-AI-04/` spec & reports.
+
+### Added - 2026-12-08 (HW-DEMO-01 — Login Real JWT, Backoffice y Demo Readiness · Fase 4.5)
+- **Real JWT Auth & Backoffice APIs (`backend/app/api/v1/endpoints/{auth,users,courses}.py`, `app/core/{security,seed_demo}.py`)**:
+  - Implemented `hashlib.scrypt` password hashing (initial password = DNI), JWT `/api/v1/auth/{login,me,change-password}`, `ADMIN`-only `/api/v1/users` & `/api/v1/courses` management, real `POST /api/v1/homework/courses/{course_id}/students/{student_id}/weekly-link` token issuance, and idempotent `seed_demo.py`.
+- **Prototype Removal & Real Productive Navigation (`frontend/src/`)**:
+  - Removed `DevRoleSwitcher.tsx`, 1-click demo logins, role switchers, and `DevPreview*` runtime fallbacks; connected login, users, courses, and homework screens exclusively to live backend APIs.
+
 ### Added - 2026-12-08 (HW-FE-03 — Agente 3: Deberes Inteligentes · Fase 4 Completa)
 - **Teacher Weekly Monitoring Dashboard & Mirror View (`frontend/src/features/homework/pages/HomeworkCourseDashboardPage.tsx`, `components/monitoring/StudentMirrorDrawer.tsx`, `components/monitoring/FamilySummariesTab.tsx`)**:
   - Built role-guarded `/homework/dashboard` (`ADMIN` and `TEACHER` only; accessible from `Sidebar.tsx` `"Seguimiento Deberes"` and quick link `"Seguimiento y Familias"` in `WeeklyLogChecklistPage.tsx`).

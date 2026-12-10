@@ -68,5 +68,23 @@ backend/
 - `GET /api/v1/homework/my-session`: Carga de sesión semanal para alumnos autenticados vía JWT (`STUDENT`).
 - `POST /api/v1/homework/session/{token}/answer`: Evaluación determinista de respuestas (0 llamadas LLM, `< 100 ms`), persistencia de intentos y actualización de estrellas/rachas/insignias mediante enlace semanal.
 - `POST /api/v1/homework/my-session/answer`: Equivalente autenticado vía JWT (`STUDENT`) para envío y evaluación determinista de respuestas.
+- `POST /api/v1/homework/curriculum/ingest`, `GET /api/v1/homework/curriculum/ingest`, `GET|PATCH /api/v1/homework/curriculum/ingest/{job_id}`, `POST /api/v1/homework/curriculum/ingest/{job_id}/publish`: Flujo asíncrono de ingesta curricular asistida por IA con revisión visual y publicación idempotente (`ADMIN` únicamente).
+- `POST /api/v1/homework/curriculum/import-json` y `GET /api/v1/homework/curriculum/profiles/{profile_id}/export-json`: Importación directa con `dry_run` y exportación en formato `CurriculumSeedSchema v1.0` (`ADMIN` únicamente).
 - Documentación interactiva Swagger: `http://localhost:8000/docs`
 - Documentación ReDoc: `http://localhost:8000/redoc`
+
+## CLI de Ingesta Curricular (`HW-DATA-02` / `HW-AI-04`)
+
+Para generar o actualizar un seed curricular JSON desde materiales locales (`.pdf`, `.docx`, `.txt`, `.md`):
+
+```bash
+python -m app.homework.seeds.ingest_cli \
+  --source-dir ../docs/curriculum-sources/get3 \
+  --profile-code GET_3 \
+  --profile-name "GET 3 (A1 Movers)" \
+  --age-min 8 --age-max 10 --cefr A1 \
+  --out app/homework/seeds/get3_curriculum.json \
+  --mock
+```
+
+Usa `--load` para persistir directamente vía `load_curriculum_seed()`, `--merge-existing <ruta.json>` para actualizar preservando códigos existentes y `--export-profile <CODE> --out <ruta.json>` para exportar un perfil desde BD.

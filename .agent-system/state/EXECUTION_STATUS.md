@@ -3,7 +3,7 @@
 **Active Branch**: `homework_agent_branch`  
 **Active Priority Track**: Agente 3 — Deberes Inteligentes (`docs/backlog/homework-backlog.md`)  
 **Paused Track**: Writing Platform — Phases 3–7 (`backlog`)  
-**Last Updated**: 2026-12-08  
+**Last Updated**: 2026-12-10  
 
 ---
 
@@ -11,7 +11,7 @@
 
 **Source**: `docs/backlog/homework-backlog.md`  
 **Strategy**: Vertical Features + AI-First (Curriculum & Teacher Checklist → AI Engine & Pedagogical Benchmark → Student Player → SRS & Families → Privacy/Hetzner)  
-**Overall Completion**: 74% (14 / 19 tasks — 14 / 17 Must Have Pilot tasks)
+**Overall Completion**: 80% (16 / 20 tasks — 15 / 18 Must Have/Demo tasks + `HW-AI-04` Dual Curriculum Ingestion)
 
 ---
 
@@ -86,7 +86,7 @@
 
 | ID | Tarea | Prioridad | Dependencias | Estado | Responsable |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `HW-AI-04` | Ingesta Curricular Asistida por IA (`curriculum_ingestion_graph`) | Should Have | `HW-DATA-01`, `BE-08` | `PENDING` | - |
+| `HW-AI-04` | Ingesta Curricular Asistida por IA (`curriculum_ingestor_graph`, CLI + Web `/curriculum`) | Should Have | `HW-DATA-01`, `HW-DEMO-01` | `COMPLETED` | Antigravity |
 | `HW-AI-05` | Audio TTS Cacheado y Phonics para Pequeños (GET 1–2) | Should Have | `BE-08`, `HW-FE-02` | `PENDING` | - |
 
 ---

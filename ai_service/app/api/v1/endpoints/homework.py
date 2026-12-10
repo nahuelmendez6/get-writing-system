@@ -3,8 +3,13 @@
 from fastapi import APIRouter, Depends, status
 
 from app.core.internal_auth import verify_internal_api_key
+from app.graphs.curriculum_ingestor import run_curriculum_ingestion_pipeline
 from app.graphs.family_summary import run_family_summary_pipeline
 from app.graphs.homework_generator import run_homework_generator_pipeline
+from app.schemas.curriculum_ingest import (
+    CurriculumIngestRequest,
+    CurriculumIngestResponse,
+)
 from app.schemas.homework import (
     FamilySummaryOutput,
     FamilySummaryRequest,
@@ -49,3 +54,22 @@ async def generate_family_summary(
     payload: FamilySummaryRequest,
 ) -> FamilySummaryOutput:
     return await run_family_summary_pipeline(payload)
+
+
+@router.post(
+    "/curriculum/ingest",
+    response_model=CurriculumIngestResponse,
+    status_code=status.HTTP_200_OK,
+    dependencies=[Depends(verify_internal_api_key)],
+    summary="Extract and structure academy documents into a CurriculumSeedSchema v1.0",
+    description=(
+        "Executes curriculum_ingestor_graph (extract_and_chunk -> generate_structure "
+        "-> validate_contract -> pedagogical_audit) with pypdf/python-docx extraction, "
+        "mandatory PII redaction, ZDR enforcement, bounded retries (max 2), and "
+        "BE-14 token/cost observability."
+    ),
+)
+async def ingest_curriculum_documents(
+    payload: CurriculumIngestRequest,
+) -> CurriculumIngestResponse:
+    return await run_curriculum_ingestion_pipeline(payload)

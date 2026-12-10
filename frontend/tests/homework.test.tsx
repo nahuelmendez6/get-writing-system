@@ -6,6 +6,11 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 
+import { CurriculumDraftEditor } from '../src/features/curriculum/components/CurriculumDraftEditor';
+import { CurriculumUploadModal } from '../src/features/curriculum/components/CurriculumUploadModal';
+import { IngestionProgressBanner } from '../src/features/curriculum/components/IngestionProgressBanner';
+import { CurriculumManagementPage } from '../src/features/curriculum/pages/CurriculumManagementPage';
+import type { CurriculumIngestionJobDetail } from '../src/features/curriculum/types/curriculumIngest';
 import {
   HomeworkApiError,
   HttpHomeworkApiClient,
@@ -1252,4 +1257,149 @@ test('HW-DEMO-01 removes DevRoleSwitcher and all prototype/demo controls from pr
     'http://localhost:8000/api/v1/homework/courses/course-1/students/stu-1/weekly-link?weekly_log_id=log-1',
   );
   assert.equal(res.token, 'real-tok-xyz');
+});
+
+test('HW-FE-04 Curriculum Management UI, Draft Editor, Upload Modal and ADMIN-only routing render cleanly', () => {
+  const sidebarSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/layout/Sidebar.tsx'),
+    'utf-8',
+  );
+  const routesSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/routes/AppRoutes.tsx'),
+    'utf-8',
+  );
+  assert.match(sidebarSrc, /Currículos y Booklets/);
+  assert.match(sidebarSrc, /\/curriculum/);
+  assert.match(routesSrc, /path="curriculum"/);
+  assert.match(routesSrc, /role === 'admin'/);
+
+  const sampleJob: CurriculumIngestionJobDetail = {
+    id: '11111111-1111-1111-1111-111111111111',
+    job_id: '11111111-1111-1111-1111-111111111111',
+    created_by: '22222222-2222-2222-2222-222222222222',
+    created_by_name: 'Elena Directora',
+    target_profile_code: 'GET_2',
+    mode: 'update',
+    status: 'ready_for_review',
+    source_files_meta: [
+      { filename: 'get2_booklet.pdf', size_bytes: 120000, doc_role: 'booklet' },
+    ],
+    draft_json: {
+      schema_version: '1.0',
+      profile: {
+        code: 'GET_2',
+        name: 'GET 2 (Team Up Now 2 + Pre-A1 Starters)',
+        age_min: 7,
+        age_max: 8,
+        cefr_level: 'Pre-A1',
+        session_minutes_target: 10,
+        exercises_per_daily_pack: 7,
+        exercises_per_friday_quiz: 10,
+        allowed_archetypes: ['multiple_choice', 'fill_blank_bank'],
+        band_defaults: {},
+        tone_guidelines: 'British English.',
+      },
+      units: [
+        {
+          code: 'GET2-U1',
+          title: 'Unit 1: Classroom',
+          unit_type: 'book',
+          term: 1,
+          sort_order: 1,
+          paired_unit_code: null,
+          items: [
+            {
+              code: 'GET2-U1-V1',
+              title: 'School Objects',
+              item_type: 'vocabulary',
+              target_content: { vocabulary: ['rubber', 'ruler'] },
+              common_traps: ["Use 'rubber' in British English"],
+              scaffolding_rules: {
+                support: '3 options',
+                core: '4 options',
+                plus: 'Recall',
+              },
+              few_shot_examples: [{ archetype: 'multiple_choice' }],
+              recycles_item_codes: [],
+              sort_order: 1,
+            },
+          ],
+        },
+      ],
+    },
+    extraction_summary: {
+      total_files: 1,
+      total_pages: 10,
+      total_chars: 4200,
+      suspected_scanned_pages: { 'get2_booklet.pdf': [2, 3] },
+      total_pii_redacted: 2,
+      pii_types: ['STUDENT_NAME'],
+      files: [],
+    },
+    warnings_json: ['Páginas 2, 3 parecen escaneadas; revísalas manualmente.'],
+    validation_errors: [],
+    load_report_json: null,
+    model_used: 'gemini-3-flash-preview',
+    token_usage_json: null,
+    error_message: null,
+    diff_preview: {
+      profile_code: 'GET_2',
+      profile_action: 'updated',
+      units_to_create: 0,
+      units_to_update: 1,
+      units_unchanged: 0,
+      items_to_create: 0,
+      items_to_update: 1,
+      items_unchanged: 0,
+      existing_unit_codes: ['GET2-U1'],
+      existing_item_codes: ['GET2-U1-V1'],
+      missing_existing_unit_codes: [],
+      missing_existing_item_codes: [],
+    },
+    existing_unit_codes: ['GET2-U1'],
+    existing_item_codes: ['GET2-U1-V1'],
+    created_at: '2026-12-10T09:00:00Z',
+    updated_at: '2026-12-10T09:01:00Z',
+    published_at: null,
+  };
+
+  const noop = () => undefined;
+  const pageHtml = renderToStaticMarkup(
+    React.createElement(CurriculumManagementPage),
+  );
+  assert.match(pageHtml, /Currículos y Booklets/);
+  assert.match(pageHtml, /Cargar Booklet \/ Planificación con IA/);
+  assert.match(pageHtml, /Importar JSON/);
+
+  const bannerHtml = renderToStaticMarkup(
+    React.createElement(IngestionProgressBanner, {
+      job: sampleJob,
+      onJobUpdated: noop,
+    }),
+  );
+  assert.match(bannerHtml, /Listo para revisar/);
+  assert.match(bannerHtml, /gemini-3-flash-preview/);
+
+  const editorHtml = renderToStaticMarkup(
+    React.createElement(CurriculumDraftEditor, {
+      job: sampleJob,
+      onJobUpdated: noop,
+      onPublished: noop,
+    }),
+  );
+  assert.match(editorHtml, /Páginas 2, 3 parecen escaneadas/);
+  assert.match(editorHtml, /GET2-U1/);
+  assert.match(editorHtml, /En BD/);
+  assert.match(editorHtml, /Publicar currículo en la plataforma/);
+
+  const uploadHtml = renderToStaticMarkup(
+    React.createElement(CurriculumUploadModal, {
+      isOpen: true,
+      existingProfile: null,
+      onClose: noop,
+      onJobCreated: noop,
+    }),
+  );
+  assert.match(uploadHtml, /Cargar Booklet \/ Planificación con IA/);
+  assert.match(uploadHtml, /Retención cero/);
 });

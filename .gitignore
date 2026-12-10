@@ -28,6 +28,7 @@ htmlcov/
 *.log
 logs/
 *.db
+celerybeat-schedule*
 
 # Operating System files
 .DS_Store
