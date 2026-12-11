@@ -180,7 +180,7 @@ export function getUnitTypeLabel(unitType: UnitType): string {
     case 'festivity':
       return 'Festividad';
     case 'summer_review':
-      return 'Verano';
+      return 'Summer';
   }
 }
 

@@ -367,7 +367,7 @@ export const UserManagementPage: React.FC = () => {
                               >
                                 {course.code}
                                 {course.enrollment_status === 'pre_enrolled'
-                                  ? ' (Verano)'
+                                  ? ' (Summer)'
                                   : ''}
                               </span>
                             ))}

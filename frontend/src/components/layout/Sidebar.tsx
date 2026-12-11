@@ -31,7 +31,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
 
   const adminSections: NavSection[] = [
     {
-      title: 'Deberes Inteligentes',
+      title: 'Get 10',
       items: [
         { to: '/homework', label: 'Deberes IA', icon: ClipboardCheck },
         {
@@ -57,7 +57,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
 
   const teacherSections: NavSection[] = [
     {
-      title: 'Deberes Inteligentes',
+      title: 'Get 10',
       items: [
         { to: '/homework', label: 'Deberes IA', icon: ClipboardCheck },
         {
@@ -127,7 +127,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
                 Get Idiomas
               </span>
               <span className="text-[10px] text-sky-300/90 font-semibold tracking-wider uppercase block mt-0.5">
-                Deberes Inteligentes
+                Get 10
               </span>
             </div>
           </div>

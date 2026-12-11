@@ -20,7 +20,7 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({ children }) => {
           Get Idiomas
         </h1>
         <p className="mt-2 text-sm text-sky-200/85">
-          Plataforma de Deberes Inteligentes y Seguimiento Académico
+          Get 10 · Plataforma de Seguimiento Académico
         </p>
       </div>
 

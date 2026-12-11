@@ -290,7 +290,7 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
     setSelectedItemIds(Array.from(new Set(summaryIds)));
     setIsDirty(true);
     setSuccessNotice(
-      `Seleccionados ${summaryIds.length} contenidos clave de todo el año (T1+T2+T3+Verano).`,
+      `Seleccionados ${summaryIds.length} contenidos clave de todo el año (T1+T2+T3+Summer).`,
     );
   };
 
@@ -311,9 +311,9 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
     setSuccessNotice(null);
     try {
       const periodTitles: Record<SeasonalPeriodType, string> = {
-        christmas: 'Especial Navidad (T1)',
-        easter: 'Especial Pascuas (T2)',
-        summer: `Vacaciones de Verano · Resumen Anual (${profileTree?.code ?? 'Nivel'})`,
+        christmas: 'Especial Christmas (T1)',
+        easter: 'Especial Easter (T2)',
+        summer: `Summer · Resumen Anual (${profileTree?.code ?? 'Nivel'})`,
       };
       const published = await apiClient.upsertSeasonalPlan({
         course_id: activeSeasonalPeriod === 'summer' ? null : (selectedCourseId || null),
@@ -323,7 +323,7 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
         description:
           activeSeasonalPeriod === 'summer'
             ? 'Actividades de repaso integral de todo lo visto en el año (también disponible para alumnos nuevos pre-matriculados).'
-            : `Actividades temáticas de ${activeSeasonalPeriod === 'christmas' ? 'Navidad' : 'Pascuas'}.`,
+            : `Actividades temáticas de ${activeSeasonalPeriod === 'christmas' ? 'Christmas' : 'Easter'}.`,
         curriculum_item_ids: itemsToUse,
         total_sessions: activeSeasonalPeriod === 'summer' ? summerSessions : 2,
         is_published: true,
@@ -836,7 +836,7 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
                       ) : term === 4 ? (
                         <>
                           <Sun className="w-3.5 h-3.5" />
-                          Verano
+                          Summer
                         </>
                       ) : (
                         `T${term}`
@@ -857,8 +857,8 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
                       { key: 'all', label: `Todo T${termFilter}` },
                       { key: 'regular', label: 'Contenidos regulares' },
                       termFilter === 1
-                        ? { key: 'christmas', label: '🎄 Navidad' }
-                        : { key: 'easter', label: '🐣 Pascuas' },
+                        ? { key: 'christmas', label: '🎄 Christmas' }
+                        : { key: 'easter', label: '🐣 Easter' },
                     ] satisfies Array<{ key: SeasonSubFilter; label: string }>
                   ).map((sub) => (
                     <button
@@ -894,12 +894,12 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
                         {activeSeasonalPeriod === 'summer' ? (
                           <>
                             <Sun className="w-4 h-4 text-orange-600" />
-                            Plan Especial de Vacaciones de Verano (Resumen Anual)
+                            Plan Especial de Summer (Resumen Anual)
                           </>
                         ) : activeSeasonalPeriod === 'christmas' ? (
-                          '🎄 Actividades Especiales de Navidad (T1)'
+                          '🎄 Actividades Especiales de Christmas (T1)'
                         ) : (
-                          '🐣 Actividades Especiales de Pascuas (T2)'
+                          '🐣 Actividades Especiales de Easter (T2)'
                         )}
                       </h3>
                       <p className="text-xs text-slate-600">
@@ -928,10 +928,10 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
                         onClick={() => void handlePublishSeasonalPlan()}
                       >
                         {activeSeasonalPeriod === 'summer'
-                          ? 'Publicar Plan de Verano'
+                          ? 'Publicar Plan de Summer'
                           : activeSeasonalPeriod === 'christmas'
-                            ? 'Publicar Navidad'
-                            : 'Publicar Pascuas'}
+                            ? 'Publicar Christmas'
+                            : 'Publicar Easter'}
                       </Button>
                     </div>
                   </div>
@@ -939,7 +939,7 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
                   {activeSeasonalPeriod === 'summer' && (
                     <div className="flex flex-wrap items-center gap-4 pt-1 border-t border-orange-200/70 text-xs">
                       <label className="inline-flex items-center gap-2 font-semibold text-slate-700">
-                        Misiones de verano:
+                        Misiones de Summer:
                         <select
                           value={summerSessions}
                           onChange={(e) => setSummerSessions(Number(e.target.value))}
@@ -1000,7 +1000,7 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
                       },
                       {
                         key: 'summer_review',
-                        label: 'Verano',
+                        label: 'Summer',
                         count: unitTypeCounts.summer_review,
                       },
                     ] as const

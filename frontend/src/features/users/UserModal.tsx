@@ -578,7 +578,7 @@ export const UserModal: React.FC<UserModalProps> = ({
                   >
                     <option value="active">Activa (curso en marcha)</option>
                     <option value="pre_enrolled">
-                      Pre-matriculado (acceso a Verano)
+                      Pre-matriculado (acceso a Summer)
                     </option>
                   </select>
                 </div>
@@ -586,7 +586,7 @@ export const UserModal: React.FC<UserModalProps> = ({
                 {profiles.length > 0 && (
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Nivel de repaso de verano (opcional)
+                      Nivel de repaso de Summer (opcional)
                     </label>
                     <select
                       value={summerProfileId}

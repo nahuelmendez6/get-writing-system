@@ -351,7 +351,7 @@ export const CommunicationsPanel: React.FC<CommunicationsPanelProps> = ({
               required
               value={composeSubject}
               onChange={(e) => setComposeSubject(e.target.value)}
-              placeholder="Ej. Recordatorio semana de Pascuas / Progreso semanal"
+              placeholder="Ej. Recordatorio semana de Easter / Progreso semanal"
               className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0d3471]"
             />
           </div>

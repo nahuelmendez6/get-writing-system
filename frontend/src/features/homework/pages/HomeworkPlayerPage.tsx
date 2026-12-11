@@ -459,7 +459,7 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
                   Get Idiomas
                 </p>
                 <p className="text-[11px] font-semibold text-slate-500">
-                  {session ? session.course_name : 'Deberes Inteligentes'}
+                  {session ? session.course_name : 'Get 10'}
                 </p>
               </div>
             </div>
@@ -510,7 +510,7 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
                   {isReinf
                     ? `🎯 Refuerzo: ${pack.pack_title}`
                     : pack.pack_type === 'summer_review'
-                      ? `☀️ Verano: ${pack.pack_title}`
+                      ? `☀️ Summer: ${pack.pack_title}`
                       : pack.pack_type === 'festivity'
                         ? `🎉 Especial: ${pack.pack_title}`
                         : pack.pack_type === 'friday_quiz'
@@ -617,7 +617,7 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
                     : activePack.pack_type === 'reinforcement'
                       ? `🎯 Refuerzo de tu profe · ${activePack.estimated_minutes} min`
                       : activePack.pack_type === 'summer_review'
-                        ? `☀️ Misión de Verano ${activePack.day_index} · ${activePack.estimated_minutes} min`
+                        ? `☀️ Misión de Summer ${activePack.day_index} · ${activePack.estimated_minutes} min`
                         : activePack.pack_type === 'festivity'
                           ? `🎉 Actividad especial · ${activePack.estimated_minutes} min`
                           : `Día ${activePack.day_index} de 5 · ${activePack.estimated_minutes} min`}

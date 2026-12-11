@@ -89,7 +89,7 @@ function getSectionMeta(pathname: string): SectionMeta {
   }
   return {
     title: 'Get Idiomas',
-    subtitle: 'Deberes Inteligentes',
+    subtitle: 'Get 10',
     dotClass: 'bg-[#0d3471]',
     badgeClass: 'bg-slate-100 text-slate-700 border-slate-200',
   };
@@ -128,7 +128,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
                   Get Idiomas
                 </span>
                 <span className="hidden sm:inline-flex text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200">
-                  Deberes Inteligentes
+                  Get 10
                 </span>
               </div>
             </div>

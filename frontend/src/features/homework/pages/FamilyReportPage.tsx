@@ -188,7 +188,7 @@ export const FamilyReportPage: React.FC<FamilyReportPageProps> = ({
             </article>
 
             <footer className="text-center text-[11px] text-slate-400 pt-2">
-              Get Idiomas · Deberes Inteligentes · Informe de solo lectura
+              Get Idiomas · Get 10 · Informe de solo lectura
             </footer>
           </main>
         )}
