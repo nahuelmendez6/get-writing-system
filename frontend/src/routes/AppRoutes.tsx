@@ -4,6 +4,7 @@ import { AppLayout } from '../components/layout/AppLayout';
 import { LoadingSpinner } from '../components/ui/LoadingSpinner';
 import { useAuth } from '../contexts/AuthContext';
 import { LoginPage } from '../features/auth/LoginPage';
+import { StudentCodeLoginPage } from '../features/auth/StudentCodeLoginPage';
 import { CourseListPage } from '../features/courses/CourseListPage';
 import { CurriculumManagementPage } from '../features/curriculum/pages/CurriculumManagementPage';
 import { FamilyReportPage } from '../features/homework/pages/FamilyReportPage';
@@ -44,6 +45,17 @@ export const AppRoutes: React.FC = () => {
           )
         }
       />
+      <Route
+        path="/login/codigo"
+        element={
+          isAuthenticated ? (
+            <Navigate to={defaultHomePath} replace />
+          ) : (
+            <StudentCodeLoginPage />
+          )
+        }
+      />
+      <Route path="/alumno" element={<Navigate to="/login/codigo" replace />} />
 
       {/* Public token-based Homework Player for primary students (GET 1-4) */}
       <Route path="/hw/:token" element={<HomeworkPlayerPage mode="token" />} />

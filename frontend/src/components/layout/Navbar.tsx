@@ -171,8 +171,12 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
               <button
                 type="button"
                 onClick={() => {
+                  const loginTarget =
+                    role === 'student' && currentUser.studentAccessCode
+                      ? '/login/codigo'
+                      : '/login';
                   logout();
-                  navigate('/login');
+                  navigate(loginTarget);
                 }}
                 className="p-2 rounded-xl text-slate-400 hover:text-[#c81414] hover:bg-red-50 transition-colors cursor-pointer"
                 title="Cerrar sesión"
