@@ -81,6 +81,11 @@ class Settings(BaseSettings):
     JWT_SECRET_KEY: str = "dev-insecure-jwt-secret-change-in-production"
     JWT_ALGORITHM: str = "HS256"
     JWT_ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
+    SUPERADMIN_ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
+
+    # Optional external observability tool URLs shown in SuperAdmin Backoffice
+    DOZZLE_PUBLIC_URL: str = ""
+    FLOWER_PUBLIC_URL: str = ""
 
     @computed_field  # type: ignore[prop-decorator]
     @property

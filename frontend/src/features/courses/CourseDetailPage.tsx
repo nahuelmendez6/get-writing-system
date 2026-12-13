@@ -70,7 +70,7 @@ export const CourseDetailPage: React.FC = () => {
             </p>
           </div>
 
-          {(role === 'admin' || role === 'teacher') && (
+          {(role === 'superadmin' || role === 'admin' || role === 'teacher') && (
             <div className="flex items-center gap-2.5">
               <Button
                 variant="outline"
@@ -134,7 +134,7 @@ export const CourseDetailPage: React.FC = () => {
               <Users className="w-4 h-4 text-teal-600" />
               <span>Enrolled Students ({enrolledStudents.length})</span>
             </h3>
-            {role === 'admin' && (
+            {(role === 'superadmin' || role === 'admin') && (
               <button
                 onClick={() => setIsEnrollmentOpen(true)}
                 className="text-xs font-semibold text-teal-600 hover:text-teal-700"

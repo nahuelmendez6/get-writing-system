@@ -91,7 +91,7 @@ class HomeworkCurriculumService:
                 details={"course_id": str(course_id)},
             )
 
-        if current_user.role == UserRole.ADMIN:
+        if current_user.role in (UserRole.SUPERADMIN, UserRole.ADMIN):
             return course
 
         if current_user.role == UserRole.TEACHER:

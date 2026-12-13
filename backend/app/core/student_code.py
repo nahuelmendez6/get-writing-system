@@ -130,3 +130,4 @@ class InMemoryRateLimiter:
 
 
 student_login_rate_limiter = InMemoryRateLimiter(max_attempts=30, window_seconds=300)
+email_login_rate_limiter = InMemoryRateLimiter(max_attempts=60, window_seconds=300)

@@ -43,7 +43,7 @@ def _visible_messages_for_user(
     user: User,
 ) -> list[CommunicationMessage]:
     """Filter thread messages enforcing strict family isolation on group replies."""
-    if user.role in (UserRole.ADMIN, UserRole.TEACHER):
+    if user.role in (UserRole.SUPERADMIN, UserRole.ADMIN, UserRole.TEACHER):
         return list(thread.messages)
     return [
         m
@@ -147,7 +147,7 @@ class CommunicationService:
         thread: CommunicationThread,
         current_user: User,
     ) -> None:
-        if current_user.role == UserRole.ADMIN:
+        if current_user.role in (UserRole.SUPERADMIN, UserRole.ADMIN):
             return
         if current_user.role == UserRole.TEACHER:
             await HomeworkCurriculumService.assert_course_access(
@@ -293,7 +293,11 @@ class CommunicationService:
                 raise BadRequestError(
                     message="El estudiante no está matriculado en el curso seleccionado."
                 )
-        elif current_user.role in (UserRole.ADMIN, UserRole.TEACHER):
+        elif current_user.role in (
+            UserRole.SUPERADMIN,
+            UserRole.ADMIN,
+            UserRole.TEACHER,
+        ):
             await HomeworkCurriculumService.assert_course_access(
                 db, course_id=payload.course_id, current_user=current_user
             )
@@ -440,7 +444,7 @@ class CommunicationService:
                     & (CommunicationThread.course_id.in_(child_course_ids))
                 )
             stmt = stmt.where(or_(*conditions))
-        elif current_user.role != UserRole.ADMIN:
+        elif current_user.role not in (UserRole.SUPERADMIN, UserRole.ADMIN):
             raise AuthorizationError(
                 message="Tu rol no tiene acceso a comunicaciones con familias."
             )

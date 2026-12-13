@@ -77,8 +77,10 @@ from app.models.academic import CourseEnrollment, User, UserRole
 
 router = APIRouter()
 
-require_admin = require_role(UserRole.ADMIN)
-require_teacher_or_admin = require_role(UserRole.ADMIN, UserRole.TEACHER)
+require_admin = require_role(UserRole.SUPERADMIN, UserRole.ADMIN)
+require_teacher_or_admin = require_role(
+    UserRole.SUPERADMIN, UserRole.ADMIN, UserRole.TEACHER
+)
 require_student = require_role(UserRole.STUDENT)
 require_parent = require_role(UserRole.PARENT)
 

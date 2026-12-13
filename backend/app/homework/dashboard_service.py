@@ -176,7 +176,7 @@ class HomeworkDashboardService:
         db: AsyncSession, current_user: User
     ) -> list[uuid.UUID] | None:
         """Return None for ADMIN (all courses), or assigned course UUIDs for TEACHER."""
-        if current_user.role == UserRole.ADMIN:
+        if current_user.role in (UserRole.SUPERADMIN, UserRole.ADMIN):
             return None
         stmt = (
             select(CourseTeacher.course_id)

@@ -39,8 +39,10 @@ from app.schemas.courses import (
 )
 
 router = APIRouter()
-require_admin = require_role(UserRole.ADMIN)
-require_teacher_or_admin = require_role(UserRole.ADMIN, UserRole.TEACHER)
+require_admin = require_role(UserRole.SUPERADMIN, UserRole.ADMIN)
+require_teacher_or_admin = require_role(
+    UserRole.SUPERADMIN, UserRole.ADMIN, UserRole.TEACHER
+)
 
 
 def _serialize_course(
@@ -151,7 +153,7 @@ async def list_courses(
         .order_by(Course.code.asc(), Course.name.asc())
     )
 
-    if current_user.role == UserRole.ADMIN:
+    if current_user.role in (UserRole.SUPERADMIN, UserRole.ADMIN):
         if course_status == "active":
             stmt = stmt.where(Course.is_active.is_(True))
         elif course_status == "inactive":
@@ -188,7 +190,11 @@ async def list_courses(
         )
 
     courses = list((await db.execute(stmt)).scalars().unique().all())
-    include_students = current_user.role in (UserRole.ADMIN, UserRole.TEACHER)
+    include_students = current_user.role in (
+        UserRole.SUPERADMIN,
+        UserRole.ADMIN,
+        UserRole.TEACHER,
+    )
     return [
         _serialize_course(course, include_students=include_students)
         for course in courses

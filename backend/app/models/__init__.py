@@ -7,6 +7,7 @@ from app.models.academic import (
     User,
     UserRole,
 )
+from app.models.audit import AuditLogLevel, SystemAuditLog
 from app.models.consumption import (
     TokenAlertLog,
     TokenBudgetConfig,
@@ -15,6 +16,7 @@ from app.models.consumption import (
 from app.models.rubric import Rubric, RubricCriterion
 
 __all__ = [
+    "AuditLogLevel",
     "Course",
     "CourseEnrollment",
     "CourseTeacher",
@@ -22,6 +24,7 @@ __all__ = [
     "LearningBand",
     "Rubric",
     "RubricCriterion",
+    "SystemAuditLog",
     "TokenAlertLog",
     "TokenBudgetConfig",
     "TokenUsageRecord",

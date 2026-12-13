@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { KeyRound, UserPlus } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { Modal } from '../../components/ui/Modal';
+import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastContext';
 import { HomeworkApiError } from '../homework/api/homeworkApi';
 import type { CurriculumProfileSummary } from '../homework/types/homework';
@@ -47,6 +48,7 @@ export const UserModal: React.FC<UserModalProps> = ({
   allUsers,
   userToEdit,
 }) => {
+  const { role: currentUserRole } = useAuth();
   const { showToast } = useToast();
 
   const [firstName, setFirstName] = useState('');
@@ -170,7 +172,10 @@ export const UserModal: React.FC<UserModalProps> = ({
     const trimmedCode = studentAccessCode.trim();
 
     if (!userToEdit) {
-      if ((role === 'admin' || role === 'teacher') && dni.trim().length < 4) {
+      if (
+        (role === 'superadmin' || role === 'admin' || role === 'teacher') &&
+        dni.trim().length < 4
+      ) {
         setFormError(
           'El DNI (contraseña inicial) es obligatorio para docentes y administradores.',
         );
@@ -226,7 +231,9 @@ export const UserModal: React.FC<UserModalProps> = ({
             ? { reset_password: resetPassword.trim() }
             : {}),
           course_ids:
-            role === 'admin' || role === 'parent' ? [] : selectedCourseIds,
+            role === 'superadmin' || role === 'admin' || role === 'parent'
+              ? []
+              : selectedCourseIds,
         });
         showToast(
           'success',
@@ -244,7 +251,9 @@ export const UserModal: React.FC<UserModalProps> = ({
           student_access_code:
             role === 'student' && trimmedCode ? trimmedCode : null,
           course_ids:
-            role === 'admin' || role === 'parent' ? [] : selectedCourseIds,
+            role === 'superadmin' || role === 'admin' || role === 'parent'
+              ? []
+              : selectedCourseIds,
           ...(role === 'student'
             ? {
                 enrollment_status: enrollmentStatus,
@@ -370,6 +379,9 @@ export const UserModal: React.FC<UserModalProps> = ({
               <option value="parent">Padre / Familia</option>
               <option value="teacher">Docente</option>
               <option value="admin">Administrador</option>
+              {currentUserRole === 'superadmin' && (
+                <option value="superadmin">SuperAdmin</option>
+              )}
             </select>
           </div>
 
@@ -468,7 +480,8 @@ export const UserModal: React.FC<UserModalProps> = ({
                 />
               </div>
             </>
-          ) : !userToEdit && (role === 'admin' || role === 'teacher') ? (
+          ) : !userToEdit &&
+            (role === 'superadmin' || role === 'admin' || role === 'teacher') ? (
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
                 DNI (Contraseña inicial)

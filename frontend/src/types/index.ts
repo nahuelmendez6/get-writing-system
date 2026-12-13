@@ -1,7 +1,7 @@
 import { CambridgeExam, CambridgeCriterionKey } from './cambridgeCriteria';
 export * from './cambridgeCriteria';
 
-export type UserRole = 'admin' | 'teacher' | 'student' | 'parent';
+export type UserRole = 'superadmin' | 'admin' | 'teacher' | 'student' | 'parent';
 
 export type CEFRLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
 

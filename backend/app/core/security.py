@@ -224,3 +224,15 @@ def require_role(*allowed_roles: UserRole) -> Callable[[User], Awaitable[User]]:
         return current_user
 
     return _role_guard
+
+
+ADMIN_ROLES: frozenset[UserRole] = frozenset({UserRole.SUPERADMIN, UserRole.ADMIN})
+
+
+def is_admin_role(role: UserRole) -> bool:
+    """Return True if role has institutional admin or superadmin privileges."""
+    return role in ADMIN_ROLES
+
+
+require_superadmin = require_role(UserRole.SUPERADMIN)
+require_admin_or_superadmin = require_role(UserRole.SUPERADMIN, UserRole.ADMIN)

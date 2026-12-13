@@ -27,6 +27,7 @@ if TYPE_CHECKING:
 class UserRole(StrEnum):
     """Supported institutional user roles."""
 
+    SUPERADMIN = "superadmin"
     ADMIN = "admin"
     TEACHER = "teacher"
     STUDENT = "student"
@@ -60,7 +61,7 @@ class User(BaseModel):
     __tablename__ = "users"
     __table_args__ = (
         CheckConstraint(
-            "role IN ('admin', 'teacher', 'student', 'parent')",
+            "role IN ('superadmin', 'admin', 'teacher', 'student', 'parent')",
             name="ck_users_role_valid",
         ),
     )

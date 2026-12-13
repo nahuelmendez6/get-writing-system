@@ -28,6 +28,7 @@ import { CourseModal } from './CourseModal';
 
 export const CourseListPage: React.FC = () => {
   const { role } = useAuth();
+  const isAdmin = role === 'admin' || role === 'superadmin';
   const { showToast } = useToast();
 
   const [courses, setCourses] = useState<CourseSummary[]>([]);
@@ -46,7 +47,7 @@ export const CourseListPage: React.FC = () => {
     setError(null);
     try {
       const loaded = await adminApi.listCourses(
-        role === 'admin' ? { status: statusFilter } : undefined,
+        isAdmin ? { status: statusFilter } : undefined,
       );
       setCourses(loaded);
     } catch (err) {
@@ -58,7 +59,7 @@ export const CourseListPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [role, statusFilter]);
+  }, [isAdmin, statusFilter]);
 
   useEffect(() => {
     void loadCourses();
@@ -130,17 +131,17 @@ export const CourseListPage: React.FC = () => {
           </span>
           <div>
             <h1 className="text-xl sm:text-2xl font-bold text-slate-900">
-              {role === 'admin' ? 'Gestión de Cursos' : 'Mis Cursos'}
+              {isAdmin ? 'Gestión de Cursos' : 'Mis Cursos'}
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-              {role === 'admin'
+              {isAdmin
                 ? 'Administra cursos, perfiles curriculares (GET 3), docentes asignados y matrículas.'
                 : 'Cursos asignados conectados a Deberes IA y seguimiento semanal.'}
             </p>
           </div>
         </div>
 
-        {role === 'admin' && (
+        {isAdmin && (
           <Button
             variant="primary"
             size="sm"
@@ -165,7 +166,7 @@ export const CourseListPage: React.FC = () => {
           />
         </div>
         <div className="flex flex-wrap items-center justify-between md:justify-end gap-3">
-          {role === 'admin' && (
+          {isAdmin && (
             <div className="flex items-center gap-1.5">
               <span className="text-xs text-slate-400 font-semibold mr-1">
                 Estado:
@@ -225,12 +226,12 @@ export const CourseListPage: React.FC = () => {
         <div className="text-center py-12 bg-white rounded-2xl border border-slate-200/90 shadow-card space-y-2">
           <BookOpen className="w-10 h-10 text-slate-300 mx-auto" />
           <h3 className="text-sm font-semibold text-slate-700">
-            {role === 'admin' && statusFilter === 'inactive'
+            {isAdmin && statusFilter === 'inactive'
               ? 'No hay cursos inactivos'
               : 'No hay cursos disponibles'}
           </h3>
           <p className="text-xs text-slate-400">
-            {role === 'admin'
+            {isAdmin
               ? statusFilter === 'inactive'
                 ? 'Los cursos que deshabilites aparecerán en esta sección.'
                 : 'Crea un curso y asígnalo a un perfil curricular para empezar.'
@@ -299,7 +300,7 @@ export const CourseListPage: React.FC = () => {
               </div>
 
               <div className="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center gap-2">
-                {(role === 'admin' || role === 'teacher') && course.is_active && (
+                {(isAdmin || role === 'teacher') && course.is_active && (
                   <>
                     <Link
                       to="/homework"
@@ -317,7 +318,7 @@ export const CourseListPage: React.FC = () => {
                     </Link>
                   </>
                 )}
-                {role === 'admin' && (
+                {isAdmin && (
                   <>
                     <button
                       type="button"

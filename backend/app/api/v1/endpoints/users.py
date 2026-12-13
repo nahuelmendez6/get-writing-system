@@ -8,8 +8,14 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.core.audit import record_audit_event
 from app.core.database import get_db_session
-from app.core.exceptions import BadRequestError, ConflictError, NotFoundError
+from app.core.exceptions import (
+    AuthorizationError,
+    BadRequestError,
+    ConflictError,
+    NotFoundError,
+)
 from app.core.security import hash_password, require_role
 from app.core.student_code import (
     STUDENT_CODE_ONLY_HASH,
@@ -38,7 +44,7 @@ from app.schemas.users import (
 )
 
 router = APIRouter()
-require_admin = require_role(UserRole.ADMIN)
+require_admin = require_role(UserRole.SUPERADMIN, UserRole.ADMIN)
 
 
 def _serialize_admin_user(
@@ -422,9 +428,17 @@ async def list_users(
 async def create_user(
     payload: AdminUserCreateRequest,
     db: Annotated[AsyncSession, Depends(get_db_session)],
-    _current_admin: Annotated[User, Depends(require_admin)],
+    current_admin: Annotated[User, Depends(require_admin)],
 ) -> AdminUserSchema:
     """Create a new institutional account following role-specific credential rules."""
+    if (
+        payload.role == UserRole.SUPERADMIN
+        and current_admin.role != UserRole.SUPERADMIN
+    ):
+        raise AuthorizationError(
+            message="Solo un superadmin puede crear cuentas con rol superadmin.",
+            error_code="SUPERADMIN_REQUIRED",
+        )
     if payload.email is not None:
         await _ensure_email_unique(db, payload.email)
 
@@ -573,6 +587,17 @@ async def create_user(
                 db.add(ParentStudentLink(parent_id=pid, student_id=user.id))
             await db.flush()
 
+    await record_audit_event(
+        db,
+        category="users",
+        action="users.created",
+        message=f"Cuenta creada con rol '{user.role.value}'.",
+        actor_user_id=current_admin.id,
+        actor_role=current_admin.role.value,
+        target_type="user",
+        target_id=str(user.id),
+        details={"role": user.role.value},
+    )
     await db.commit()
     reloaded = await _load_user_full(db, user.id)
     assert reloaded is not None
@@ -607,13 +632,30 @@ async def update_user(
             details={"user_id": str(user_id)},
         )
 
+    if (
+        user.role == UserRole.SUPERADMIN
+        and current_admin.role != UserRole.SUPERADMIN
+    ):
+        raise AuthorizationError(
+            message="Solo un superadmin puede modificar una cuenta superadmin.",
+            error_code="SUPERADMIN_REQUIRED",
+        )
+    if (
+        payload.role == UserRole.SUPERADMIN
+        and current_admin.role != UserRole.SUPERADMIN
+    ):
+        raise AuthorizationError(
+            message="Solo un superadmin puede asignar el rol superadmin.",
+            error_code="SUPERADMIN_REQUIRED",
+        )
+
     if user.id == current_admin.id:
         if payload.is_active is False:
             raise BadRequestError(
                 message="No puedes desactivar tu propia cuenta de administrador.",
                 error_code="CANNOT_DEACTIVATE_SELF",
             )
-        if payload.role is not None and payload.role != UserRole.ADMIN:
+        if payload.role is not None and payload.role != current_admin.role:
             raise BadRequestError(
                 message="No puedes cambiar tu propio rol de administrador.",
                 error_code="CANNOT_DEMOTE_SELF",
@@ -706,6 +748,23 @@ async def update_user(
             db, student=user, parent_ids=[p.id for p in parents]
         )
 
+    await record_audit_event(
+        db,
+        category="users",
+        action="users.updated",
+        message=(
+            f"Cuenta actualizada (rol '{user.role.value}', activo={user.is_active})."
+        ),
+        actor_user_id=current_admin.id,
+        actor_role=current_admin.role.value,
+        target_type="user",
+        target_id=str(user.id),
+        details={
+            "role": user.role.value,
+            "is_active": user.is_active,
+            "password_reset": payload.reset_password is not None,
+        },
+    )
     await db.commit()
     reloaded = await _load_user_full(db, user.id)
     assert reloaded is not None
@@ -721,7 +780,7 @@ async def update_user(
 async def regenerate_student_code(
     user_id: uuid.UUID,
     db: Annotated[AsyncSession, Depends(get_db_session)],
-    _current_admin: Annotated[User, Depends(require_admin)],
+    current_admin: Annotated[User, Depends(require_admin)],
 ) -> AdminUserSchema:
     """Regenerate a unique course+name+number access code for a STUDENT."""
     user = await _load_user_full(db, user_id)
@@ -749,6 +808,16 @@ async def regenerate_student_code(
         first_name=user.first_name,
         course_code=primary_course_code,
         exclude_user_id=user.id,
+    )
+    await record_audit_event(
+        db,
+        category="users",
+        action="users.student_code_regenerated",
+        message="Código de acceso de alumno regenerado.",
+        actor_user_id=current_admin.id,
+        actor_role=current_admin.role.value,
+        target_type="user",
+        target_id=str(user.id),
     )
     await db.commit()
     reloaded = await _load_user_full(db, user.id)
@@ -787,6 +856,26 @@ async def delete_user(
             details={"user_id": str(user_id)},
         )
 
+    if (
+        user.role == UserRole.SUPERADMIN
+        and current_admin.role != UserRole.SUPERADMIN
+    ):
+        raise AuthorizationError(
+            message="Solo un superadmin puede desactivar una cuenta superadmin.",
+            error_code="SUPERADMIN_REQUIRED",
+        )
+
     user.is_active = False
+    await record_audit_event(
+        db,
+        category="users",
+        action="users.deactivated",
+        message=f"Cuenta desactivada (rol '{user.role.value}').",
+        actor_user_id=current_admin.id,
+        actor_role=current_admin.role.value,
+        target_type="user",
+        target_id=str(user.id),
+        details={"role": user.role.value},
+    )
     await db.commit()
     return MessageResponse(message=f"Usuario '{user.full_name}' desactivado.")

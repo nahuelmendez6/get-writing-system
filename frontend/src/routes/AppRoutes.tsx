@@ -5,6 +5,7 @@ import { LoadingSpinner } from '../components/ui/LoadingSpinner';
 import { useAuth } from '../contexts/AuthContext';
 import { LoginPage } from '../features/auth/LoginPage';
 import { StudentCodeLoginPage } from '../features/auth/StudentCodeLoginPage';
+import { BackofficePage } from '../features/backoffice/BackofficePage';
 import { CourseListPage } from '../features/courses/CourseListPage';
 import { CurriculumManagementPage } from '../features/curriculum/pages/CurriculumManagementPage';
 import { FamilyReportPage } from '../features/homework/pages/FamilyReportPage';
@@ -17,12 +18,17 @@ import { UserManagementPage } from '../features/users/UserManagementPage';
 export const AppRoutes: React.FC = () => {
   const { isAuthenticated, isAuthLoading, role } = useAuth();
 
+  const isAdmin = role === 'superadmin' || role === 'admin';
+  const isStaff = role === 'superadmin' || role === 'admin' || role === 'teacher';
+
   const defaultHomePath =
-    role === 'admin' || role === 'teacher'
-      ? '/homework'
-      : role === 'parent'
-        ? '/parent'
-        : '/student/homework';
+    role === 'superadmin'
+      ? '/backoffice'
+      : isStaff
+        ? '/homework'
+        : role === 'parent'
+          ? '/parent'
+          : '/student/homework';
 
   if (isAuthLoading) {
     return (
@@ -73,11 +79,23 @@ export const AppRoutes: React.FC = () => {
         <Route index element={<Navigate to={defaultHomePath} replace />} />
         <Route path="dashboard" element={<Navigate to={defaultHomePath} replace />} />
 
-        {/* Courses (Admin & Teacher) */}
+        {/* SuperAdmin Backoffice (strictly SUPERADMIN only) */}
+        <Route
+          path="backoffice"
+          element={
+            role === 'superadmin' ? (
+              <BackofficePage />
+            ) : (
+              <Navigate to={defaultHomePath} replace />
+            )
+          }
+        />
+
+        {/* Courses (SuperAdmin, Admin & Teacher) */}
         <Route
           path="courses"
           element={
-            role === 'admin' || role === 'teacher' ? (
+            isStaff ? (
               <CourseListPage />
             ) : (
               <Navigate to="/student/homework" replace />
@@ -85,11 +103,11 @@ export const AppRoutes: React.FC = () => {
           }
         />
 
-        {/* Homework Agent (Teacher & Admin only; STUDENT redirected) */}
+        {/* Homework Agent (SuperAdmin, Admin & Teacher; STUDENT redirected) */}
         <Route
           path="homework"
           element={
-            role === 'admin' || role === 'teacher' ? (
+            isStaff ? (
               <WeeklyLogChecklistPage />
             ) : (
               <Navigate to="/student/homework" replace />
@@ -99,7 +117,7 @@ export const AppRoutes: React.FC = () => {
         <Route
           path="homework/dashboard"
           element={
-            role === 'admin' || role === 'teacher' ? (
+            isStaff ? (
               <HomeworkCourseDashboardPage />
             ) : (
               <Navigate to="/student/homework" replace />
@@ -141,11 +159,11 @@ export const AppRoutes: React.FC = () => {
           }
         />
 
-        {/* Users (strictly ADMIN only) */}
+        {/* Users (ADMIN & SUPERADMIN) */}
         <Route
           path="users"
           element={
-            role === 'admin' ? (
+            isAdmin ? (
               <UserManagementPage />
             ) : (
               <Navigate to={defaultHomePath} replace />
@@ -153,11 +171,11 @@ export const AppRoutes: React.FC = () => {
           }
         />
 
-        {/* Curriculum & Booklets Management (strictly ADMIN only) */}
+        {/* Curriculum & Booklets Management (ADMIN & SUPERADMIN) */}
         <Route
           path="curriculum"
           element={
-            role === 'admin' ? (
+            isAdmin ? (
               <CurriculumManagementPage />
             ) : (
               <Navigate to={defaultHomePath} replace />

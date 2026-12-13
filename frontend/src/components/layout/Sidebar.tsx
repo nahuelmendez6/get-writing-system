@@ -1,6 +1,7 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
 import {
+  Activity,
   BarChart3,
   BookOpen,
   ClipboardCheck,
@@ -89,14 +90,26 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
     },
   ];
 
+  const superadminSections: NavSection[] = [
+    {
+      title: 'Sistema (SuperAdmin)',
+      items: [
+        { to: '/backoffice', label: 'Panel de Control', icon: Activity },
+      ],
+    },
+    ...adminSections,
+  ];
+
   const sections =
-    role === 'admin'
-      ? adminSections
-      : role === 'teacher'
-        ? teacherSections
-        : role === 'parent'
-          ? parentSections
-          : studentSections;
+    role === 'superadmin'
+      ? superadminSections
+      : role === 'admin'
+        ? adminSections
+        : role === 'teacher'
+          ? teacherSections
+          : role === 'parent'
+            ? parentSections
+            : studentSections;
 
   return (
     <>

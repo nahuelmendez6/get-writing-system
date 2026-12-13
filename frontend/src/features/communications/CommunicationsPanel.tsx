@@ -508,7 +508,9 @@ export const CommunicationsPanel: React.FC<CommunicationsPanelProps> = ({
               <div className="flex-1 p-4 space-y-3 max-h-[340px] overflow-y-auto bg-slate-50/40">
                 {threadDetail.messages.map((msg) => {
                   const isTeacherMsg =
-                    msg.sender_role === 'teacher' || msg.sender_role === 'admin';
+                    msg.sender_role === 'teacher' ||
+                    msg.sender_role === 'admin' ||
+                    msg.sender_role === 'superadmin';
                   return (
                     <div
                       key={msg.id}

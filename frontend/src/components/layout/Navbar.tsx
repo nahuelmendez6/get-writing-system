@@ -10,6 +10,7 @@ interface NavbarProps {
 }
 
 const ROLE_LABELS: Record<UserRole, string> = {
+  superadmin: 'SuperAdmin',
   admin: 'Dirección',
   teacher: 'Docente',
   student: 'Alumno',
@@ -17,6 +18,7 @@ const ROLE_LABELS: Record<UserRole, string> = {
 };
 
 const ROLE_BADGE_STYLES: Record<UserRole, string> = {
+  superadmin: 'bg-[#c81414]/10 text-[#c81414] border-[#c81414]/25',
   admin: 'bg-[#0d3471]/10 text-[#0d3471] border-[#0d3471]/20',
   teacher: 'bg-sky-50 text-sky-800 border-sky-200',
   student: 'bg-emerald-50 text-emerald-800 border-emerald-200',
@@ -31,6 +33,14 @@ interface SectionMeta {
 }
 
 function getSectionMeta(pathname: string): SectionMeta {
+  if (pathname.startsWith('/backoffice')) {
+    return {
+      title: 'Panel de Control',
+      subtitle: 'Backoffice SuperAdmin, logs y costes IA',
+      dotClass: 'bg-[#c81414]',
+      badgeClass: 'bg-rose-50 text-rose-900 border-rose-200',
+    };
+  }
   if (pathname.startsWith('/parent')) {
     return {
       title: 'Área de Familias',

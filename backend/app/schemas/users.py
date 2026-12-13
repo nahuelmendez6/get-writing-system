@@ -163,7 +163,7 @@ class AdminUserCreateRequest(BaseModel):
 
     @model_validator(mode="after")
     def _validate_role_requirements(self) -> Self:
-        if self.role in (UserRole.ADMIN, UserRole.TEACHER):
+        if self.role in (UserRole.SUPERADMIN, UserRole.ADMIN, UserRole.TEACHER):
             if not self.email:
                 raise ValueError(
                     "El correo electrónico es obligatorio para docentes y administradores."

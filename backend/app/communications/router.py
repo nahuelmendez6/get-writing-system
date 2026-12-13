@@ -21,7 +21,7 @@ from app.models.academic import User, UserRole
 
 router = APIRouter()
 require_comm_participant = require_role(
-    UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT
+    UserRole.SUPERADMIN, UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT
 )
 
 

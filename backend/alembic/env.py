@@ -28,6 +28,7 @@ from app.models.academic import (  # noqa: F401
     CourseTeacher,
     User,
 )
+from app.models.audit import SystemAuditLog  # noqa: F401
 from app.models.consumption import (  # noqa: F401
     TokenAlertLog,
     TokenBudgetConfig,

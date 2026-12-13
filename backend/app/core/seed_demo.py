@@ -55,6 +55,13 @@ class SeedAccountSpec:
 
 DEMO_ACCOUNTS: tuple[SeedAccountSpec, ...] = (
     SeedAccountSpec(
+        email="superadmin@getidiomas.com",
+        first_name="SuperAdmin",
+        full_name="Administrador General del Sistema",
+        initial_dni="00000001",
+        role=UserRole.SUPERADMIN,
+    ),
+    SeedAccountSpec(
         email="admin@getidiomas.com",
         first_name="Dirección",
         full_name="Dirección Get Idiomas",
@@ -280,6 +287,7 @@ async def run_seed_demo_async(
         if settings.async_database_url.startswith("sqlite"):
             from app.homework import models as _hw_models  # noqa: F401
             from app.models import academic as _ac_models  # noqa: F401
+            from app.models import audit as _audit_models  # noqa: F401
             from app.models import consumption as _cons_models  # noqa: F401
             from app.models import rubric as _rub_models  # noqa: F401
 

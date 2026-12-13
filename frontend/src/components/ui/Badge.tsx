@@ -72,6 +72,11 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, size = 'md' })
 
 export const RoleBadge: React.FC<{ role: UserRole; size?: 'sm' | 'md' }> = ({ role, size = 'md' }) => {
   const config = {
+    superadmin: {
+      label: 'SuperAdmin',
+      bg: 'bg-[#c81414]/10 text-[#c81414] border-[#c81414]/30 font-bold',
+      icon: Shield,
+    },
     admin: {
       label: 'Administrator',
       bg: 'bg-slate-100 text-slate-800 border-slate-300 font-semibold',

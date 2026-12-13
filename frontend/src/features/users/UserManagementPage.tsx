@@ -191,6 +191,9 @@ export const UserManagementPage: React.FC = () => {
               { id: 'parent', label: 'Familias' },
               { id: 'teacher', label: 'Docentes' },
               { id: 'admin', label: 'Admins' },
+              ...(currentUser?.role === 'superadmin'
+                ? [{ id: 'superadmin' as const, label: 'SuperAdmin' }]
+                : []),
             ] as const
           ).map((f) => (
             <button

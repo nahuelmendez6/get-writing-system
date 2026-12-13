@@ -678,6 +678,32 @@ sudo systemctl reload caddy
 
 *(Si prefieres **Nginx + Certbot**, puedes replicar exactamente las mismas reglas con `client_max_body_size 50M;`, `proxy_pass http://127.0.0.1:8000;` en `location /api/` y `location = /health`, `proxy_pass http://127.0.0.1:3000;` en `location /`, y ejecutar `sudo certbot --nginx -d app.getidiomas.es`).*
 
+### 8.3. Acceso seguro al Backoffice SuperAdmin y herramientas Docker (Dozzle + Flower)
+1. **Backoffice web (`/backoffice`)**: integrado en `https://app.getidiomas.es/backoffice`, accesible **exclusivamente** con una cuenta de rol `superadmin` (JWT de corta duración + bloqueo de escalada desde cuentas `admin`).
+2. **Logs en vivo (Dozzle) y colas Celery (Flower)**: en `docker-compose.yml` ambos contenedores se enlazan **únicamente a `127.0.0.1`** (`127.0.0.1:8888` y `127.0.0.1:5555`) y Dozzle monta `/var/run/docker.sock:ro` con `DOZZLE_ENABLE_ACTIONS=false` (estrictamente solo lectura).
+   - **Opción recomendada (Cero superficie pública):** acceder vía **Tailscale VPN** sin exponer ningún subdominio.
+   - **Opción vía subdominio web protegido (`ops.getidiomas.es`):** añade un bloque en `/etc/caddy/Caddyfile` protegido con `basic_auth` (hash bcrypt generado con `caddy hash-password`) o delante de **Cloudflare Access**:
+   ```caddy
+   ops.getidiomas.es {
+       basic_auth {
+           superadmin $2a$14$<HASH_GENERADO_CON_CADDY_HASH_PASSWORD>
+       }
+       handle_path /logs/* {
+           reverse_proxy 127.0.0.1:8888
+       }
+       handle_path /celery/* {
+           reverse_proxy 127.0.0.1:5555
+       }
+   }
+   ```
+   Y define en `.env.production`:
+   ```dotenv
+   DOZZLE_PUBLIC_URL=https://ops.getidiomas.es/logs/
+   FLOWER_PUBLIC_URL=https://ops.getidiomas.es/celery/
+   DOZZLE_BASE=/logs
+   FLOWER_URL_PREFIX=celery
+   ```
+
 ---
 
 ## 9. Paso 8: Despliegue, migraciones e inicialización de datos
