@@ -1,9 +1,9 @@
 """Academic courses, teacher assignment, and enrollment endpoints."""
 
 import uuid
-from typing import Annotated
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -35,6 +35,7 @@ from app.schemas.courses import (
     CourseSummarySchema,
     CourseTeacherAssignRequest,
     CourseTeacherBriefSchema,
+    CourseUpdateRequest,
 )
 
 router = APIRouter()
@@ -123,13 +124,21 @@ async def _load_course_full(
     status_code=status.HTTP_200_OK,
     summary="List courses scoped to authenticated user's role",
     description=(
-        "ADMIN sees all courses; TEACHER sees assigned courses; STUDENT sees "
-        "actively enrolled courses (with peer student lists omitted for privacy)."
+        "By default returns only active courses so disabled courses remain hidden. "
+        "ADMIN can filter by status=active|inactive|all; non-admin roles always see "
+        "active courses only."
     ),
 )
 async def list_courses(
     db: Annotated[AsyncSession, Depends(get_db_session)],
     current_user: Annotated[User, Depends(get_current_user)],
+    course_status: Annotated[
+        Literal["active", "inactive", "all"],
+        Query(
+            alias="status",
+            description="Filter courses by status (ADMIN only: active, inactive, all).",
+        ),
+    ] = "active",
 ) -> list[CourseSummarySchema]:
     """Return courses visible to the authenticated user."""
     stmt = (
@@ -142,9 +151,15 @@ async def list_courses(
         .order_by(Course.code.asc(), Course.name.asc())
     )
 
-    if current_user.role == UserRole.TEACHER:
+    if current_user.role == UserRole.ADMIN:
+        if course_status == "active":
+            stmt = stmt.where(Course.is_active.is_(True))
+        elif course_status == "inactive":
+            stmt = stmt.where(Course.is_active.is_(False))
+    elif current_user.role == UserRole.TEACHER:
         stmt = stmt.join(CourseTeacher, CourseTeacher.course_id == Course.id).where(
-            CourseTeacher.teacher_id == current_user.id
+            CourseTeacher.teacher_id == current_user.id,
+            Course.is_active.is_(True),
         )
     elif current_user.role == UserRole.STUDENT:
         stmt = stmt.join(
@@ -245,6 +260,39 @@ async def create_course(
 
     await db.commit()
     reloaded = await _load_course_full(db, course.id)
+    assert reloaded is not None
+    return _serialize_course(reloaded, include_students=True)
+
+
+@router.patch(
+    "/{course_id}",
+    response_model=CourseSummarySchema,
+    status_code=status.HTTP_200_OK,
+    summary="Update course active status (ADMIN only)",
+    description=(
+        "Disable (is_active=false) or reactivate (is_active=true) an academic course "
+        "without losing its historical enrollments or homework logs."
+    ),
+)
+async def update_course(
+    course_id: uuid.UUID,
+    payload: CourseUpdateRequest,
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+    _current_admin: Annotated[User, Depends(require_admin)],
+) -> CourseSummarySchema:
+    """Update course properties such as active/disabled status."""
+    course = await _load_course_full(db, course_id)
+    if course is None:
+        raise NotFoundError(
+            message="Curso no encontrado.",
+            details={"course_id": str(course_id)},
+        )
+
+    if payload.is_active is not None:
+        course.is_active = payload.is_active
+
+    await db.commit()
+    reloaded = await _load_course_full(db, course_id)
     assert reloaded is not None
     return _serialize_course(reloaded, include_students=True)
 

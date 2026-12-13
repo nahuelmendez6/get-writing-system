@@ -178,8 +178,13 @@ class HomeworkDashboardService:
         """Return None for ADMIN (all courses), or assigned course UUIDs for TEACHER."""
         if current_user.role == UserRole.ADMIN:
             return None
-        stmt = select(CourseTeacher.course_id).where(
-            CourseTeacher.teacher_id == current_user.id
+        stmt = (
+            select(CourseTeacher.course_id)
+            .join(Course, Course.id == CourseTeacher.course_id)
+            .where(
+                CourseTeacher.teacher_id == current_user.id,
+                Course.is_active.is_(True),
+            )
         )
         return list((await db.execute(stmt)).scalars().all())
 

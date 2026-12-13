@@ -48,7 +48,7 @@ def _serialize_admin_user(
 ) -> AdminUserSchema:
     courses: list[UserCourseBriefSchema] = []
     for assignment in user.teaching_assignments:
-        if assignment.course is not None:
+        if assignment.course is not None and assignment.course.is_active:
             courses.append(
                 UserCourseBriefSchema(
                     id=assignment.course.id,
@@ -59,9 +59,14 @@ def _serialize_admin_user(
                 )
             )
     for enrollment in user.enrollments:
-        if enrollment.course is not None and enrollment.status in (
-            EnrollmentStatus.ACTIVE,
-            EnrollmentStatus.PRE_ENROLLED,
+        if (
+            enrollment.course is not None
+            and enrollment.course.is_active
+            and enrollment.status
+            in (
+                EnrollmentStatus.ACTIVE,
+                EnrollmentStatus.PRE_ENROLLED,
+            )
         ):
             courses.append(
                 UserCourseBriefSchema(
@@ -212,7 +217,14 @@ async def _sync_user_courses(
     target_ids = set(course_ids)
 
     if user.role == UserRole.TEACHER:
-        existing_stmt = select(CourseTeacher).where(CourseTeacher.teacher_id == user.id)
+        existing_stmt = (
+            select(CourseTeacher)
+            .join(Course, Course.id == CourseTeacher.course_id)
+            .where(
+                CourseTeacher.teacher_id == user.id,
+                Course.is_active.is_(True),
+            )
+        )
         existing_rows = list((await db.execute(existing_stmt)).scalars().all())
         existing_ids = {row.course_id for row in existing_rows}
 
@@ -225,8 +237,13 @@ async def _sync_user_courses(
                 db.add(CourseTeacher(course_id=cid, teacher_id=user.id))
 
     elif user.role == UserRole.STUDENT:
-        existing_enr_stmt = select(CourseEnrollment).where(
-            CourseEnrollment.student_id == user.id
+        existing_enr_stmt = (
+            select(CourseEnrollment)
+            .join(Course, Course.id == CourseEnrollment.course_id)
+            .where(
+                CourseEnrollment.student_id == user.id,
+                Course.is_active.is_(True),
+            )
         )
         existing_enr_rows = list((await db.execute(existing_enr_stmt)).scalars().all())
         by_course = {row.course_id: row for row in existing_enr_rows}

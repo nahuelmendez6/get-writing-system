@@ -29,7 +29,13 @@ CurriculumDocumentRole = Literal[
     "syllabus",
     "other",
 ]
-CurriculumUnitType = Literal["book", "bridging", "phonics"]
+CurriculumUnitType = Literal[
+    "book",
+    "bridging",
+    "phonics",
+    "festivity",
+    "summer_review",
+]
 CurriculumItemType = Literal[
     "vocabulary",
     "grammar",
@@ -144,13 +150,17 @@ class CurriculumUnitSeedSchema(BaseModel):
     )
     unit_type: CurriculumUnitType = Field(
         ...,
-        description="Unit category: book, bridging, or phonics",
+        description="Unit category: book, bridging, phonics, festivity, or summer_review",
     )
     term: int = Field(
         ...,
         ge=1,
-        le=3,
-        description="Academic term (1, 2, or 3)",
+        le=4,
+        description="Academic term (1, 2, 3, or 4 for Summer Review)",
+    )
+    season_tag: Literal["christmas", "easter", "summer"] | None = Field(
+        default=None,
+        description="Optional seasonal period tag (christmas | easter | summer)",
     )
     sort_order: int = Field(
         ...,
@@ -204,6 +214,10 @@ class CurriculumProfileSeedSchema(BaseModel):
         min_length=2,
         max_length=20,
         description="CEFR / Cambridge level descriptor",
+    )
+    hint_language: Literal["es", "en", "bilingual"] = Field(
+        default="es",
+        description="Language for student hints, guides, and system explanations",
     )
     session_minutes_target: int = Field(
         default=10,

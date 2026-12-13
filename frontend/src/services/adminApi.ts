@@ -127,6 +127,8 @@ export interface CourseSummary {
   updated_at: string;
 }
 
+export type CourseStatusFilter = 'active' | 'inactive' | 'all';
+
 export interface CourseCreatePayload {
   code: string;
   name: string;
@@ -134,6 +136,10 @@ export interface CourseCreatePayload {
   academic_period: string;
   curriculum_profile_id?: string | null;
   teacher_ids?: string[];
+}
+
+export interface CourseUpdatePayload {
+  is_active?: boolean;
 }
 
 async function adminRequest<T>(
@@ -220,8 +226,13 @@ export const adminApi = {
     );
   },
 
-  listCourses(): Promise<CourseSummary[]> {
-    return adminRequest<CourseSummary[]>('/courses', { method: 'GET' });
+  listCourses(params?: {
+    status?: CourseStatusFilter;
+  }): Promise<CourseSummary[]> {
+    const search = new URLSearchParams();
+    if (params?.status) search.set('status', params.status);
+    const qs = search.toString() ? `?${search.toString()}` : '';
+    return adminRequest<CourseSummary[]>(`/courses${qs}`, { method: 'GET' });
   },
 
   createCourse(payload: CourseCreatePayload): Promise<CourseSummary> {
@@ -229,6 +240,19 @@ export const adminApi = {
       method: 'POST',
       body: JSON.stringify(payload),
     });
+  },
+
+  updateCourse(
+    courseId: string,
+    payload: CourseUpdatePayload,
+  ): Promise<CourseSummary> {
+    return adminRequest<CourseSummary>(
+      `/courses/${encodeURIComponent(courseId)}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      },
+    );
   },
 
   assignTeacherToCourse(

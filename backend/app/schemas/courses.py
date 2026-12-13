@@ -72,6 +72,14 @@ class CourseCreateRequest(BaseModel):
         return cleaned
 
 
+class CourseUpdateRequest(BaseModel):
+    """ADMIN payload to update an academic course (e.g. disable/reactivate)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    is_active: bool | None = None
+
+
 class CourseTeacherAssignRequest(BaseModel):
     """ADMIN payload to assign a teacher to a course."""
 

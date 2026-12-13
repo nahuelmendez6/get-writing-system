@@ -417,3 +417,99 @@ async def test_issue_and_rotate_real_weekly_link(
     # Verify helper hash_password sanity for empty string
     with pytest.raises(ValueError):
         hash_password("")
+
+
+@pytest.mark.asyncio
+async def test_admin_disable_reactivate_and_filter_courses(
+    async_client: AsyncClient,
+    db_session: AsyncSession,
+) -> None:
+    """Admin can disable/reactivate and filter courses; others see active only."""
+    await seed_demo_data(db_session)
+    await db_session.commit()
+
+    admin_token = str(
+        (await _login(async_client, "admin@getidiomas.com", "10000001"))["access_token"]
+    )
+    teacher_token = str(
+        (await _login(async_client, "laura@getidiomas.com", "20000002"))["access_token"]
+    )
+    student_token = str(
+        (await _login(async_client, "lucas@getidiomas.com", "30000001"))["access_token"]
+    )
+
+    demo_course = (
+        await db_session.execute(select(Course).where(Course.code == DEMO_COURSE_CODE))
+    ).scalar_one()
+
+    # Teacher cannot disable a course (403)
+    forbidden = await async_client.patch(
+        f"/api/v1/courses/{demo_course.id}",
+        headers={"Authorization": f"Bearer {teacher_token}"},
+        json={"is_active": False},
+    )
+    assert forbidden.status_code == 403
+
+    # Admin disables the demo course
+    disable_resp = await async_client.patch(
+        f"/api/v1/courses/{demo_course.id}",
+        headers={"Authorization": f"Bearer {admin_token}"},
+        json={"is_active": False},
+    )
+    assert disable_resp.status_code == 200, disable_resp.text
+    assert disable_resp.json()["is_active"] is False
+
+    # Default GET /courses hides disabled course for ADMIN, TEACHER, and STUDENT
+    admin_default = await async_client.get(
+        "/api/v1/courses",
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert admin_default.status_code == 200
+    assert all(c["id"] != str(demo_course.id) for c in admin_default.json())
+
+    teacher_list = await async_client.get(
+        "/api/v1/courses?status=all",
+        headers={"Authorization": f"Bearer {teacher_token}"},
+    )
+    assert teacher_list.status_code == 200
+    assert all(c["id"] != str(demo_course.id) for c in teacher_list.json())
+
+    student_list = await async_client.get(
+        "/api/v1/courses?status=inactive",
+        headers={"Authorization": f"Bearer {student_token}"},
+    )
+    assert student_list.status_code == 200
+    assert all(c["id"] != str(demo_course.id) for c in student_list.json())
+
+    # Admin CAN filter by status=inactive and status=all
+    admin_inactive = await async_client.get(
+        "/api/v1/courses?status=inactive",
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert admin_inactive.status_code == 200
+    inactive_ids = [c["id"] for c in admin_inactive.json()]
+    assert str(demo_course.id) in inactive_ids
+    assert all(c["is_active"] is False for c in admin_inactive.json())
+
+    admin_all = await async_client.get(
+        "/api/v1/courses?status=all",
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert admin_all.status_code == 200
+    assert any(c["id"] == str(demo_course.id) for c in admin_all.json())
+
+    # Admin reactivates the course -> visible again by default
+    reactivate_resp = await async_client.patch(
+        f"/api/v1/courses/{demo_course.id}",
+        headers={"Authorization": f"Bearer {admin_token}"},
+        json={"is_active": True},
+    )
+    assert reactivate_resp.status_code == 200
+    assert reactivate_resp.json()["is_active"] is True
+
+    admin_active_after = await async_client.get(
+        "/api/v1/courses?status=active",
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert admin_active_after.status_code == 200
+    assert any(c["id"] == str(demo_course.id) for c in admin_active_after.json())

@@ -31,9 +31,10 @@ def validate_curriculum_contract(
     if not isinstance(normalized.get("profile"), dict):
         normalized["profile"] = request.profile.model_dump(mode="json")
     else:
-        # Force profile code to match request to prevent accidental code drift
+        # Force profile code and preserve hint_language from request
         prof = dict(normalized["profile"])
         prof["code"] = request.profile.code
+        prof.setdefault("hint_language", request.profile.hint_language)
         normalized["profile"] = prof
 
     try:
