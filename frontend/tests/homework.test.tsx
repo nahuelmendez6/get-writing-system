@@ -1017,6 +1017,80 @@ test('all closed archetype cards and HomeworkPlayerPage render cleanly with zero
   );
   assert.match(routesSource, /path="\/hw\/:token"/);
   assert.match(routesSource, /path="student\/homework"/);
+
+  // Temporary previous-days feature flag: Mon..Wed clickable on Wednesday, Thu..Fri locked
+  const wednesdaySession: StudentHomeworkSessionResponse = {
+    ...session,
+    active_day_index: 3,
+    weekly_progress: [
+      {
+        day_index: 1,
+        target_date: '2026-12-07',
+        pack_type: 'daily',
+        status: 'ready',
+        completed_at: null,
+      },
+      {
+        day_index: 2,
+        target_date: '2026-12-08',
+        pack_type: 'daily',
+        status: 'not_generated',
+        completed_at: null,
+      },
+      {
+        day_index: 3,
+        target_date: '2026-12-09',
+        pack_type: 'daily',
+        status: 'ready',
+        completed_at: null,
+      },
+      {
+        day_index: 4,
+        target_date: '2026-12-10',
+        pack_type: 'daily',
+        status: 'not_generated',
+        completed_at: null,
+      },
+      {
+        day_index: 5,
+        target_date: '2026-12-11',
+        pack_type: 'friday_quiz',
+        status: 'not_generated',
+        completed_at: null,
+      },
+    ],
+  };
+  const prevDaysEnabledHtml = renderToStaticMarkup(
+    React.createElement(
+      MemoryRouter,
+      { initialEntries: ['/student/homework'] },
+      React.createElement(HomeworkPlayerPage, {
+        mode: 'jwt',
+        apiClient: preview,
+        initialSession: wednesdaySession,
+        allowPreviousDays: true,
+      }),
+    ),
+  );
+  assert.match(prevDaysEnabledHtml, /aria-label="Lunes \(pendiente, pulsar para hacer\)"/);
+  assert.match(prevDaysEnabledHtml, /aria-label="Martes \(pendiente, pulsar para hacer\)"/);
+  assert.match(prevDaysEnabledHtml, /aria-label="Miércoles \(hoy\)"/);
+  assert.doesNotMatch(prevDaysEnabledHtml, /aria-label="Jueves/);
+  assert.doesNotMatch(prevDaysEnabledHtml, /aria-label="Viernes/);
+
+  const prevDaysDisabledHtml = renderToStaticMarkup(
+    React.createElement(
+      MemoryRouter,
+      { initialEntries: ['/student/homework'] },
+      React.createElement(HomeworkPlayerPage, {
+        mode: 'jwt',
+        apiClient: preview,
+        initialSession: wednesdaySession,
+        allowPreviousDays: false,
+      }),
+    ),
+  );
+  assert.doesNotMatch(prevDaysDisabledHtml, /aria-label="Lunes/);
 });
 
 // ---------------------------------------------------------------------------

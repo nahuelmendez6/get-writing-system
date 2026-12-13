@@ -41,7 +41,30 @@ import {
 export const DAILY_MISSION_COMPLETE_MESSAGE =
   '¡Misión de hoy completada! Vuelve mañana para otros 10 minutos';
 
+/**
+ * Temporary feature flag enabling students to select and complete exercises
+ * from previous days of the current week (day_index <= todayDayIndex).
+ * Set VITE_ALLOW_PREVIOUS_DAYS_PRACTICE=false (or change fallback to false) to disable.
+ */
+export function isPreviousDaysPracticeEnabled(): boolean {
+  const env = (import.meta as ImportMeta & {
+    env?: Record<string, string | boolean | undefined>;
+  }).env;
+  const raw = env?.VITE_ALLOW_PREVIOUS_DAYS_PRACTICE;
+  if (raw === false || raw === 'false' || raw === '0') {
+    return false;
+  }
+  return true;
+}
+
 const WEEKDAY_SHORT_LABELS = ['L', 'M', 'X', 'J', 'V'] as const;
+const WEEKDAY_FULL_LABELS = [
+  'Lunes',
+  'Martes',
+  'Miércoles',
+  'Jueves',
+  'Viernes',
+] as const;
 
 type PlayerStage = 'welcome' | 'playing' | 'review' | 'completed';
 
@@ -61,6 +84,8 @@ export interface HomeworkPlayerPageProps {
   apiClient?: StudentHomeworkApiClient;
   /** Optional pre-loaded session (useful for SSR/testing). */
   initialSession?: StudentHomeworkSessionResponse | null;
+  /** Temporary override for allowing students to practice previous days. */
+  allowPreviousDays?: boolean;
 }
 
 function formatRevealedAnswer(
@@ -87,8 +112,20 @@ function formatRevealedAnswer(
 const WeeklyProgressStrip: React.FC<{
   progress: WeeklyDayProgress[];
   activeDayIndex: number;
+  todayDayIndex: number;
   theme: PlayerThemeMode;
-}> = ({ progress, activeDayIndex, theme }) => {
+  allowPreviousDays: boolean;
+  disabled?: boolean;
+  onSelectDay?: (dayIndex: number) => void;
+}> = ({
+  progress,
+  activeDayIndex,
+  todayDayIndex,
+  theme,
+  allowPreviousDays,
+  disabled = false,
+  onSelectDay,
+}) => {
   const isPrimary = theme === 'primary';
   return (
     <div
@@ -96,40 +133,93 @@ const WeeklyProgressStrip: React.FC<{
       aria-label="Progreso semanal de lunes a viernes"
     >
       {progress.map((day) => {
-        const label = WEEKDAY_SHORT_LABELS[day.day_index - 1] ?? `D${day.day_index}`;
+        const label =
+          WEEKDAY_SHORT_LABELS[day.day_index - 1] ?? `D${day.day_index}`;
+        const fullName =
+          WEEKDAY_FULL_LABELS[day.day_index - 1] ?? `Día ${day.day_index}`;
         const isCompleted = day.status === 'completed';
         const isActive = day.day_index === activeDayIndex;
+        const isToday = day.day_index === todayDayIndex;
+        const isPast = day.day_index < todayDayIndex;
+        const isFuture = day.day_index > todayDayIndex;
         const isFriday = day.day_index === 5;
+        const isSelectable =
+          allowPreviousDays && !isFuture && Boolean(onSelectDay);
 
         let pillClasses = 'bg-slate-100 border-slate-200 text-slate-400';
-        if (isCompleted) {
-          pillClasses = 'bg-emerald-500 border-emerald-500 text-white shadow-xs';
+        if (isCompleted && isActive) {
+          pillClasses =
+            'bg-emerald-600 border-emerald-700 text-white ring-2 ring-emerald-200 shadow-xs';
+        } else if (isCompleted) {
+          pillClasses = isSelectable
+            ? 'bg-emerald-500 border-emerald-500 text-white shadow-xs hover:bg-emerald-600'
+            : 'bg-emerald-500 border-emerald-500 text-white shadow-xs';
         } else if (isActive) {
           pillClasses = isPrimary
             ? 'bg-sky-100 border-sky-500 text-sky-900 ring-2 ring-sky-200'
-            : 'bg-[#0d3471]/10 border-[#0d3471] text-[#0d3471]';
+            : 'bg-[#0d3471]/10 border-[#0d3471] text-[#0d3471] ring-2 ring-[#0d3471]/20';
+        } else if (isSelectable && isPast) {
+          pillClasses =
+            'bg-amber-50 border-amber-300 text-amber-900 hover:bg-amber-100 hover:border-amber-400';
+        } else if (isSelectable && isToday) {
+          pillClasses =
+            'bg-sky-50 border-sky-300 text-sky-900 hover:bg-sky-100 hover:border-sky-400';
         }
 
-        return (
-          <div
-            key={`day-${day.day_index}`}
-            className={`flex flex-col items-center justify-center py-2.5 px-1 border-2 transition-all ${
-              isPrimary ? 'rounded-2xl' : 'rounded-xl'
-            } ${pillClasses}`}
-          >
+        const content = (
+          <>
             <span className="text-xs font-extrabold uppercase">
               {label}
               {isFriday ? '★' : ''}
             </span>
-            <span className="mt-1">
+            <span className="mt-1 flex flex-col items-center">
               {isCompleted ? (
                 <CheckCircle2 className="w-4 h-4" />
               ) : isActive ? (
                 <Clock className="w-4 h-4" />
+              ) : isSelectable && isPast ? (
+                <span className="text-[10px] font-extrabold leading-none py-0.5">
+                  Hacer
+                </span>
+              ) : isSelectable && isToday ? (
+                <span className="text-[10px] font-extrabold leading-none py-0.5">
+                  Hoy
+                </span>
               ) : (
                 <span className="block w-2 h-2 rounded-full bg-current opacity-40 my-1" />
               )}
             </span>
+          </>
+        );
+
+        const baseClasses = `flex flex-col items-center justify-center py-2.5 px-1 border-2 transition-all ${
+          isPrimary ? 'rounded-2xl' : 'rounded-xl'
+        } ${pillClasses}`;
+
+        if (isSelectable) {
+          const statusDesc = isCompleted
+            ? 'completado'
+            : isToday
+              ? 'hoy'
+              : 'pendiente, pulsar para hacer';
+          return (
+            <button
+              key={`day-${day.day_index}`}
+              type="button"
+              disabled={disabled}
+              aria-pressed={isActive}
+              aria-label={`${fullName} (${statusDesc})`}
+              onClick={() => onSelectDay?.(day.day_index)}
+              className={`${baseClasses} cursor-pointer disabled:opacity-60 disabled:cursor-wait`}
+            >
+              {content}
+            </button>
+          );
+        }
+
+        return (
+          <div key={`day-${day.day_index}`} className={baseClasses}>
+            {content}
           </div>
         );
       })}
@@ -143,6 +233,7 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
   studentIdOverride,
   apiClient: injectedClient,
   initialSession = null,
+  allowPreviousDays = isPreviousDaysPracticeEnabled(),
 }) => {
   const params = useParams<{ token?: string; studentId?: string }>();
   const resolvedToken = tokenOverride ?? params.token ?? '';
@@ -155,6 +246,12 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
 
   const [session, setSession] = useState<StudentHomeworkSessionResponse | null>(
     initialSession,
+  );
+  const [todayDayIndex, setTodayDayIndex] = useState<number>(
+    () => initialSession?.active_day_index ?? 1,
+  );
+  const [requestedDayIndex, setRequestedDayIndex] = useState<number | undefined>(
+    undefined,
   );
   const [selectedPackId, setSelectedPackId] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(initialSession === null);
@@ -179,35 +276,69 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
 
   const exerciseStartedAtRef = useRef<number>(Date.now());
 
-  const loadSession = useCallback(async () => {
-    setLoading(true);
-    setErrorMessage(null);
-    try {
-      const data =
-        mode === 'token'
-          ? await client.getSessionByToken(resolvedToken)
-          : mode === 'parent' && client.getParentChildSession
-            ? await client.getParentChildSession(resolvedStudentId)
-            : await client.getMySession();
-      setSession(data);
-      setStage(
-        data.active_pack?.status === 'completed' ? 'completed' : 'welcome',
-      );
-      setCurrentIndex(0);
-      setLastResult(null);
-      setSubmitError(null);
-    } catch (err) {
-      if (err instanceof HomeworkApiError) {
-        setErrorMessage(err.message);
-      } else {
-        setErrorMessage(
-          'No hemos podido cargar tus deberes de hoy. Inténtalo de nuevo en unos segundos.',
+  const loadSession = useCallback(
+    async (dayIndex?: number) => {
+      setLoading(true);
+      setErrorMessage(null);
+      try {
+        const data =
+          mode === 'token'
+            ? await client.getSessionByToken(resolvedToken, dayIndex)
+            : mode === 'parent' && client.getParentChildSession
+              ? await client.getParentChildSession(resolvedStudentId, dayIndex)
+              : await client.getMySession(dayIndex);
+        setSession(data);
+        if (dayIndex === undefined) {
+          setTodayDayIndex(data.active_day_index);
+        }
+        setSelectedPackId(null);
+        setStage(
+          data.active_pack?.status === 'completed' ? 'completed' : 'welcome',
         );
+        setCurrentIndex(0);
+        setLastResult(null);
+        setHintAcknowledged(true);
+        setMissedReviewQueue([]);
+        setReviewIndex(0);
+        setReviewConfirmed(false);
+        setSessionStarsEarned(0);
+        setSessionNewBadges([]);
+        setSubmitError(null);
+      } catch (err) {
+        if (err instanceof HomeworkApiError) {
+          setErrorMessage(err.message);
+        } else {
+          setErrorMessage(
+            'No hemos podido cargar tus deberes. Inténtalo de nuevo en unos segundos.',
+          );
+        }
+      } finally {
+        setLoading(false);
       }
-    } finally {
-      setLoading(false);
-    }
-  }, [client, mode, resolvedStudentId, resolvedToken]);
+    },
+    [client, mode, resolvedStudentId, resolvedToken],
+  );
+
+  const handleSelectDay = useCallback(
+    (dayIndex: number) => {
+      if (!allowPreviousDays || dayIndex > todayDayIndex || loading) {
+        return;
+      }
+      if (dayIndex === session?.active_day_index && selectedPackId === null) {
+        return;
+      }
+      setRequestedDayIndex(dayIndex);
+      void loadSession(dayIndex);
+    },
+    [
+      allowPreviousDays,
+      loadSession,
+      loading,
+      selectedPackId,
+      session?.active_day_index,
+      todayDayIndex,
+    ],
+  );
 
   useEffect(() => {
     if (initialSession !== null) {
@@ -244,6 +375,27 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
       : null) ??
     session?.active_pack ??
     null;
+  const isWeeklyPack = Boolean(
+    activePack &&
+      (activePack.pack_type === 'daily' ||
+        activePack.pack_type === 'friday_quiz'),
+  );
+  const isViewingPreviousDay = Boolean(
+    allowPreviousDays &&
+      session &&
+      isWeeklyPack &&
+      session.active_day_index < todayDayIndex,
+  );
+  const activeDayName =
+    WEEKDAY_FULL_LABELS[(session?.active_day_index ?? 1) - 1] ?? 'Hoy';
+  const pendingPreviousDaysCount = useMemo(
+    () =>
+      (session?.weekly_progress ?? []).filter(
+        (day) =>
+          day.day_index < todayDayIndex && day.status !== 'completed',
+      ).length,
+    [session?.weekly_progress, todayDayIndex],
+  );
   const exercises = activePack?.exercises ?? [];
   const currentExercise: StudentExercisePublic | null =
     exercises[currentIndex] ?? null;
@@ -323,27 +475,33 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
         if (!prev) {
           return prev;
         }
-        const updatedProgress = prev.weekly_progress.map((day) =>
-          day.day_index === activePack.day_index
-            ? {
-                ...day,
-                status: result.pack_status,
-                completed_at: result.pack_completed
-                  ? new Date().toISOString()
-                  : day.completed_at,
-              }
-            : day,
-        );
+        const shouldUpdateWeekly =
+          activePack.pack_type === 'daily' ||
+          activePack.pack_type === 'friday_quiz';
+        const updatedProgress = shouldUpdateWeekly
+          ? prev.weekly_progress.map((day) =>
+              day.day_index === activePack.day_index
+                ? {
+                    ...day,
+                    status: result.pack_status,
+                    completed_at: result.pack_completed
+                      ? new Date().toISOString()
+                      : day.completed_at,
+                  }
+                : day,
+            )
+          : prev.weekly_progress;
         return {
           ...prev,
           gamification: result.gamification,
           weekly_progress: updatedProgress,
-          active_pack: prev.active_pack
-            ? {
-                ...prev.active_pack,
-                status: result.pack_status,
-              }
-            : null,
+          active_pack:
+            prev.active_pack && prev.active_pack.id === activePack.id
+              ? {
+                  ...prev.active_pack,
+                  status: result.pack_status,
+                }
+              : prev.active_pack,
         };
       });
     } catch (err) {
@@ -527,7 +685,10 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
           <div className="bg-white border border-slate-200 rounded-3xl p-8 text-center shadow-xs">
             <Loader2 className="w-10 h-10 text-sky-600 animate-spin mx-auto mb-3" />
             <p className="text-base font-bold text-slate-800">
-              Preparando tus deberes de hoy...
+              {requestedDayIndex !== undefined &&
+              requestedDayIndex < todayDayIndex
+                ? `Preparando tus deberes del ${WEEKDAY_FULL_LABELS[requestedDayIndex - 1] ?? `día ${requestedDayIndex}`}...`
+                : 'Preparando tus deberes de hoy...'}
             </p>
             <p className="text-xs text-slate-500 mt-1">Solo tardará un momento.</p>
           </div>
@@ -545,7 +706,7 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
             </div>
             <button
               type="button"
-              onClick={() => void loadSession()}
+              onClick={() => void loadSession(requestedDayIndex)}
               className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-slate-900 text-white text-sm font-bold hover:bg-slate-800"
             >
               <RefreshCw className="w-4 h-4" />
@@ -569,18 +730,23 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
                   ¡Hola, {session.student_first_name}!
                 </h1>
                 <p className="text-sm text-slate-600">
-                  Estamos terminando de preparar tus ejercicios de hoy. Pulsa el
-                  botón en unos segundos para empezar.
+                  Estamos terminando de preparar tus ejercicios{' '}
+                  {isViewingPreviousDay ? `del ${activeDayName}` : 'de hoy'}.
+                  Pulsa el botón en unos segundos para empezar.
                 </p>
               </div>
               <WeeklyProgressStrip
                 progress={session.weekly_progress}
                 activeDayIndex={session.active_day_index}
+                todayDayIndex={todayDayIndex}
                 theme={theme}
+                allowPreviousDays={allowPreviousDays}
+                disabled={loading}
+                onSelectDay={handleSelectDay}
               />
               <button
                 type="button"
-                onClick={() => void loadSession()}
+                onClick={() => void loadSession(requestedDayIndex)}
                 className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-sky-600 text-white text-sm font-bold hover:bg-sky-700"
               >
                 <RefreshCw className="w-4 h-4" />
@@ -620,7 +786,9 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
                         ? `☀️ Misión de Summer ${activePack.day_index} · ${activePack.estimated_minutes} min`
                         : activePack.pack_type === 'festivity'
                           ? `🎉 Actividad especial · ${activePack.estimated_minutes} min`
-                          : `Día ${activePack.day_index} de 5 · ${activePack.estimated_minutes} min`}
+                          : isViewingPreviousDay
+                            ? `Día anterior · ${activeDayName} · ${activePack.estimated_minutes} min`
+                            : `Día ${activePack.day_index} de 5 · ${activePack.estimated_minutes} min`}
                 </span>
                 <h1
                   className={
@@ -680,10 +848,19 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
                 <p className="text-xs font-bold uppercase tracking-wider text-slate-500 text-center">
                   Tu semana (Lunes – Viernes)
                 </p>
+                {allowPreviousDays && todayDayIndex > 1 && (
+                  <p className="text-[11px] font-medium text-slate-500 text-center">
+                    Pulsa un día anterior para hacer ejercicios pendientes.
+                  </p>
+                )}
                 <WeeklyProgressStrip
                   progress={session.weekly_progress}
                   activeDayIndex={session.active_day_index}
+                  todayDayIndex={todayDayIndex}
                   theme={theme}
+                  allowPreviousDays={allowPreviousDays}
+                  disabled={loading}
+                  onSelectDay={handleSelectDay}
                 />
               </div>
 
@@ -691,14 +868,16 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
               <button
                 type="button"
                 onClick={handleStartMission}
-                className={`w-full flex items-center justify-center gap-2 font-extrabold transition-all shadow-sm ${
+                className={`w-full flex items-center justify-center gap-2 font-extrabold transition-all shadow-sm cursor-pointer ${
                   isPrimary
                     ? 'min-h-[60px] rounded-2xl text-lg bg-sky-600 hover:bg-sky-700 text-white'
                     : 'min-h-[50px] rounded-xl text-base bg-[#0d3471] hover:bg-[#092654] text-white'
                 }`}
               >
                 <span>
-                  Empezar mis {session.session_minutes_target} minutos de hoy
+                  {isViewingPreviousDay
+                    ? `Empezar ejercicios del ${activeDayName}`
+                    : `Empezar mis ${session.session_minutes_target} minutos de hoy`}
                 </span>
                 <ArrowRight className="w-5 h-5" />
               </button>
@@ -722,9 +901,26 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
                 }`}
               >
                 <div className="flex items-center justify-between text-xs font-extrabold text-slate-700 mb-2">
-                  <span>
-                    Ejercicio {currentIndex + 1} / {exercises.length}
-                  </span>
+                  <div className="flex items-center gap-2.5">
+                    {allowPreviousDays &&
+                      todayDayIndex > 1 &&
+                      isWeeklyPack &&
+                      currentIndex === 0 &&
+                      !lastResult && (
+                        <button
+                          type="button"
+                          onClick={() => setStage('welcome')}
+                          className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0d3471] hover:underline cursor-pointer"
+                        >
+                          <ArrowLeft className="w-3.5 h-3.5" />
+                          Cambiar día
+                        </button>
+                      )}
+                    <span>
+                      {isViewingPreviousDay ? `${activeDayName} · ` : ''}
+                      Ejercicio {currentIndex + 1} / {exercises.length}
+                    </span>
+                  </div>
                   <div className="flex items-center gap-3">
                     <span className="inline-flex items-center gap-1 text-amber-700">
                       <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" />
@@ -1010,7 +1206,9 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
                 ¡Genial, {session.student_first_name}!
               </h1>
               <p className="text-base sm:text-lg font-bold text-emerald-800">
-                {DAILY_MISSION_COMPLETE_MESSAGE}
+                {isViewingPreviousDay
+                  ? `¡Ejercicios del ${activeDayName} completados!`
+                  : DAILY_MISSION_COMPLETE_MESSAGE}
               </p>
             </div>
 
@@ -1066,11 +1264,26 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
               </div>
             )}
 
-            <WeeklyProgressStrip
-              progress={session.weekly_progress}
-              activeDayIndex={session.active_day_index}
-              theme={theme}
-            />
+            <div className="space-y-2">
+              {allowPreviousDays && pendingPreviousDaysCount > 0 && (
+                <p className="text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+                  Tienes {pendingPreviousDaysCount}{' '}
+                  {pendingPreviousDaysCount === 1
+                    ? 'día anterior pendiente'
+                    : 'días anteriores pendientes'}
+                  . Pulsa un día en la barra para completarlo.
+                </p>
+              )}
+              <WeeklyProgressStrip
+                progress={session.weekly_progress}
+                activeDayIndex={session.active_day_index}
+                todayDayIndex={todayDayIndex}
+                theme={theme}
+                allowPreviousDays={allowPreviousDays}
+                disabled={loading}
+                onSelectDay={handleSelectDay}
+              />
+            </div>
           </section>
         )}
       </div>
