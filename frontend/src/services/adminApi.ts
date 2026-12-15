@@ -139,6 +139,10 @@ export interface CourseCreatePayload {
 }
 
 export interface CourseUpdatePayload {
+  name?: string;
+  level?: string;
+  academic_period?: string;
+  curriculum_profile_id?: string | null;
   is_active?: boolean;
 }
 
@@ -233,6 +237,13 @@ export const adminApi = {
     if (params?.status) search.set('status', params.status);
     const qs = search.toString() ? `?${search.toString()}` : '';
     return adminRequest<CourseSummary[]>(`/courses${qs}`, { method: 'GET' });
+  },
+
+  getCourse(courseId: string): Promise<CourseSummary> {
+    return adminRequest<CourseSummary>(
+      `/courses/${encodeURIComponent(courseId)}`,
+      { method: 'GET' },
+    );
   },
 
   createCourse(payload: CourseCreatePayload): Promise<CourseSummary> {

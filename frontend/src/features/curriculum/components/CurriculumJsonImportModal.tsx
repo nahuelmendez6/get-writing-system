@@ -11,13 +11,14 @@ import type { CurriculumJsonImportResponse } from '../types/curriculumIngest';
 
 interface CurriculumJsonImportModalProps {
   isOpen: boolean;
+  courseContext?: { id: string; code: string; name: string } | null;
   onClose: () => void;
   onImported: () => void;
 }
 
 export const CurriculumJsonImportModal: React.FC<
   CurriculumJsonImportModalProps
-> = ({ isOpen, onClose, onImported }) => {
+> = ({ isOpen, courseContext, onClose, onImported }) => {
   const fileRef = useRef<HTMLInputElement | null>(null);
   const [rawJsonText, setRawJsonText] = useState('');
   const [parseError, setParseError] = useState<string | null>(null);
@@ -49,7 +50,11 @@ export const CurriculumJsonImportModal: React.FC<
 
     setIsLoading(true);
     try {
-      const res = await curriculumAdminApi.importSeedJson(parsed, dryRun);
+      const res = await curriculumAdminApi.importSeedJson(
+        parsed,
+        dryRun,
+        courseContext?.id,
+      );
       setPreview(res);
       if (!dryRun && res.valid) {
         onImported();
@@ -93,6 +98,16 @@ export const CurriculumJsonImportModal: React.FC<
         </div>
 
         <div className="p-6 space-y-4 overflow-y-auto">
+          {courseContext && (
+            <div className="rounded-xl border border-sky-200 bg-sky-50 px-3.5 py-2.5 text-xs text-sky-900">
+              Al confirmar la importación, el perfil curricular quedará vinculado
+              automáticamente al curso{' '}
+              <strong>
+                {courseContext.name} ({courseContext.code})
+              </strong>
+              .
+            </div>
+          )}
           <div className="flex items-center justify-between">
             <label className="text-xs font-bold text-slate-700">
               Pega el JSON o sube un archivo `.json`

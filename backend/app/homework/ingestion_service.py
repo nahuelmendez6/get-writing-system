@@ -64,7 +64,7 @@ from app.homework.seeds.schema import (
     CurriculumSeedSchema,
     CurriculumUnitSeedSchema,
 )
-from app.models.academic import User
+from app.models.academic import Course, User
 from app.schemas.consumption import TokenUsageCreate
 
 ALLOWED_EXTENSIONS: Final[frozenset[str]] = frozenset({".pdf", ".docx", ".txt", ".md"})
@@ -149,6 +149,19 @@ def _format_validation_errors(exc: ValidationError) -> list[str]:
         f"{'.'.join(str(loc) for loc in err['loc'])}: {err['msg']}"
         for err in exc.errors()
     ]
+
+
+def _extract_target_course_id(request_meta: dict[str, Any] | None) -> uuid.UUID | None:
+    """Safely parse optional target_course_id stored in job.request_meta_json."""
+    if not request_meta:
+        return None
+    raw = request_meta.get("target_course_id")
+    if not raw:
+        return None
+    try:
+        return uuid.UUID(str(raw))
+    except (ValueError, TypeError):
+        return None
 
 
 class CurriculumIngestionService:
@@ -406,9 +419,20 @@ class CurriculumIngestionService:
         mode: CurriculumIngestionMode | None = None,
         additional_instructions: str | None = None,
         use_mock: bool = False,
+        course_id: uuid.UUID | None = None,
         ai_client: CurriculumIngestAIClientProtocol | None = None,
     ) -> CurriculumIngestionJobDetailSchema:
         """Validate uploads, stage temp files, create job, and dispatch processing."""
+        if course_id is not None:
+            course_exists = (
+                await db.execute(select(Course.id).where(Course.id == course_id))
+            ).scalar_one_or_none()
+            if course_exists is None:
+                raise NotFoundError(
+                    "Curso no encontrado.",
+                    details={"course_id": str(course_id)},
+                )
+
         if not files_payload:
             raise BadRequestError("Debes subir al menos 1 documento curricular.")
         if len(files_payload) > MAX_FILES:
@@ -458,18 +482,21 @@ class CurriculumIngestionService:
             else CurriculumIngestionMode.CREATE
         )
 
+        request_meta: dict[str, Any] = {
+            "profile": profile_meta.model_dump(mode="json"),
+            "additional_instructions": (additional_instructions or "").strip() or None,
+            "use_mock": use_mock,
+        }
+        if course_id is not None:
+            request_meta["target_course_id"] = str(course_id)
+
         job = CurriculumIngestionJob(
             created_by=current_user.id,
             target_profile_code=profile_meta.code,
             mode=effective_mode,
             status=CurriculumIngestionStatus.QUEUED,
             source_files_meta=source_files_meta,
-            request_meta_json={
-                "profile": profile_meta.model_dump(mode="json"),
-                "additional_instructions": (additional_instructions or "").strip()
-                or None,
-                "use_mock": use_mock,
-            },
+            request_meta_json=request_meta,
             warnings_json=[],
             validation_errors=[],
         )
@@ -683,22 +710,55 @@ class CurriculumIngestionService:
         db: AsyncSession,
         *,
         limit: int = 30,
+        course_id: uuid.UUID | None = None,
     ) -> list[CurriculumIngestionJobSummarySchema]:
         """List recent curriculum ingestion jobs newest first."""
+        course_profile_code: str | None = None
+        if course_id is not None:
+            course_result = await db.execute(
+                select(Course)
+                .where(Course.id == course_id)
+                .options(selectinload(Course.curriculum_profile))
+            )
+            course = course_result.scalar_one_or_none()
+            if course is None:
+                raise NotFoundError(
+                    "Curso no encontrado.",
+                    details={"course_id": str(course_id)},
+                )
+            if course.curriculum_profile is not None:
+                course_profile_code = course.curriculum_profile.code
+
+        fetch_limit = max(limit * 5, 150) if course_id is not None else limit
         stmt = (
             select(CurriculumIngestionJob)
             .options(selectinload(CurriculumIngestionJob.creator))
             .order_by(CurriculumIngestionJob.created_at.desc())
-            .limit(limit)
+            .limit(fetch_limit)
         )
         result = await db.execute(stmt)
         jobs = list(result.scalars().all())
+
+        if course_id is not None:
+            filtered: list[CurriculumIngestionJob] = []
+            for j in jobs:
+                j_course_id = _extract_target_course_id(j.request_meta_json)
+                if j_course_id == course_id or (
+                    course_profile_code is not None
+                    and j.target_profile_code == course_profile_code
+                ):
+                    filtered.append(j)
+                if len(filtered) >= limit:
+                    break
+            jobs = filtered
+
         return [
             CurriculumIngestionJobSummarySchema(
                 id=j.id,
                 created_by=j.created_by,
                 created_by_name=j.creator.full_name if j.creator else None,
                 target_profile_code=j.target_profile_code,
+                target_course_id=_extract_target_course_id(j.request_meta_json),
                 mode=j.mode,
                 status=j.status,
                 source_files_meta=[
@@ -757,6 +817,7 @@ class CurriculumIngestionService:
             created_by=job.created_by,
             created_by_name=job.creator.full_name if job.creator else None,
             target_profile_code=job.target_profile_code,
+            target_course_id=_extract_target_course_id(job.request_meta_json),
             mode=job.mode,
             status=job.status,
             source_files_meta=[
@@ -846,8 +907,9 @@ class CurriculumIngestionService:
         db: AsyncSession,
         *,
         job_id: uuid.UUID,
+        course_id: uuid.UUID | None = None,
     ) -> CurriculumIngestionPublishResponse:
-        """Validate draft_json strictly and upsert via load_curriculum_seed()."""
+        """Validate draft_json, upsert via load_curriculum_seed(), and link course."""
         result = await db.execute(
             select(CurriculumIngestionJob).where(CurriculumIngestionJob.id == job_id)
         )
@@ -858,6 +920,17 @@ class CurriculumIngestionService:
             raise ConflictError("Este borrador ya fue publicado en la base de datos.")
         if job.draft_json is None:
             raise BadRequestError("El borrador aún no tiene contenido para publicar.")
+
+        explicit_course: Course | None = None
+        if course_id is not None:
+            explicit_course = (
+                await db.execute(select(Course).where(Course.id == course_id))
+            ).scalar_one_or_none()
+            if explicit_course is None:
+                raise NotFoundError(
+                    "Curso no encontrado.",
+                    details={"course_id": str(course_id)},
+                )
 
         try:
             seed = CurriculumSeedSchema.model_validate(job.draft_json)
@@ -871,6 +944,29 @@ class CurriculumIngestionService:
             ) from exc
 
         report: SeedLoadReport = await load_curriculum_seed(db, seed)
+        profile = (
+            await db.execute(
+                select(CurriculumProfile).where(
+                    CurriculumProfile.code == seed.profile.code
+                )
+            )
+        ).scalar_one_or_none()
+
+        assigned_course_id: uuid.UUID | None = None
+        if profile is not None:
+            target_course = explicit_course
+            if target_course is None:
+                meta_course_id = _extract_target_course_id(job.request_meta_json)
+                if meta_course_id is not None:
+                    target_course = (
+                        await db.execute(
+                            select(Course).where(Course.id == meta_course_id)
+                        )
+                    ).scalar_one_or_none()
+            if target_course is not None:
+                target_course.curriculum_profile_id = profile.id
+                assigned_course_id = target_course.id
+
         now = datetime.now(UTC)
         job.status = CurriculumIngestionStatus.PUBLISHED
         job.published_at = now
@@ -883,6 +979,8 @@ class CurriculumIngestionService:
             status=job.status,
             published_at=now,
             load_report=report,
+            profile_id=profile.id if profile is not None else None,
+            assigned_course_id=assigned_course_id,
         )
 
     @classmethod
@@ -892,8 +990,20 @@ class CurriculumIngestionService:
         *,
         raw_json: dict[str, Any],
         dry_run: bool = True,
+        course_id: uuid.UUID | None = None,
     ) -> CurriculumJsonImportResponse:
         """Validate and optionally upsert a CurriculumSeedSchema JSON directly."""
+        target_course: Course | None = None
+        if course_id is not None:
+            target_course = (
+                await db.execute(select(Course).where(Course.id == course_id))
+            ).scalar_one_or_none()
+            if target_course is None:
+                raise NotFoundError(
+                    "Curso no encontrado.",
+                    details={"course_id": str(course_id)},
+                )
+
         try:
             seed = CurriculumSeedSchema.model_validate(raw_json)
         except ValidationError as exc:
@@ -914,6 +1024,18 @@ class CurriculumIngestionService:
             )
 
         report = await load_curriculum_seed(db, seed)
+        profile = (
+            await db.execute(
+                select(CurriculumProfile).where(
+                    CurriculumProfile.code == seed.profile.code
+                )
+            )
+        ).scalar_one_or_none()
+        assigned_course_id: uuid.UUID | None = None
+        if target_course is not None and profile is not None:
+            target_course.curriculum_profile_id = profile.id
+            assigned_course_id = target_course.id
+
         await db.commit()
         return CurriculumJsonImportResponse(
             valid=True,
@@ -921,6 +1043,8 @@ class CurriculumIngestionService:
             diff_preview=diff,
             load_report=report,
             validation_errors=[],
+            profile_id=profile.id if profile is not None else None,
+            assigned_course_id=assigned_course_id,
         )
 
 

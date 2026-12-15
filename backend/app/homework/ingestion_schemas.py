@@ -118,6 +118,7 @@ class CurriculumIngestionJobSummarySchema(BaseModel):
     created_by: uuid.UUID | None = None
     created_by_name: str | None = None
     target_profile_code: str
+    target_course_id: uuid.UUID | None = None
     mode: CurriculumIngestionMode
     status: CurriculumIngestionStatus
     source_files_meta: list[dict[str, Any]] = Field(default_factory=list)
@@ -142,6 +143,7 @@ class CurriculumIngestionJobDetailSchema(BaseModel):
     created_by: uuid.UUID | None = None
     created_by_name: str | None = None
     target_profile_code: str
+    target_course_id: uuid.UUID | None = None
     mode: CurriculumIngestionMode
     status: CurriculumIngestionStatus
     source_files_meta: list[dict[str, Any]] = Field(default_factory=list)
@@ -182,6 +184,8 @@ class CurriculumIngestionPublishResponse(BaseModel):
     status: CurriculumIngestionStatus
     published_at: datetime
     load_report: SeedLoadReport
+    profile_id: uuid.UUID | None = None
+    assigned_course_id: uuid.UUID | None = None
 
 
 class CurriculumJsonImportRequest(BaseModel):
@@ -191,6 +195,13 @@ class CurriculumJsonImportRequest(BaseModel):
     dry_run: bool = Field(
         default=True,
         description="When True, validates and returns diff without writing to DB.",
+    )
+    course_id: uuid.UUID | None = Field(
+        default=None,
+        description=(
+            "Optional Course UUID to automatically link to the imported "
+            "CurriculumProfile when dry_run=False."
+        ),
     )
 
 
@@ -202,3 +213,5 @@ class CurriculumJsonImportResponse(BaseModel):
     diff_preview: CurriculumIngestionDiffSchema | None = None
     load_report: SeedLoadReport | None = None
     validation_errors: list[str] = Field(default_factory=list)
+    profile_id: uuid.UUID | None = None
+    assigned_course_id: uuid.UUID | None = None

@@ -869,6 +869,15 @@ async def create_curriculum_ingestion_job(
         bool,
         Form(description="Optional deterministic offline mock mode"),
     ] = False,
+    course_id: Annotated[
+        uuid.UUID | None,
+        Form(
+            description=(
+                "Optional Course UUID to automatically link to the curriculum "
+                "profile when this job is published"
+            )
+        ),
+    ] = None,
 ) -> CurriculumIngestionJobDetailSchema:
     """Create and enqueue an asynchronous AI curriculum ingestion job (ADMIN only)."""
     try:
@@ -905,6 +914,7 @@ async def create_curriculum_ingestion_job(
         mode=mode,
         additional_instructions=additional_instructions,
         use_mock=use_mock,
+        course_id=course_id,
     )
 
 
@@ -921,9 +931,15 @@ async def list_curriculum_ingestion_jobs(
     db: Annotated[AsyncSession, Depends(get_db_session)],
     _current_user: Annotated[User, Depends(require_admin)],
     limit: Annotated[int, Query(ge=1, le=100)] = 30,
+    course_id: Annotated[
+        uuid.UUID | None,
+        Query(description="Optional course UUID to filter related ingestion jobs"),
+    ] = None,
 ) -> list[CurriculumIngestionJobSummarySchema]:
     """Return recent curriculum ingestion jobs."""
-    return await CurriculumIngestionService.list_jobs(db, limit=limit)
+    return await CurriculumIngestionService.list_jobs(
+        db, limit=limit, course_id=course_id
+    )
 
 
 @router.get(
@@ -984,9 +1000,20 @@ async def publish_curriculum_ingestion_job(
     job_id: uuid.UUID,
     db: Annotated[AsyncSession, Depends(get_db_session)],
     _current_user: Annotated[User, Depends(require_admin)],
+    course_id: Annotated[
+        uuid.UUID | None,
+        Query(
+            description=(
+                "Optional Course UUID to link to the published CurriculumProfile "
+                "(overrides any target_course_id stored on the job)."
+            )
+        ),
+    ] = None,
 ) -> CurriculumIngestionPublishResponse:
     """Publish a validated curriculum ingestion draft into the database."""
-    return await CurriculumIngestionService.publish_ingestion_job(db, job_id=job_id)
+    return await CurriculumIngestionService.publish_ingestion_job(
+        db, job_id=job_id, course_id=course_id
+    )
 
 
 @router.post(
@@ -1009,6 +1036,7 @@ async def import_curriculum_json(
         db,
         raw_json=payload.seed_json,
         dry_run=payload.dry_run,
+        course_id=payload.course_id,
     )
 
 

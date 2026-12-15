@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   BarChart3,
   BookOpen,
   ClipboardCheck,
   EyeOff,
+  FolderOpen,
   GraduationCap,
   Plus,
   RefreshCw,
@@ -27,6 +28,7 @@ import { CourseMembersModal } from './CourseMembersModal';
 import { CourseModal } from './CourseModal';
 
 export const CourseListPage: React.FC = () => {
+  const navigate = useNavigate();
   const { role } = useAuth();
   const isAdmin = role === 'admin' || role === 'superadmin';
   const { showToast } = useToast();
@@ -255,9 +257,13 @@ export const CourseListPage: React.FC = () => {
                     <span className="text-[11px] font-bold uppercase px-2 py-0.5 rounded-md bg-[#0d3471]/10 text-[#0d3471]">
                       {course.level}
                     </span>
-                    {course.curriculum_profile_code && (
+                    {course.curriculum_profile_code ? (
                       <span className="text-[11px] font-bold uppercase px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">
                         {course.curriculum_profile_code}
+                      </span>
+                    ) : (
+                      <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200">
+                        Sin currículo
                       </span>
                     )}
                     {!course.is_active && (
@@ -271,9 +277,14 @@ export const CourseListPage: React.FC = () => {
                   </span>
                 </div>
 
-                <h3 className="text-base font-bold text-slate-900 leading-snug">
-                  {course.name}
-                </h3>
+                <Link
+                  to={`/courses/${course.id}`}
+                  className="block group"
+                >
+                  <h3 className="text-base font-bold text-slate-900 group-hover:text-[#0d3471] leading-snug transition-colors">
+                    {course.name}
+                  </h3>
+                </Link>
                 <p className="text-xs text-slate-500 mt-1">
                   Periodo {course.academic_period}
                 </p>
@@ -300,6 +311,23 @@ export const CourseListPage: React.FC = () => {
               </div>
 
               <div className="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center gap-2">
+                {(isAdmin || role === 'teacher') && (
+                  <Link
+                    to={`/courses/${course.id}`}
+                    className={`w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-colors ${
+                      !course.curriculum_profile_id && isAdmin
+                        ? 'bg-sky-50 border border-sky-300 text-[#0d3471] hover:bg-sky-100'
+                        : 'border border-[#0d3471]/30 text-[#0d3471] hover:bg-[#0d3471]/5'
+                    }`}
+                  >
+                    <FolderOpen className="w-3.5 h-3.5" />
+                    {isAdmin
+                      ? course.curriculum_profile_id
+                        ? 'Abrir curso y currículo'
+                        : 'Abrir curso y cargar booklets'
+                      : 'Ver detalle y currículo'}
+                  </Link>
+                )}
                 {(isAdmin || role === 'teacher') && course.is_active && (
                   <>
                     <Link
@@ -365,7 +393,13 @@ export const CourseListPage: React.FC = () => {
       <CourseModal
         isOpen={isCreateModalOpen}
         onClose={() => setIsCreateModalOpen(false)}
-        onSaved={() => void loadCourses()}
+        onSaved={(created, openCourseWorkspace) => {
+          if (openCourseWorkspace) {
+            navigate(`/courses/${created.id}`);
+          } else {
+            void loadCourses();
+          }
+        }}
       />
 
       <CourseMembersModal

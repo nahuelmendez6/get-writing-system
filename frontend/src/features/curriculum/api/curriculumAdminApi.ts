@@ -72,6 +72,7 @@ export interface CreateIngestionJobPayload {
   profileMetadata: CurriculumProfileSeed;
   mode?: CurriculumIngestionMode;
   additionalInstructions?: string;
+  courseId?: string | null;
 }
 
 export const curriculumAdminApi = {
@@ -113,6 +114,9 @@ export const curriculumAdminApi = {
         payload.additionalInstructions.trim(),
       );
     }
+    if (payload.courseId) {
+      formData.append('course_id', payload.courseId);
+    }
 
     return curriculumRequest<CurriculumIngestionJobDetail>(
       '/homework/curriculum/ingest',
@@ -124,9 +128,16 @@ export const curriculumAdminApi = {
     );
   },
 
-  listIngestionJobs(limit = 30): Promise<CurriculumIngestionJobSummary[]> {
+  listIngestionJobs(
+    limit = 30,
+    courseId?: string,
+  ): Promise<CurriculumIngestionJobSummary[]> {
+    const params = new URLSearchParams({ limit: String(limit) });
+    if (courseId) {
+      params.set('course_id', courseId);
+    }
     return curriculumRequest<CurriculumIngestionJobSummary[]>(
-      `/homework/curriculum/ingest?limit=${limit}`,
+      `/homework/curriculum/ingest?${params.toString()}`,
     );
   },
 
@@ -151,9 +162,13 @@ export const curriculumAdminApi = {
 
   publishIngestionJob(
     jobId: string,
+    courseId?: string,
   ): Promise<CurriculumIngestionPublishResponse> {
+    const qs = courseId
+      ? `?course_id=${encodeURIComponent(courseId)}`
+      : '';
     return curriculumRequest<CurriculumIngestionPublishResponse>(
-      `/homework/curriculum/ingest/${encodeURIComponent(jobId)}/publish`,
+      `/homework/curriculum/ingest/${encodeURIComponent(jobId)}/publish${qs}`,
       {
         method: 'POST',
       },
@@ -163,12 +178,17 @@ export const curriculumAdminApi = {
   importSeedJson(
     seedJson: Record<string, unknown>,
     dryRun: boolean,
+    courseId?: string,
   ): Promise<CurriculumJsonImportResponse> {
     return curriculumRequest<CurriculumJsonImportResponse>(
       '/homework/curriculum/import-json',
       {
         method: 'POST',
-        body: JSON.stringify({ seed_json: seedJson, dry_run: dryRun }),
+        body: JSON.stringify({
+          seed_json: seedJson,
+          dry_run: dryRun,
+          ...(courseId ? { course_id: courseId } : {}),
+        }),
       },
     );
   },

@@ -53,9 +53,27 @@ function formatBytes(bytes: number): string {
   return `${bytes} B`;
 }
 
+export interface CourseCurriculumContext {
+  id: string;
+  code: string;
+  name: string;
+  level: string;
+}
+
+function suggestProfileCodeFromCourse(courseCode: string): string {
+  const cleaned = courseCode
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9_-]+/g, '_')
+    .replace(/^[^A-Z0-9]+/, '')
+    .slice(0, 48);
+  return cleaned.length >= 3 ? cleaned : `${cleaned || 'COURSE'}_CURR`;
+}
+
 interface CurriculumUploadModalProps {
   isOpen: boolean;
   existingProfile?: CurriculumProfileSummary | null;
+  courseContext?: CourseCurriculumContext | null;
   onClose: () => void;
   onJobCreated: (job: CurriculumIngestionJobDetail) => void;
 }
@@ -63,6 +81,7 @@ interface CurriculumUploadModalProps {
 export const CurriculumUploadModal: React.FC<CurriculumUploadModalProps> = ({
   isOpen,
   existingProfile,
+  courseContext,
   onClose,
   onJobCreated,
 }) => {
@@ -114,6 +133,26 @@ export const CurriculumUploadModal: React.FC<CurriculumUploadModalProps> = ({
         ],
       );
       setToneGuidelines(existingProfile.tone_guidelines || '');
+    } else if (courseContext) {
+      setCode(suggestProfileCodeFromCourse(courseContext.code));
+      setName(courseContext.name);
+      setAgeMin(7);
+      setAgeMax(10);
+      setCefrLevel(courseContext.level || 'A1');
+      setSessionMinutes(10);
+      setDailyExercises(7);
+      setFridayExercises(10);
+      setArchetypes([
+        'multiple_choice',
+        'dialogue_response',
+        'fill_blank_bank',
+        'word_unscramble',
+        'bucket_sort',
+        'short_text_cloze',
+      ]);
+      setToneGuidelines(
+        'British English only. Warm, encouraging, age-appropriate tone.',
+      );
     } else {
       setCode('');
       setName('');
@@ -135,7 +174,7 @@ export const CurriculumUploadModal: React.FC<CurriculumUploadModalProps> = ({
         'British English only. Warm, encouraging, age-appropriate tone.',
       );
     }
-  }, [isOpen, existingProfile]);
+  }, [isOpen, existingProfile, courseContext]);
 
   if (!isOpen) return null;
 
@@ -235,6 +274,7 @@ export const CurriculumUploadModal: React.FC<CurriculumUploadModalProps> = ({
         },
         mode: isUpdateMode ? 'update' : 'create',
         additionalInstructions,
+        courseId: courseContext?.id ?? null,
       });
       onJobCreated(job);
       onClose();
@@ -287,6 +327,16 @@ export const CurriculumUploadModal: React.FC<CurriculumUploadModalProps> = ({
 
         {/* Form Body */}
         <form onSubmit={handleSubmit} className="overflow-y-auto p-6 space-y-6">
+          {courseContext && (
+            <div className="rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-xs text-sky-900">
+              <strong className="font-bold">Vinculación automática al curso:</strong>{' '}
+              al revisar y publicar este borrador, el perfil curricular se asignará
+              automáticamente a{' '}
+              <span className="font-bold">{courseContext.name}</span> (
+              <span className="font-mono">{courseContext.code}</span>).
+            </div>
+          )}
+
           {error && (
             <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800 flex items-start gap-2.5">
               <AlertCircle className="w-4 h-4 text-rose-600 flex-shrink-0 mt-0.5" />

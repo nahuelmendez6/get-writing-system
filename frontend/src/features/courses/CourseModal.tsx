@@ -1,16 +1,23 @@
 import React, { useEffect, useState } from 'react';
+import { FolderKanban, Sparkles } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { Modal } from '../../components/ui/Modal';
 import { useToast } from '../../contexts/ToastContext';
 import { HomeworkApiError } from '../homework/api/homeworkApi';
 import type { CurriculumProfileSummary } from '../homework/types/homework';
-import { adminApi, type AdminUser } from '../../services/adminApi';
+import {
+  adminApi,
+  type AdminUser,
+  type CourseSummary,
+} from '../../services/adminApi';
 import type { CEFRLevel } from '../../types';
+
+type CurriculumSetupMode = 'existing' | 'upload_inside_course';
 
 interface CourseModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSaved: () => void;
+  onSaved: (created: CourseSummary, openCourseWorkspace: boolean) => void;
 }
 
 export const CourseModal: React.FC<CourseModalProps> = ({
@@ -27,6 +34,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({
   const [code, setCode] = useState('');
   const [level, setLevel] = useState<CEFRLevel>('A1');
   const [academicPeriod, setAcademicPeriod] = useState('2026-2027');
+  const [setupMode, setSetupMode] = useState<CurriculumSetupMode>('existing');
   const [profileId, setProfileId] = useState('');
   const [teacherId, setTeacherId] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -48,11 +56,18 @@ export const CourseModal: React.FC<CourseModalProps> = ({
         ]);
         setProfiles(loadedProfiles);
         setTeachers(loadedTeachers.filter((t) => t.is_active));
-        setProfileId(loadedProfiles[0]?.id ?? '');
+        if (loadedProfiles.length > 0) {
+          setSetupMode('existing');
+          setProfileId(loadedProfiles[0].id);
+        } else {
+          setSetupMode('upload_inside_course');
+          setProfileId('');
+        }
         setTeacherId(loadedTeachers[0]?.id ?? '');
       } catch {
         setProfiles([]);
         setTeachers([]);
+        setSetupMode('upload_inside_course');
       }
     })();
   }, [isOpen]);
@@ -62,20 +77,23 @@ export const CourseModal: React.FC<CourseModalProps> = ({
     setFormError(null);
     setIsSubmitting(true);
     try {
-      await adminApi.createCourse({
+      const openInsideCourse = setupMode === 'upload_inside_course';
+      const created = await adminApi.createCourse({
         name: name.trim(),
         code: code.trim(),
         level,
         academic_period: academicPeriod.trim(),
-        curriculum_profile_id: profileId || null,
+        curriculum_profile_id: openInsideCourse ? null : profileId || null,
         teacher_ids: teacherId ? [teacherId] : [],
       });
       showToast(
         'success',
         'Curso creado',
-        `El curso "${name.trim()}" se creó correctamente.`,
+        openInsideCourse
+          ? `El curso "${created.name}" se creó. Ya puedes cargar su planificación o booklets desde aquí.`
+          : `El curso "${created.name}" se creó correctamente.`,
       );
-      onSaved();
+      onSaved(created, openInsideCourse);
       onClose();
     } catch (err) {
       setFormError(
@@ -93,7 +111,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({
       isOpen={isOpen}
       onClose={onClose}
       title="Crear nuevo curso"
-      subtitle="Vincula el curso a un perfil curricular de Deberes IA y asigna su docente."
+      subtitle="Asigna un perfil curricular existente o crea el curso primero para cargar sus booklets y planificación desde dentro."
       maxWidth="lg"
     >
       <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
@@ -154,37 +172,86 @@ export const CourseModal: React.FC<CourseModalProps> = ({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Perfil curricular (Deberes IA)
-            </label>
-            <select
-              value={profileId}
-              onChange={(e) => setProfileId(e.target.value)}
-              className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0d3471] bg-slate-50 focus:bg-white"
+        <div className="space-y-3">
+          <label className="block text-xs font-semibold text-slate-700">
+            Currículo del curso (Deberes IA)
+          </label>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={() => setSetupMode('existing')}
+              className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                setupMode === 'existing'
+                  ? 'border-[#0d3471] bg-[#0d3471]/5 ring-1 ring-[#0d3471]/25'
+                  : 'border-slate-200 bg-white hover:bg-slate-50'
+              }`}
             >
-              <option value="">Sin perfil curricular</option>
-              {profiles.map((profile) => (
-                <option key={profile.id} value={profile.id}>
-                  {profile.code} — {profile.name}
-                </option>
-              ))}
-            </select>
+              <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
+                <FolderKanban className="w-4 h-4 text-[#0d3471]" />
+                Usar perfil existente
+              </div>
+              <p className="text-[11px] text-slate-500 mt-1">
+                Vincula un perfil ya disponible en el catálogo (o déjalo sin asignar).
+              </p>
+            </button>
+            <button
+              type="button"
+              onClick={() => setSetupMode('upload_inside_course')}
+              className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                setupMode === 'upload_inside_course'
+                  ? 'border-[#0d3471] bg-[#0d3471]/5 ring-1 ring-[#0d3471]/25'
+                  : 'border-slate-200 bg-white hover:bg-slate-50'
+              }`}
+            >
+              <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
+                <Sparkles className="w-4 h-4 text-[#0d3471]" />
+                Cargar archivos desde el curso
+              </div>
+              <p className="text-[11px] text-slate-500 mt-1">
+                Crea el curso y ábrelo para subir booklets, planificación o JSON.
+              </p>
+            </button>
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Periodo académico
-            </label>
-            <input
-              type="text"
-              required
-              value={academicPeriod}
-              onChange={(e) => setAcademicPeriod(e.target.value)}
-              placeholder="2026-2027"
-              className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0d3471] bg-slate-50 focus:bg-white"
-            />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {setupMode === 'existing' ? (
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Perfil curricular (Deberes IA)
+                </label>
+                <select
+                  value={profileId}
+                  onChange={(e) => setProfileId(e.target.value)}
+                  className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0d3471] bg-slate-50 focus:bg-white"
+                >
+                  <option value="">Sin perfil curricular</option>
+                  {profiles.map((profile) => (
+                    <option key={profile.id} value={profile.id}>
+                      {profile.code} — {profile.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : (
+              <div className="rounded-xl bg-sky-50 border border-sky-200 px-3 py-2 text-[11px] text-sky-900 flex items-center">
+                Al pulsar crear, accederás directamente al curso para subir
+                booklets, guías o JSON y vincular su currículo automáticamente.
+              </div>
+            )}
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Periodo académico
+              </label>
+              <input
+                type="text"
+                required
+                value={academicPeriod}
+                onChange={(e) => setAcademicPeriod(e.target.value)}
+                placeholder="2026-2027"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0d3471] bg-slate-50 focus:bg-white"
+              />
+            </div>
           </div>
         </div>
 
@@ -216,7 +283,9 @@ export const CourseModal: React.FC<CourseModalProps> = ({
             size="sm"
             isLoading={isSubmitting}
           >
-            Crear curso
+            {setupMode === 'upload_inside_course'
+              ? 'Crear y cargar archivos'
+              : 'Crear curso'}
           </Button>
         </div>
       </form>

@@ -73,11 +73,25 @@ class CourseCreateRequest(BaseModel):
 
 
 class CourseUpdateRequest(BaseModel):
-    """ADMIN payload to update an academic course (e.g. disable/reactivate)."""
+    """ADMIN payload to update an academic course (status, profile, metadata)."""
 
     model_config = ConfigDict(extra="forbid")
 
+    name: str | None = Field(default=None, min_length=2, max_length=150)
+    level: str | None = Field(default=None, min_length=2, max_length=20)
+    academic_period: str | None = Field(default=None, min_length=2, max_length=50)
+    curriculum_profile_id: uuid.UUID | None = None
     is_active: bool | None = None
+
+    @field_validator("name", "level", "academic_period")
+    @classmethod
+    def _strip_optional(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("El campo no puede estar vacío.")
+        return cleaned
 
 
 class CourseTeacherAssignRequest(BaseModel):

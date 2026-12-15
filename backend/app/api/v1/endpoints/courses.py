@@ -270,14 +270,84 @@ async def create_course(
     return _serialize_course(reloaded, include_students=True)
 
 
+@router.get(
+    "/{course_id}",
+    response_model=CourseSummarySchema,
+    status_code=status.HTTP_200_OK,
+    summary="Get single course detail scoped to authenticated user's role",
+)
+async def get_course_detail(
+    course_id: uuid.UUID,
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> CourseSummarySchema:
+    """Return full course summary if the authenticated user is allowed to view it."""
+    course = await _load_course_full(db, course_id)
+    if course is None:
+        raise NotFoundError(
+            message="Curso no encontrado.",
+            details={"course_id": str(course_id)},
+        )
+
+    if current_user.role in (UserRole.SUPERADMIN, UserRole.ADMIN):
+        return _serialize_course(course, include_students=True)
+
+    if not course.is_active:
+        raise NotFoundError(
+            message="Curso no encontrado.",
+            details={"course_id": str(course_id)},
+        )
+
+    if current_user.role == UserRole.TEACHER:
+        is_assigned = any(
+            link.teacher_id == current_user.id for link in course.teachers
+        )
+        if not is_assigned:
+            raise AuthorizationError(
+                message="No estás asignado como docente a este curso."
+            )
+        return _serialize_course(course, include_students=True)
+
+    if current_user.role == UserRole.STUDENT:
+        is_enrolled = any(
+            enr.student_id == current_user.id
+            and enr.status in (EnrollmentStatus.ACTIVE, EnrollmentStatus.PRE_ENROLLED)
+            for enr in course.enrollments
+        )
+        if not is_enrolled:
+            raise AuthorizationError(message="No estás matriculado en este curso.")
+        return _serialize_course(course, include_students=False)
+
+    if current_user.role == UserRole.PARENT:
+        child_ids_result = await db.execute(
+            select(ParentStudentLink.student_id).where(
+                ParentStudentLink.parent_id == current_user.id
+            )
+        )
+        child_ids = set(child_ids_result.scalars().all())
+        has_child_in_course = any(
+            enr.student_id in child_ids
+            and enr.status in (EnrollmentStatus.ACTIVE, EnrollmentStatus.PRE_ENROLLED)
+            for enr in course.enrollments
+        )
+        if not has_child_in_course:
+            raise AuthorizationError(
+                message="No tienes alumnos vinculados en este curso."
+            )
+        return _serialize_course(course, include_students=False)
+
+    raise AuthorizationError(message="Acceso denegado a este curso.")
+
+
 @router.patch(
     "/{course_id}",
     response_model=CourseSummarySchema,
     status_code=status.HTTP_200_OK,
-    summary="Update course active status (ADMIN only)",
+    summary="Update course status, curriculum profile, or metadata (ADMIN only)",
     description=(
-        "Disable (is_active=false) or reactivate (is_active=true) an academic course "
-        "without losing its historical enrollments or homework logs."
+        "Update course active status, link/change/unlink its CurriculumProfile, "
+        "or adjust basic course metadata without losing historical enrollments "
+        "or homework logs."
     ),
 )
 async def update_course(
@@ -286,7 +356,7 @@ async def update_course(
     db: Annotated[AsyncSession, Depends(get_db_session)],
     _current_admin: Annotated[User, Depends(require_admin)],
 ) -> CourseSummarySchema:
-    """Update course properties such as active/disabled status."""
+    """Update course properties such as active status or linked curriculum profile."""
     course = await _load_course_full(db, course_id)
     if course is None:
         raise NotFoundError(
@@ -294,8 +364,28 @@ async def update_course(
             details={"course_id": str(course_id)},
         )
 
+    if payload.name is not None:
+        course.name = payload.name
+    if payload.level is not None:
+        course.level = payload.level
+    if payload.academic_period is not None:
+        course.academic_period = payload.academic_period
     if payload.is_active is not None:
         course.is_active = payload.is_active
+
+    if "curriculum_profile_id" in payload.model_fields_set:
+        if payload.curriculum_profile_id is not None:
+            prof_stmt = select(CurriculumProfile.id).where(
+                CurriculumProfile.id == payload.curriculum_profile_id
+            )
+            if (await db.execute(prof_stmt)).scalar_one_or_none() is None:
+                raise NotFoundError(
+                    message="Perfil curricular no encontrado.",
+                    details={
+                        "curriculum_profile_id": str(payload.curriculum_profile_id)
+                    },
+                )
+        course.curriculum_profile_id = payload.curriculum_profile_id
 
     await db.commit()
     reloaded = await _load_course_full(db, course_id)

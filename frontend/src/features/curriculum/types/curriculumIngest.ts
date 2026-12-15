@@ -141,6 +141,7 @@ export interface CurriculumIngestionJobSummary {
   created_by: string | null;
   created_by_name: string | null;
   target_profile_code: string;
+  target_course_id?: string | null;
   mode: CurriculumIngestionMode;
   status: CurriculumIngestionStatus;
   source_files_meta: SourceFileMeta[];
@@ -159,6 +160,7 @@ export interface CurriculumIngestionJobDetail {
   created_by: string | null;
   created_by_name: string | null;
   target_profile_code: string;
+  target_course_id?: string | null;
   mode: CurriculumIngestionMode;
   status: CurriculumIngestionStatus;
   source_files_meta: SourceFileMeta[];
@@ -189,6 +191,8 @@ export interface CurriculumIngestionPublishResponse {
   status: CurriculumIngestionStatus;
   published_at: string;
   load_report: SeedLoadReport;
+  profile_id?: string | null;
+  assigned_course_id?: string | null;
 }
 
 export interface CurriculumJsonImportResponse {
@@ -197,6 +201,8 @@ export interface CurriculumJsonImportResponse {
   diff_preview: CurriculumIngestionDiff | null;
   load_report: SeedLoadReport | null;
   validation_errors: string[];
+  profile_id?: string | null;
+  assigned_course_id?: string | null;
 }
 
 export const ALL_ARCHETYPES: { id: AllowedArchetype; label: string }[] = [

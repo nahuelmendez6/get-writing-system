@@ -134,12 +134,14 @@ const ChipListEditor: React.FC<ChipListEditorProps> = ({
 
 interface CurriculumDraftEditorProps {
   job: CurriculumIngestionJobDetail;
+  courseContext?: { id: string; code: string; name: string } | null;
   onJobUpdated: (job: CurriculumIngestionJobDetail) => void;
   onPublished: () => void;
 }
 
 export const CurriculumDraftEditor: React.FC<CurriculumDraftEditorProps> = ({
   job,
+  courseContext,
   onJobUpdated,
   onPublished,
 }) => {
@@ -247,7 +249,7 @@ export const CurriculumDraftEditor: React.FC<CurriculumDraftEditorProps> = ({
     setIsPublishing(true);
     setActionError(null);
     try {
-      await curriculumAdminApi.publishIngestionJob(job.id);
+      await curriculumAdminApi.publishIngestionJob(job.id, courseContext?.id);
       const refreshed = await curriculumAdminApi.getIngestionJob(job.id);
       onJobUpdated(refreshed);
       setShowPublishModal(false);
@@ -1085,6 +1087,16 @@ export const CurriculumDraftEditor: React.FC<CurriculumDraftEditorProps> = ({
               unidades ni ítems existentes, preserva todos los UUIDs y solo sube la
               versión de ítems modificados.
             </p>
+            {courseContext && (
+              <div className="rounded-xl bg-sky-50 border border-sky-200 px-3.5 py-2.5 text-xs text-sky-900">
+                Además, el perfil <strong className="font-mono">{draft.profile.code}</strong>{' '}
+                se vinculará automáticamente al curso{' '}
+                <strong>
+                  {courseContext.name} ({courseContext.code})
+                </strong>
+                .
+              </div>
+            )}
 
             {job.diff_preview && (
               <div className="grid grid-cols-3 gap-2.5 text-xs">
@@ -1130,7 +1142,11 @@ export const CurriculumDraftEditor: React.FC<CurriculumDraftEditorProps> = ({
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white disabled:opacity-50 cursor-pointer"
               >
                 <Rocket className="w-3.5 h-3.5" />
-                {isPublishing ? 'Publicando...' : 'Sí, publicar en BD'}
+                {isPublishing
+                  ? 'Publicando...'
+                  : courseContext
+                    ? 'Sí, publicar y vincular al curso'
+                    : 'Sí, publicar en BD'}
               </button>
             </div>
           </div>

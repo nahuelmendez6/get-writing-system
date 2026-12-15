@@ -6,6 +6,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { LoginPage } from '../features/auth/LoginPage';
 import { StudentCodeLoginPage } from '../features/auth/StudentCodeLoginPage';
 import { BackofficePage } from '../features/backoffice/BackofficePage';
+import { CourseDetailPage } from '../features/courses/CourseDetailPage';
 import { CourseListPage } from '../features/courses/CourseListPage';
 import { CurriculumManagementPage } from '../features/curriculum/pages/CurriculumManagementPage';
 import { FamilyReportPage } from '../features/homework/pages/FamilyReportPage';
@@ -97,6 +98,16 @@ export const AppRoutes: React.FC = () => {
           element={
             isStaff ? (
               <CourseListPage />
+            ) : (
+              <Navigate to="/student/homework" replace />
+            )
+          }
+        />
+        <Route
+          path="courses/:courseId"
+          element={
+            isStaff ? (
+              <CourseDetailPage />
             ) : (
               <Navigate to="/student/homework" replace />
             )

@@ -582,3 +582,196 @@ async def test_ingest_cli_end_to_end_with_load_and_export(
     exported = parse_seed_file(export_file)
     assert exported.profile.code == "GET_2"
     assert len(exported.units) == len(parsed.units)
+
+
+@pytest.mark.asyncio
+async def test_course_first_curriculum_ingestion_and_auto_link(
+    async_client: AsyncClient,
+    rbac_users: dict[str, User],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Create course without profile, ingest materials inside it, and auto-link."""
+    monkeypatch.setattr(settings, "CELERY_TASK_ALWAYS_EAGER", True)
+    admin_headers = _auth_header(rbac_users["admin"])
+    teacher_headers = _auth_header(rbac_users["teacher"])
+
+    # 1. Create a course without curriculum_profile_id
+    create_resp = await async_client.post(
+        "/api/v1/courses",
+        headers=admin_headers,
+        json={
+            "code": "GET2-TUE-1700",
+            "name": "GET 2 Martes 17:00",
+            "level": "A1",
+            "academic_period": "2026-2027",
+            "curriculum_profile_id": None,
+            "teacher_ids": [str(rbac_users["teacher"].id)],
+        },
+    )
+    assert create_resp.status_code == 201, create_resp.text
+    course_data = create_resp.json()
+    course_id = course_data["id"]
+    assert course_data["curriculum_profile_id"] is None
+
+    # Assigned teacher & admin can fetch GET /courses/{course_id}
+    detail_admin = await async_client.get(
+        f"/api/v1/courses/{course_id}", headers=admin_headers
+    )
+    assert detail_admin.status_code == 200
+    assert detail_admin.json()["code"] == "GET2-TUE-1700"
+
+    detail_teacher = await async_client.get(
+        f"/api/v1/courses/{course_id}", headers=teacher_headers
+    )
+    assert detail_teacher.status_code == 200
+
+    # 2. Upload curriculum documents linked to this course
+    fake_ai = FakeCurriculumIngestAIClient()
+    with patch(
+        "app.homework.ingestion_service.HomeworkAIServiceClient",
+        return_value=fake_ai,
+    ):
+        ingest_resp = await async_client.post(
+            "/api/v1/homework/curriculum/ingest",
+            headers=admin_headers,
+            files=[
+                (
+                    "files",
+                    (
+                        "course_booklet.txt",
+                        b"Unit 1: Classroom Objects\nrubber, ruler, colour\n",
+                        "text/plain",
+                    ),
+                )
+            ],
+            data={
+                "profile_metadata": json.dumps(_profile_meta_dict("GET_COURSE1")),
+                "course_id": course_id,
+            },
+        )
+    assert ingest_resp.status_code == 202, ingest_resp.text
+    job = ingest_resp.json()
+    assert job["target_course_id"] == course_id
+    assert job["status"] == CurriculumIngestionStatus.READY_FOR_REVIEW.value
+
+    # 3. Course-scoped jobs list includes this job
+    list_resp = await async_client.get(
+        f"/api/v1/homework/curriculum/ingest?course_id={course_id}",
+        headers=admin_headers,
+    )
+    assert list_resp.status_code == 200
+    job_ids = [j["id"] for j in list_resp.json()]
+    assert job["id"] in job_ids
+
+    # 4. Publish job -> profile is created AND auto-linked to course
+    pub_resp = await async_client.post(
+        f"/api/v1/homework/curriculum/ingest/{job['id']}/publish",
+        headers=admin_headers,
+    )
+    assert pub_resp.status_code == 200, pub_resp.text
+    pub_data = pub_resp.json()
+    assert pub_data["assigned_course_id"] == course_id
+    assert pub_data["profile_id"] is not None
+    profile_id = pub_data["profile_id"]
+
+    # 5. Course detail now reflects the linked profile
+    after_pub = await async_client.get(
+        f"/api/v1/courses/{course_id}", headers=admin_headers
+    )
+    assert after_pub.status_code == 200
+    assert after_pub.json()["curriculum_profile_id"] == profile_id
+    assert after_pub.json()["curriculum_profile_code"] == "GET_COURSE1"
+
+    # 6. Admin can unlink and re-link via PATCH /courses/{course_id}
+    unlink_resp = await async_client.patch(
+        f"/api/v1/courses/{course_id}",
+        headers=admin_headers,
+        json={"curriculum_profile_id": None},
+    )
+    assert unlink_resp.status_code == 200
+    assert unlink_resp.json()["curriculum_profile_id"] is None
+
+    relink_resp = await async_client.patch(
+        f"/api/v1/courses/{course_id}",
+        headers=admin_headers,
+        json={"curriculum_profile_id": profile_id},
+    )
+    assert relink_resp.status_code == 200
+    assert relink_resp.json()["curriculum_profile_id"] == profile_id
+
+
+@pytest.mark.asyncio
+async def test_course_json_import_auto_links_profile(
+    async_client: AsyncClient,
+    rbac_users: dict[str, User],
+) -> None:
+    """Direct JSON import with course_id auto-links the profile to the course."""
+    admin_headers = _auth_header(rbac_users["admin"])
+
+    course_resp = await async_client.post(
+        "/api/v1/courses",
+        headers=admin_headers,
+        json={
+            "code": "GET4-THU-1800",
+            "name": "GET 4 Jueves 18:00",
+            "level": "A2",
+            "academic_period": "2026-2027",
+            "curriculum_profile_id": None,
+        },
+    )
+    assert course_resp.status_code == 201
+    course_id = course_resp.json()["id"]
+
+    seed_payload = {
+        "schema_version": "1.0",
+        "profile": _profile_meta_dict("GET_JSON_COURSE"),
+        "units": [
+            {
+                "code": "GJC-U1",
+                "title": "Unit 1: Daily Routines",
+                "unit_type": "book",
+                "term": 1,
+                "sort_order": 1,
+                "paired_unit_code": None,
+                "items": [
+                    {
+                        "code": "GJC-U1-V1",
+                        "title": "Morning verbs",
+                        "item_type": "vocabulary",
+                        "target_content": {"vocabulary": ["wake up", "have breakfast"]},
+                        "common_traps": [],
+                        "scaffolding_rules": {
+                            "support": "Word bank",
+                            "core": "Multiple choice",
+                            "plus": "Short recall",
+                        },
+                        "few_shot_examples": [{"archetype": "multiple_choice"}],
+                        "recycles_item_codes": [],
+                        "sort_order": 1,
+                    }
+                ],
+            }
+        ],
+    }
+
+    import_resp = await async_client.post(
+        "/api/v1/homework/curriculum/import-json",
+        headers=admin_headers,
+        json={
+            "seed_json": seed_payload,
+            "dry_run": False,
+            "course_id": course_id,
+        },
+    )
+    assert import_resp.status_code == 200, import_resp.text
+    imp = import_resp.json()
+    assert imp["valid"] is True
+    assert imp["assigned_course_id"] == course_id
+    assert imp["profile_id"] is not None
+
+    detail_resp = await async_client.get(
+        f"/api/v1/courses/{course_id}", headers=admin_headers
+    )
+    assert detail_resp.status_code == 200
+    assert detail_resp.json()["curriculum_profile_id"] == imp["profile_id"]
+    assert detail_resp.json()["curriculum_profile_code"] == "GET_JSON_COURSE"
