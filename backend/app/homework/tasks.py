@@ -5,7 +5,7 @@ import uuid
 from typing import Any
 
 from app.core.celery_app import celery_app
-from app.core.database import AsyncSessionLocal
+from app.core.database import task_db_session
 from app.core.logging import logger
 from app.homework.automation_service import (
     AlertEvaluationMode,
@@ -22,7 +22,7 @@ from app.homework.repositories import (
 async def _run_generate_initial_weekly_packs(
     weekly_log_id: uuid.UUID,
 ) -> dict[str, Any]:
-    async with AsyncSessionLocal() as session:
+    async with task_db_session() as session:
         service = HomeworkPackGenerationService
         batch_result = await service.generate_initial_weekly_packs(
             session,
@@ -36,7 +36,7 @@ async def _run_generate_student_day_pack(
     student_id: uuid.UUID,
     day_index: int,
 ) -> dict[str, Any]:
-    async with AsyncSessionLocal() as session:
+    async with task_db_session() as session:
         log = await WeeklyClassLogRepository.get_by_id_with_course_and_items(
             session, log_id=weekly_log_id
         )
@@ -75,26 +75,26 @@ async def _run_generate_student_day_pack(
 
 
 async def _run_nightly_pregeneration() -> dict[str, Any]:
-    async with AsyncSessionLocal() as session:
+    async with task_db_session() as session:
         return await HomeworkAutomationService.run_nightly_pack_pregeneration(session)
 
 
 async def _run_evaluate_alerts(mode: AlertEvaluationMode) -> dict[str, Any]:
-    async with AsyncSessionLocal() as session:
+    async with task_db_session() as session:
         return await HomeworkAutomationService.evaluate_active_weekly_alerts(
             session, mode=mode
         )
 
 
 async def _run_sunday_family_summaries() -> dict[str, Any]:
-    async with AsyncSessionLocal() as session:
+    async with task_db_session() as session:
         return await HomeworkAutomationService.generate_all_sunday_family_summaries(
             session
         )
 
 
 async def _run_ingest_curriculum_documents(job_id: uuid.UUID) -> dict[str, Any]:
-    async with AsyncSessionLocal() as session:
+    async with task_db_session() as session:
         return await CurriculumIngestionService.process_ingestion_job(
             session, job_id=job_id
         )
