@@ -1,5 +1,6 @@
 from collections.abc import AsyncGenerator
 
+import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import (
@@ -9,6 +10,7 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
+from app.core.config import settings
 from app.core.database import get_db_session
 from app.core.models import Base
 from app.main import app
@@ -28,6 +30,12 @@ TestAsyncSessionLocal = async_sessionmaker(
     expire_on_commit=False,
     autoflush=False,
 )
+
+
+@pytest.fixture(autouse=True)
+def _disable_live_smtp_in_tests(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Prevent pytest runs from sending real SMTP emails using local .env credentials."""
+    monkeypatch.setattr(settings, "SMTP_HOST", "")
 
 
 @pytest_asyncio.fixture(scope="function")
