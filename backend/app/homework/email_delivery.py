@@ -1,12 +1,10 @@
 """SMTP email delivery and WhatsApp-ready formatting for family summaries (HW-BE-06)."""
 
-import smtplib
 from dataclasses import dataclass
-from email.message import EmailMessage
 from typing import Any
 
 from app.core.config import settings
-from app.core.logging import logger
+from app.core.mailer import send_plain_text_email
 
 
 def build_family_report_url(raw_share_token: str) -> str:
@@ -66,18 +64,6 @@ class FamilyEmailSender:
                 detail="Sin email de destinatario configurado; enlace público listo.",
             )
 
-        smtp_host = settings.SMTP_HOST.strip()
-        if not smtp_host:
-            logger.info(
-                "SMTP_HOST unset; skipping live email send and returning share link",
-                extra={"level_name": level_name},
-            )
-            return EmailDeliveryResult(
-                email_sent=False,
-                delivery_channel="smtp_unconfigured",
-                detail="SMTP no configurado en entorno local; enlace público generado.",
-            )
-
         body = format_whatsapp_summary_text(
             student_first_name=student_first_name,
             level_name=level_name,
@@ -85,32 +71,31 @@ class FamilyEmailSender:
             blocks=blocks,
             report_url=report_url,
         )
-        msg = EmailMessage()
-        msg["Subject"] = (
-            f"Get Idiomas · Resumen semanal de {student_first_name} ({week_label})"
+        subject = f"Get Idiomas · Resumen semanal de {student_first_name} ({week_label})"
+        outcome = send_plain_text_email(
+            recipient_email=recipient_email,
+            subject=subject,
+            body=body,
+            context=f"family_summary:{level_name}",
         )
-        msg["From"] = settings.SMTP_FROM_EMAIL
-        msg["To"] = recipient_email.strip()
-        msg.set_content(body)
-
-        try:
-            with smtplib.SMTP(smtp_host, settings.SMTP_PORT, timeout=10) as server:
-                if settings.SMTP_USE_TLS:
-                    server.starttls()
-                if settings.SMTP_USERNAME and settings.SMTP_PASSWORD:
-                    server.login(settings.SMTP_USERNAME, settings.SMTP_PASSWORD)
-                server.send_message(msg)
-        except Exception as exc:
-            logger.warning(
-                "SMTP delivery failed for family summary",
-                extra={"error_type": type(exc).__name__},
+        if outcome.channel == "smtp_unconfigured":
+            return EmailDeliveryResult(
+                email_sent=False,
+                delivery_channel="smtp_unconfigured",
+                detail="SMTP no configurado en entorno local; enlace público generado.",
             )
+        if outcome.channel == "smtp_error":
             return EmailDeliveryResult(
                 email_sent=False,
                 delivery_channel="smtp_error",
                 detail="No se pudo enviar por SMTP; enlace público disponible.",
             )
-
+        if not outcome.sent:
+            return EmailDeliveryResult(
+                email_sent=False,
+                delivery_channel="link_only",
+                detail="Sin email de destinatario configurado; enlace público listo.",
+            )
         return EmailDeliveryResult(
             email_sent=True,
             delivery_channel="smtp",

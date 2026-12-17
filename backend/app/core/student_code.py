@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import secrets
 import time
 import unicodedata
 import uuid
@@ -16,6 +17,32 @@ from app.models.academic import User
 STUDENT_CODE_ONLY_HASH = "!student_code_only"
 
 _NON_ALNUM_RE = re.compile(r"[^A-Za-z0-9]+")
+
+_PW_UPPER = "ABCDEFGHJKLMNPQRSTUVWXYZ"
+_PW_LOWER = "abcdefghijkmnpqrstuvwxyz"
+_PW_DIGITS = "23456789"
+_PW_ALPHABET = _PW_UPPER + _PW_LOWER + _PW_DIGITS
+
+
+def generate_initial_password(length: int = 10) -> str:
+    """Generate a cryptographically secure, readable initial password.
+
+    Excludes visually ambiguous characters (0/O/o/1/l/I) and guarantees
+    uppercase letters, lowercase letters, and digits.
+    """
+    target_length = max(length, 8)
+    rng = secrets.SystemRandom()
+    chars: list[str] = [
+        secrets.choice(_PW_UPPER),
+        secrets.choice(_PW_UPPER),
+        secrets.choice(_PW_LOWER),
+        secrets.choice(_PW_LOWER),
+        secrets.choice(_PW_DIGITS),
+        secrets.choice(_PW_DIGITS),
+    ]
+    chars.extend(secrets.choice(_PW_ALPHABET) for _ in range(target_length - len(chars)))
+    rng.shuffle(chars)
+    return "".join(chars)
 
 
 def strip_diacritics(text: str) -> str:

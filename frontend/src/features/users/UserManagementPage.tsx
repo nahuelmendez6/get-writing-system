@@ -24,6 +24,7 @@ import {
   type CourseSummary,
 } from '../../services/adminApi';
 import type { UserRole } from '../../types';
+import { UserCredentialsModal } from './UserCredentialsModal';
 import { UserModal } from './UserModal';
 
 export const UserManagementPage: React.FC = () => {
@@ -42,6 +43,8 @@ export const UserManagementPage: React.FC = () => {
   const [roleFilter, setRoleFilter] = useState<'all' | UserRole>('all');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [userToEdit, setUserToEdit] = useState<AdminUser | null>(null);
+  const [createdCredentialsUser, setCreatedCredentialsUser] =
+    useState<AdminUser | null>(null);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -441,10 +444,23 @@ export const UserManagementPage: React.FC = () => {
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         onSaved={() => void loadData()}
+        onCreated={(created) => {
+          if (
+            created.credentials_delivery ||
+            created.inline_parent_credentials
+          ) {
+            setCreatedCredentialsUser(created);
+          }
+        }}
         courses={courses}
         profiles={profiles}
         allUsers={allUsers}
         userToEdit={userToEdit}
+      />
+
+      <UserCredentialsModal
+        user={createdCredentialsUser}
+        onClose={() => setCreatedCredentialsUser(null)}
       />
     </div>
   );

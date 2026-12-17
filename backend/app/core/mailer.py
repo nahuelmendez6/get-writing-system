@@ -1,0 +1,121 @@
+"""Shared non-PII SMTP email transport helper for Get Idiomas."""
+
+from __future__ import annotations
+
+import asyncio
+import smtplib
+from dataclasses import dataclass
+from email.message import EmailMessage
+from typing import Literal
+
+from app.core.config import settings
+from app.core.logging import logger
+
+MailChannel = Literal[
+    "smtp",
+    "smtp_unconfigured",
+    "no_recipient_email",
+    "smtp_error",
+]
+
+
+@dataclass(frozen=True)
+class MailSendOutcome:
+    """Zero-PII result of attempting a single SMTP email delivery."""
+
+    sent: bool
+    channel: MailChannel
+    detail: str
+
+
+def send_plain_text_email(
+    *,
+    recipient_email: str | None,
+    subject: str,
+    body: str,
+    context: str = "email",
+    timeout: float = 10.0,
+) -> MailSendOutcome:
+    """Send a UTF-8 plain-text email via SMTP (STARTTLS, SSL 465, or plain local).
+
+    Never raises on SMTP errors and never logs PII (recipient addresses, bodies,
+    or credentials).
+    """
+    cleaned_recipient = (recipient_email or "").strip()
+    if not cleaned_recipient:
+        return MailSendOutcome(
+            sent=False,
+            channel="no_recipient_email",
+            detail="Sin correo electrónico de destinatario.",
+        )
+
+    smtp_host = settings.SMTP_HOST.strip()
+    if not smtp_host:
+        logger.info(
+            "SMTP_HOST unset; skipping live email send",
+            extra={"email_context": context},
+        )
+        return MailSendOutcome(
+            sent=False,
+            channel="smtp_unconfigured",
+            detail="SMTP no configurado en entorno local.",
+        )
+
+    msg = EmailMessage()
+    msg["Subject"] = subject
+    msg["From"] = settings.SMTP_FROM_EMAIL
+    msg["To"] = cleaned_recipient
+    msg.set_content(body)
+
+    try:
+        if settings.SMTP_PORT == 465:
+            with smtplib.SMTP_SSL(
+                smtp_host, settings.SMTP_PORT, timeout=timeout
+            ) as server:
+                if settings.SMTP_USERNAME and settings.SMTP_PASSWORD:
+                    server.login(settings.SMTP_USERNAME, settings.SMTP_PASSWORD)
+                server.send_message(msg)
+        else:
+            with smtplib.SMTP(
+                smtp_host, settings.SMTP_PORT, timeout=timeout
+            ) as server:
+                if settings.SMTP_USE_TLS:
+                    server.starttls()
+                if settings.SMTP_USERNAME and settings.SMTP_PASSWORD:
+                    server.login(settings.SMTP_USERNAME, settings.SMTP_PASSWORD)
+                server.send_message(msg)
+    except Exception as exc:
+        logger.warning(
+            "SMTP delivery failed",
+            extra={"email_context": context, "error_type": type(exc).__name__},
+        )
+        return MailSendOutcome(
+            sent=False,
+            channel="smtp_error",
+            detail="No se pudo entregar el correo a través del servidor SMTP.",
+        )
+
+    return MailSendOutcome(
+        sent=True,
+        channel="smtp",
+        detail="Correo enviado correctamente.",
+    )
+
+
+async def send_plain_text_email_async(
+    *,
+    recipient_email: str | None,
+    subject: str,
+    body: str,
+    context: str = "email",
+    timeout: float = 10.0,
+) -> MailSendOutcome:
+    """Async wrapper around send_plain_text_email to avoid blocking the event loop."""
+    return await asyncio.to_thread(
+        send_plain_text_email,
+        recipient_email=recipient_email,
+        subject=subject,
+        body=body,
+        context=context,
+        timeout=timeout,
+    )

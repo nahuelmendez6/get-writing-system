@@ -34,6 +34,45 @@ class LinkedUserBriefSchema(BaseModel):
     relationship_label: str | None = None
 
 
+class CredentialsDeliverySchema(BaseModel):
+    """Ephemeral credentials & email delivery status returned ONLY on user creation."""
+
+    login_email: str | None = None
+    initial_password: str | None = None
+    password_auto_generated: bool = False
+    student_access_code: str | None = None
+    email_sent: bool = False
+    delivery_channel: Literal[
+        "smtp",
+        "smtp_unconfigured",
+        "no_recipient_email",
+        "smtp_error",
+        "disabled",
+    ] = "no_recipient_email"
+    recipient_email: str | None = None
+    detail: str = ""
+    shareable_message: str = ""
+
+
+class InlineParentCredentialsSchema(BaseModel):
+    """Ephemeral credentials & email status for a parent created inline with a student."""
+
+    parent_id: uuid.UUID
+    full_name: str
+    email: str
+    initial_password: str
+    email_sent: bool = False
+    delivery_channel: Literal[
+        "smtp",
+        "smtp_unconfigured",
+        "no_recipient_email",
+        "smtp_error",
+        "disabled",
+    ] = "no_recipient_email"
+    detail: str = ""
+    shareable_message: str = ""
+
+
 class AdminUserSchema(BaseModel):
     """Admin-facing user record — NEVER exposes password_hash or plaintext DNI."""
 
@@ -52,6 +91,8 @@ class AdminUserSchema(BaseModel):
     linked_parents: list[LinkedUserBriefSchema] = Field(default_factory=list)
     linked_children: list[LinkedUserBriefSchema] = Field(default_factory=list)
     generated_initial_password_hint: str | None = None
+    credentials_delivery: CredentialsDeliverySchema | None = None
+    inline_parent_credentials: InlineParentCredentialsSchema | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -123,8 +164,8 @@ class AdminUserCreateRequest(BaseModel):
         min_length=4,
         max_length=64,
         description=(
-            "DNI requerido como contraseña inicial para docentes/admins "
-            "(opcional en alumnos con código y auto-generada en padres)."
+            "DNI o contraseña inicial manual (mín. 4 caracteres). Si se omite en "
+            "usuarios con correo, se genera una contraseña inicial automática."
         ),
     )
     role: UserRole
@@ -137,6 +178,13 @@ class AdminUserCreateRequest(BaseModel):
     child_student_ids: list[uuid.UUID] = Field(default_factory=list)
     parent_ids: list[uuid.UUID] = Field(default_factory=list)
     parent_assignment: StudentParentAssignmentSchema | None = None
+    send_welcome_email: bool = Field(
+        default=True,
+        description=(
+            "Enviar automáticamente por correo el usuario y la contraseña inicial "
+            "si la cuenta tiene correo electrónico asociado."
+        ),
+    )
 
     @field_validator("email")
     @classmethod
@@ -163,26 +211,17 @@ class AdminUserCreateRequest(BaseModel):
 
     @model_validator(mode="after")
     def _validate_role_requirements(self) -> Self:
-        if self.role in (UserRole.SUPERADMIN, UserRole.ADMIN, UserRole.TEACHER):
-            if not self.email:
-                raise ValueError(
-                    "El correo electrónico es obligatorio para docentes y administradores."
-                )
-            if not self.dni or len(self.dni) < 4:
-                raise ValueError(
-                    "El DNI (contraseña inicial, mínimo 4 caracteres) es obligatorio "
-                    "para docentes y administradores."
-                )
-        elif self.role == UserRole.PARENT:
-            if not self.email:
-                raise ValueError(
-                    "El correo electrónico es obligatorio para las cuentas de padres."
-                )
-            if not self.child_student_ids and not self.dni:
-                raise ValueError(
-                    "Asocia al menos un estudiante para generar la contraseña inicial "
-                    "(nombre+apellido del alumno)."
-                )
+        if (
+            self.role in (UserRole.SUPERADMIN, UserRole.ADMIN, UserRole.TEACHER)
+            and not self.email
+        ):
+            raise ValueError(
+                "El correo electrónico es obligatorio para docentes y administradores."
+            )
+        if self.role == UserRole.PARENT and not self.email:
+            raise ValueError(
+                "El correo electrónico es obligatorio para las cuentas de padres."
+            )
         return self
 
 

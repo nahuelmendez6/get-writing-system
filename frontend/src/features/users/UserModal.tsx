@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { KeyRound, UserPlus } from 'lucide-react';
+import { KeyRound, Mail, UserPlus } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { Modal } from '../../components/ui/Modal';
 import { useAuth } from '../../contexts/AuthContext';
@@ -33,6 +33,7 @@ interface UserModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSaved: () => void;
+  onCreated?: (createdUser: AdminUser) => void;
   courses: CourseSummary[];
   profiles: CurriculumProfileSummary[];
   allUsers: AdminUser[];
@@ -43,6 +44,7 @@ export const UserModal: React.FC<UserModalProps> = ({
   isOpen,
   onClose,
   onSaved,
+  onCreated,
   courses,
   profiles,
   allUsers,
@@ -76,6 +78,7 @@ export const UserModal: React.FC<UserModalProps> = ({
   const [newParentFullName, setNewParentFullName] = useState('');
   const [newParentEmail, setNewParentEmail] = useState('');
   const [newParentRelation, setNewParentRelation] = useState('Madre / Padre');
+  const [sendWelcomeEmail, setSendWelcomeEmail] = useState(true);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -134,6 +137,7 @@ export const UserModal: React.FC<UserModalProps> = ({
       setNewParentFullName('');
       setNewParentEmail('');
       setNewParentRelation('Madre / Padre');
+      setSendWelcomeEmail(true);
     }
   }, [userToEdit, isOpen, courses, parentOptions]);
 
@@ -172,23 +176,14 @@ export const UserModal: React.FC<UserModalProps> = ({
     const trimmedCode = studentAccessCode.trim();
 
     if (!userToEdit) {
-      if (
-        (role === 'superadmin' || role === 'admin' || role === 'teacher') &&
-        dni.trim().length < 4
-      ) {
+      if (dni.trim().length > 0 && dni.trim().length < 4) {
         setFormError(
-          'El DNI (contraseña inicial) es obligatorio para docentes y administradores.',
+          'Si indicas DNI o contraseña manual, debe tener al menos 4 caracteres.',
         );
         return;
       }
       if (role !== 'student' && !trimmedEmail) {
         setFormError('El correo electrónico es obligatorio para este rol.');
-        return;
-      }
-      if (role === 'parent' && selectedChildIds.length === 0) {
-        setFormError(
-          'Selecciona al menos un estudiante para generar la contraseña inicial automática (nombre+apellido del alumno).',
-        );
         return;
       }
       if (role === 'student' && assignParentOnCreate) {
@@ -282,30 +277,32 @@ export const UserModal: React.FC<UserModalProps> = ({
               }
             : {}),
           ...(role === 'parent' ? { child_student_ids: selectedChildIds } : {}),
+          send_welcome_email: sendWelcomeEmail,
         });
 
+        const mailSuffix = created.credentials_delivery?.email_sent
+          ? ' Credenciales enviadas por correo.'
+          : '';
         if (created.role === 'student') {
-          const pwNote = created.generated_initial_password_hint
-            ? ` · Contraseña inicial del padre: ${created.generated_initial_password_hint}`
-            : '';
           showToast(
             'success',
             'Alumno creado',
-            `${trimmedFull} registrado con código ${created.student_access_code ?? 'generado'}${pwNote}.`,
+            `${trimmedFull} registrado con código ${created.student_access_code ?? 'generado'}.${mailSuffix}`,
           );
         } else if (created.role === 'parent') {
           showToast(
             'success',
             'Cuenta familiar creada',
-            `${trimmedFull} creado. Contraseña inicial generada: ${created.generated_initial_password_hint ?? 'nombre+apellido del alumno'}.`,
+            `${trimmedFull} creado correctamente.${mailSuffix}`,
           );
         } else {
           showToast(
             'success',
             'Usuario creado',
-            `${trimmedFull} registrado con su DNI como contraseña inicial.`,
+            `${trimmedFull} registrado correctamente.${mailSuffix}`,
           );
         }
+        onCreated?.(created);
       }
       onSaved();
       onClose();
@@ -336,21 +333,23 @@ export const UserModal: React.FC<UserModalProps> = ({
               <>
                 <span className="font-bold">Acceso de alumnos:</span> se genera
                 automáticamente un código fácil (ej.{' '}
-                <code className="font-mono font-bold">GET3-LUCAS-01</code>). El
-                correo electrónico es opcional (útil para adolescentes/Teens).
+                <code className="font-mono font-bold">GET3-LUCAS-01</code>). Si
+                añades correo electrónico y dejas la contraseña vacía, se
+                generará una contraseña automática y se enviará por email.
               </>
             ) : role === 'parent' ? (
               <>
-                <span className="font-bold">Acceso de familias:</span> la
-                contraseña inicial se genera automáticamente con el{' '}
-                <strong>nombre+apellido</strong> del primer hijo asociado (en
-                minúsculas y sin espacios).
+                <span className="font-bold">Acceso de familias:</span> si
+                asocias un hijo y dejas el campo vacío, la contraseña inicial es{' '}
+                <strong>nombre+apellido</strong> del primer hijo; si no, se
+                genera una contraseña automática segura.
               </>
             ) : (
               <>
                 <span className="font-bold">Acceso docentes y dirección:</span>{' '}
-                la contraseña inicial es su <strong>DNI</strong> (almacenado
-                cifrado con <code className="font-mono">scrypt</code>).
+                puedes indicar su <strong>DNI</strong> como contraseña inicial o
+                dejarlo vacío para <strong>generar una contraseña automática</strong>{' '}
+                (cifrada con <code className="font-mono">scrypt</code>).
               </>
             )}
           </div>
@@ -481,18 +480,27 @@ export const UserModal: React.FC<UserModalProps> = ({
               </div>
             </>
           ) : !userToEdit &&
-            (role === 'superadmin' || role === 'admin' || role === 'teacher') ? (
-            <div>
+            (role === 'superadmin' ||
+              role === 'admin' ||
+              role === 'teacher' ||
+              role === 'parent') ? (
+            <div className="sm:col-span-2">
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                DNI (Contraseña inicial)
+                DNI o contraseña inicial{' '}
+                <span className="text-slate-400 font-normal">
+                  (opcional — si se deja vacío se genera automáticamente)
+                </span>
               </label>
               <input
                 type="password"
-                required
                 minLength={4}
                 value={dni}
                 onChange={(e) => setDni(e.target.value)}
-                placeholder="Introduce el DNI del usuario"
+                placeholder={
+                  role === 'parent'
+                    ? 'Vacío = nombre+apellido del hijo (o automática segura)'
+                    : 'Vacío = contraseña automática segura (o introduce DNI)'
+                }
                 className="w-full px-3 py-2 text-xs font-mono rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0d3471] bg-slate-50 focus:bg-white"
               />
             </div>
@@ -501,14 +509,17 @@ export const UserModal: React.FC<UserModalProps> = ({
           {!userToEdit && role === 'student' && email.trim() && (
             <div className="sm:col-span-2">
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Contraseña opcional para acceso por email (Teens)
+                DNI o contraseña para acceso por email{' '}
+                <span className="text-slate-400 font-normal">
+                  (opcional — vacía = automática)
+                </span>
               </label>
               <input
                 type="password"
                 minLength={4}
                 value={dni}
                 onChange={(e) => setDni(e.target.value)}
-                placeholder="Opcional: solo si entrará con email además del código"
+                placeholder="Vacío = se generará una contraseña segura automáticamente"
                 className="w-full px-3 py-2 text-xs font-mono rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0d3471] bg-slate-50 focus:bg-white"
               />
             </div>
@@ -743,7 +754,10 @@ export const UserModal: React.FC<UserModalProps> = ({
         {role === 'parent' && (
           <div className="space-y-1.5">
             <label className="block text-xs font-semibold text-slate-700">
-              Hijos / estudiantes asociados (requerido para generar contraseña inicial)
+              Hijos / estudiantes asociados{' '}
+              <span className="text-slate-400 font-normal">
+                (opcional — si se asocia, la clave inicial usa nombre+apellido del hijo)
+              </span>
             </label>
             <div className="max-h-36 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 space-y-1.5">
               {studentOptions.length === 0 ? (
@@ -779,6 +793,24 @@ export const UserModal: React.FC<UserModalProps> = ({
             </div>
           </div>
         )}
+
+        {!userToEdit &&
+          (email.trim().length > 0 ||
+            (role === 'student' &&
+              assignParentOnCreate &&
+              parentAssignMode === 'create' &&
+              newParentEmail.trim().length > 0)) && (
+            <label className="flex items-center gap-2.5 p-3 rounded-xl border border-sky-200/80 bg-sky-50/50 text-xs font-semibold text-slate-800 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={sendWelcomeEmail}
+                onChange={(e) => setSendWelcomeEmail(e.target.checked)}
+                className="rounded border-slate-300 text-[#0d3471] focus:ring-[#0d3471]"
+              />
+              <Mail className="w-4 h-4 text-[#0d3471] flex-shrink-0" />
+              Enviar credenciales (usuario y contraseña inicial) por correo electrónico
+            </label>
+          )}
 
         <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2.5">
           <Button type="button" variant="outline" size="sm" onClick={onClose}>

@@ -20,9 +20,11 @@ from app.core.security import hash_password, require_role
 from app.core.student_code import (
     STUDENT_CODE_ONLY_HASH,
     build_parent_initial_password,
+    generate_initial_password,
     generate_unique_student_code,
     normalize_student_access_code,
 )
+from app.core.welcome_email import WelcomeEmailSender
 from app.homework.models import CurriculumProfile
 from app.models.academic import (
     Course,
@@ -34,11 +36,14 @@ from app.models.academic import (
     User,
     UserRole,
 )
+from app.models.audit import AuditLogLevel
 from app.schemas.auth import MessageResponse
 from app.schemas.users import (
     AdminUserCreateRequest,
     AdminUserSchema,
     AdminUserUpdateRequest,
+    CredentialsDeliverySchema,
+    InlineParentCredentialsSchema,
     LinkedUserBriefSchema,
     UserCourseBriefSchema,
 )
@@ -51,6 +56,8 @@ def _serialize_admin_user(
     user: User,
     *,
     generated_initial_password_hint: str | None = None,
+    credentials_delivery: CredentialsDeliverySchema | None = None,
+    inline_parent_credentials: InlineParentCredentialsSchema | None = None,
 ) -> AdminUserSchema:
     courses: list[UserCourseBriefSchema] = []
     for assignment in user.teaching_assignments:
@@ -130,6 +137,8 @@ def _serialize_admin_user(
         linked_parents=linked_parents,
         linked_children=linked_children,
         generated_initial_password_hint=generated_initial_password_hint,
+        credentials_delivery=credentials_delivery,
+        inline_parent_credentials=inline_parent_credentials,
         created_at=user.created_at,
         updated_at=user.updated_at,
     )
@@ -446,9 +455,13 @@ async def create_user(
     await _validate_summer_profile(db, payload.summer_profile_id)
 
     generated_hint: str | None = None
+    initial_password_plain: str | None = None
+    password_auto_generated = False
     student_access_code: str | None = None
     linked_children: list[User] = []
     linked_parents: list[User] = []
+    created_inline_parent: User | None = None
+    inline_parent_initial_pw: str | None = None
 
     if payload.role == UserRole.PARENT:
         linked_children = await _validate_users_with_role(
@@ -457,16 +470,20 @@ async def create_user(
             UserRole.STUDENT,
             label="estudiantes",
         )
-        if linked_children:
-            initial_pw = build_parent_initial_password(
+        if payload.dni:
+            initial_password_plain = payload.dni
+        elif linked_children:
+            initial_password_plain = build_parent_initial_password(
                 linked_children[0].full_name,
                 linked_children[0].first_name,
             )
-            generated_hint = initial_pw
+            generated_hint = initial_password_plain
+            password_auto_generated = True
         else:
-            assert payload.dni is not None
-            initial_pw = payload.dni
-        password_hash = hash_password(initial_pw)
+            initial_password_plain = generate_initial_password()
+            generated_hint = initial_password_plain
+            password_auto_generated = True
+        password_hash = hash_password(initial_password_plain)
     elif payload.role == UserRole.STUDENT:
         if payload.student_access_code:
             student_access_code = normalize_student_access_code(
@@ -487,7 +504,13 @@ async def create_user(
             )
 
         if payload.dni:
+            initial_password_plain = payload.dni
             password_hash = hash_password(payload.dni)
+        elif payload.email:
+            initial_password_plain = generate_initial_password()
+            generated_hint = initial_password_plain
+            password_auto_generated = True
+            password_hash = hash_password(initial_password_plain)
         else:
             password_hash = STUDENT_CODE_ONLY_HASH
 
@@ -499,8 +522,13 @@ async def create_user(
                 label="padres/tutores",
             )
     else:
-        assert payload.dni is not None
-        password_hash = hash_password(payload.dni)
+        if payload.dni:
+            initial_password_plain = payload.dni
+        else:
+            initial_password_plain = generate_initial_password()
+            generated_hint = initial_password_plain
+            password_auto_generated = True
+        password_hash = hash_password(initial_password_plain)
 
     user = User(
         email=payload.email,
@@ -580,7 +608,10 @@ async def create_user(
                         ),
                     )
                 )
-                generated_hint = parent_initial_pw
+                created_inline_parent = new_parent
+                inline_parent_initial_pw = parent_initial_pw
+                if generated_hint is None:
+                    generated_hint = parent_initial_pw
 
         if parent_ids_to_link:
             for pid in parent_ids_to_link:
@@ -596,14 +627,136 @@ async def create_user(
         actor_role=current_admin.role.value,
         target_type="user",
         target_id=str(user.id),
-        details={"role": user.role.value},
+        details={
+            "role": user.role.value,
+            "password_auto_generated": password_auto_generated,
+        },
     )
     await db.commit()
     reloaded = await _load_user_full(db, user.id)
     assert reloaded is not None
+
+    linked_children_lines: list[str] | None = None
+    if reloaded.role == UserRole.PARENT and reloaded.children_links:
+        linked_children_lines = [
+            (
+                f"{link.student.full_name} (código: {link.student.student_access_code})"
+                if link.student.student_access_code
+                else link.student.full_name
+            )
+            for link in reloaded.children_links
+            if link.student is not None
+        ]
+
+    welcome_result = await WelcomeEmailSender.send_welcome_credentials(
+        first_name=reloaded.first_name,
+        full_name=reloaded.full_name,
+        role=reloaded.role,
+        recipient_email=reloaded.email,
+        initial_password=initial_password_plain,
+        student_access_code=reloaded.student_access_code,
+        linked_children_lines=linked_children_lines,
+        send_email=payload.send_welcome_email,
+    )
+    credentials_delivery = CredentialsDeliverySchema(
+        login_email=reloaded.email,
+        initial_password=initial_password_plain,
+        password_auto_generated=password_auto_generated,
+        student_access_code=reloaded.student_access_code,
+        email_sent=welcome_result.email_sent,
+        delivery_channel=welcome_result.delivery_channel,
+        recipient_email=welcome_result.recipient_email,
+        detail=welcome_result.detail,
+        shareable_message=welcome_result.shareable_message,
+    )
+
+    if reloaded.email and payload.send_welcome_email:
+        await record_audit_event(
+            db,
+            category="users",
+            action=(
+                "users.welcome_email_sent"
+                if welcome_result.email_sent
+                else "users.welcome_email_fallback"
+            ),
+            message=(
+                f"Correo de bienvenida ({reloaded.role.value}): "
+                f"canal '{welcome_result.delivery_channel}'."
+            ),
+            level=(
+                AuditLogLevel.INFO
+                if welcome_result.email_sent
+                else AuditLogLevel.WARNING
+            ),
+            actor_user_id=current_admin.id,
+            actor_role=current_admin.role.value,
+            target_type="user",
+            target_id=str(reloaded.id),
+            details={"delivery_channel": welcome_result.delivery_channel},
+            commit=True,
+        )
+
+    inline_parent_creds: InlineParentCredentialsSchema | None = None
+    if (
+        created_inline_parent is not None
+        and inline_parent_initial_pw is not None
+        and created_inline_parent.email is not None
+    ):
+        child_line = (
+            f"{reloaded.full_name} (código: {reloaded.student_access_code})"
+            if reloaded.student_access_code
+            else reloaded.full_name
+        )
+        parent_welcome = await WelcomeEmailSender.send_welcome_credentials(
+            first_name=created_inline_parent.first_name,
+            full_name=created_inline_parent.full_name,
+            role=UserRole.PARENT,
+            recipient_email=created_inline_parent.email,
+            initial_password=inline_parent_initial_pw,
+            linked_children_lines=[child_line],
+            send_email=payload.send_welcome_email,
+        )
+        inline_parent_creds = InlineParentCredentialsSchema(
+            parent_id=created_inline_parent.id,
+            full_name=created_inline_parent.full_name,
+            email=created_inline_parent.email,
+            initial_password=inline_parent_initial_pw,
+            email_sent=parent_welcome.email_sent,
+            delivery_channel=parent_welcome.delivery_channel,
+            detail=parent_welcome.detail,
+            shareable_message=parent_welcome.shareable_message,
+        )
+        if payload.send_welcome_email:
+            await record_audit_event(
+                db,
+                category="users",
+                action=(
+                    "users.welcome_email_sent"
+                    if parent_welcome.email_sent
+                    else "users.welcome_email_fallback"
+                ),
+                message=(
+                    f"Correo de bienvenida (parent inline): "
+                    f"canal '{parent_welcome.delivery_channel}'."
+                ),
+                level=(
+                    AuditLogLevel.INFO
+                    if parent_welcome.email_sent
+                    else AuditLogLevel.WARNING
+                ),
+                actor_user_id=current_admin.id,
+                actor_role=current_admin.role.value,
+                target_type="user",
+                target_id=str(created_inline_parent.id),
+                details={"delivery_channel": parent_welcome.delivery_channel},
+                commit=True,
+            )
+
     return _serialize_admin_user(
         reloaded,
         generated_initial_password_hint=generated_hint,
+        credentials_delivery=credentials_delivery,
+        inline_parent_credentials=inline_parent_creds,
     )
 
 

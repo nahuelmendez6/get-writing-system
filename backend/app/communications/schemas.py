@@ -2,7 +2,7 @@
 
 import uuid
 from datetime import datetime
-from typing import Self
+from typing import Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -103,10 +103,29 @@ class CommunicationThreadSummarySchema(BaseModel):
     created_at: datetime
 
 
+class CommunicationEmailDeliverySchema(BaseModel):
+    """Non-PII delivery outcome summary when send_email_copy=True."""
+
+    requested: bool = False
+    sent_count: int = 0
+    failed_count: int = 0
+    skipped_no_email: int = 0
+    delivery_channel: Literal[
+        "smtp",
+        "partial",
+        "smtp_unconfigured",
+        "no_recipient_email",
+        "smtp_error",
+        "not_requested",
+    ] = "not_requested"
+    detail: str = ""
+
+
 class CommunicationThreadDetailSchema(CommunicationThreadSummarySchema):
     """Full thread detail including messages visible to the authenticated user."""
 
     messages: list[CommunicationMessageSchema] = Field(default_factory=list)
+    email_delivery: CommunicationEmailDeliverySchema | None = None
 
 
 class UnreadCountResponse(BaseModel):

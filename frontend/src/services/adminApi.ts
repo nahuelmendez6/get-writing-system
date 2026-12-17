@@ -27,6 +27,36 @@ export interface LinkedUserBrief {
   relationship_label?: string | null;
 }
 
+export type WelcomeDeliveryChannel =
+  | 'smtp'
+  | 'smtp_unconfigured'
+  | 'no_recipient_email'
+  | 'smtp_error'
+  | 'disabled';
+
+export interface CredentialsDelivery {
+  login_email: string | null;
+  initial_password: string | null;
+  password_auto_generated: boolean;
+  student_access_code: string | null;
+  email_sent: boolean;
+  delivery_channel: WelcomeDeliveryChannel;
+  recipient_email: string | null;
+  detail: string;
+  shareable_message: string;
+}
+
+export interface InlineParentCredentials {
+  parent_id: string;
+  full_name: string;
+  email: string;
+  initial_password: string;
+  email_sent: boolean;
+  delivery_channel: WelcomeDeliveryChannel;
+  detail: string;
+  shareable_message: string;
+}
+
 export interface AdminUser {
   id: string;
   email: string | null;
@@ -41,6 +71,8 @@ export interface AdminUser {
   linked_parents: LinkedUserBrief[];
   linked_children: LinkedUserBrief[];
   generated_initial_password_hint?: string | null;
+  credentials_delivery?: CredentialsDelivery | null;
+  inline_parent_credentials?: InlineParentCredentials | null;
   created_at: string;
   updated_at: string;
 }
@@ -73,6 +105,7 @@ export interface AdminUserCreatePayload {
   child_student_ids?: string[];
   parent_ids?: string[];
   parent_assignment?: StudentParentAssignmentPayload | null;
+  send_welcome_email?: boolean;
 }
 
 export interface AdminUserUpdatePayload {

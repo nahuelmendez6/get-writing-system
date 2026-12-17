@@ -3,6 +3,7 @@ import {
   CheckCheck,
   Loader2,
   Lock,
+  Mail,
   MessageSquare,
   Plus,
   Send,
@@ -10,6 +11,7 @@ import {
   Users,
 } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
+import { useToast } from '../../contexts/ToastContext';
 import { HomeworkApiError } from '../homework/api/homeworkApi';
 import {
   communicationsApi,
@@ -38,6 +40,7 @@ export const CommunicationsPanel: React.FC<CommunicationsPanelProps> = ({
   students,
   preselectedStudentId = null,
 }) => {
+  const { showToast } = useToast();
   const [threads, setThreads] = useState<CommunicationThreadSummary[]>([]);
   const [selectedThreadId, setSelectedThreadId] = useState<string | null>(null);
   const [threadDetail, setThreadDetail] =
@@ -59,10 +62,12 @@ export const CommunicationsPanel: React.FC<CommunicationsPanelProps> = ({
   );
   const [composeSubject, setComposeSubject] = useState('');
   const [composeBody, setComposeBody] = useState('');
+  const [composeSendEmailCopy, setComposeSendEmailCopy] = useState(false);
   const [sendingNew, setSendingNew] = useState(false);
 
   // Reply state
   const [replyBody, setReplyBody] = useState('');
+  const [replySendEmailCopy, setReplySendEmailCopy] = useState(false);
   const [privateReplyParentId, setPrivateReplyParentId] = useState<
     string | null
   >(null);
@@ -169,12 +174,23 @@ export const CommunicationsPanel: React.FC<CommunicationsPanelProps> = ({
         student_id: composeScope === 'individual' ? composeStudentId : null,
         subject: composeSubject.trim(),
         body: composeBody.trim(),
+        send_email_copy: composeSendEmailCopy,
       });
       setIsComposing(false);
       setComposeSubject('');
       setComposeBody('');
+      setComposeSendEmailCopy(false);
       setThreadDetail(created);
       setSelectedThreadId(created.id);
+      if (created.email_delivery?.requested) {
+        showToast(
+          created.email_delivery.sent_count > 0 ? 'success' : 'info',
+          created.email_delivery.sent_count > 0
+            ? 'Copia enviada por correo'
+            : 'Mensaje guardado',
+          created.email_delivery.detail,
+        );
+      }
       await loadThreads();
     } catch (err) {
       setError(
@@ -199,9 +215,20 @@ export const CommunicationsPanel: React.FC<CommunicationsPanelProps> = ({
           mode === 'teacher' && threadDetail.scope === 'course_group'
             ? privateReplyParentId
             : null,
+        send_email_copy: replySendEmailCopy,
       });
       setThreadDetail(updated);
       setReplyBody('');
+      setReplySendEmailCopy(false);
+      if (updated.email_delivery?.requested) {
+        showToast(
+          updated.email_delivery.sent_count > 0 ? 'success' : 'info',
+          updated.email_delivery.sent_count > 0
+            ? 'Copia enviada por correo'
+            : 'Respuesta guardada',
+          updated.email_delivery.detail,
+        );
+      }
       setThreads((prev) =>
         prev.map((t) =>
           t.id === updated.id
@@ -370,24 +397,36 @@ export const CommunicationsPanel: React.FC<CommunicationsPanelProps> = ({
             />
           </div>
 
-          <div className="flex items-center justify-end gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setIsComposing(false)}
-            >
-              Cancelar
-            </Button>
-            <Button
-              type="submit"
-              variant="primary"
-              size="sm"
-              isLoading={sendingNew}
-              icon={<Send className="w-3.5 h-3.5" />}
-            >
-              Enviar
-            </Button>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={composeSendEmailCopy}
+                onChange={(e) => setComposeSendEmailCopy(e.target.checked)}
+                className="rounded border-slate-300 text-[#0d3471] focus:ring-[#0d3471]"
+              />
+              <Mail className="w-3.5 h-3.5 text-[#0d3471]" />
+              Enviar copia por correo electrónico
+            </label>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setIsComposing(false)}
+              >
+                Cancelar
+              </Button>
+              <Button
+                type="submit"
+                variant="primary"
+                size="sm"
+                isLoading={sendingNew}
+                icon={<Send className="w-3.5 h-3.5" />}
+              >
+                Enviar
+              </Button>
+            </div>
           </div>
         </form>
       )}
@@ -593,6 +632,18 @@ export const CommunicationsPanel: React.FC<CommunicationsPanelProps> = ({
                     </button>
                   </div>
                 )}
+                <div className="flex items-center justify-between gap-2">
+                  <label className="inline-flex items-center gap-2 text-[11px] font-semibold text-slate-600 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={replySendEmailCopy}
+                      onChange={(e) => setReplySendEmailCopy(e.target.checked)}
+                      className="rounded border-slate-300 text-[#0d3471] focus:ring-[#0d3471]"
+                    />
+                    <Mail className="w-3.5 h-3.5 text-[#0d3471]" />
+                    Enviar copia por correo
+                  </label>
+                </div>
                 <div className="flex items-end gap-2">
                   <textarea
                     rows={2}

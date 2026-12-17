@@ -61,6 +61,13 @@ services:
       AI_SERVICE_URL: ${AI_SERVICE_URL:-http://ai_service:8001}
       AI_SERVICE_INTERNAL_API_KEY: ${AI_SERVICE_INTERNAL_API_KEY:-}
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-["http://localhost:3000","http://localhost:5173"]}
+      FRONTEND_PUBLIC_BASE_URL: ${FRONTEND_PUBLIC_BASE_URL:-http://localhost:3000}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-no-reply@getidiomas.local}
+      SMTP_USE_TLS: ${SMTP_USE_TLS:-true}
       SUPERADMIN_ACCESS_TOKEN_EXPIRE_MINUTES: ${SUPERADMIN_ACCESS_TOKEN_EXPIRE_MINUTES:-60}
       DOZZLE_PUBLIC_URL: ${DOZZLE_PUBLIC_URL:-http://localhost:8888}
       FLOWER_PUBLIC_URL: ${FLOWER_PUBLIC_URL:-http://localhost:5555}
@@ -118,6 +125,13 @@ services:
       CELERY_RESULT_BACKEND: ${CELERY_RESULT_BACKEND:-redis://redis:6379/0}
       AI_SERVICE_URL: ${AI_SERVICE_URL:-http://ai_service:8001}
       AI_SERVICE_INTERNAL_API_KEY: ${AI_SERVICE_INTERNAL_API_KEY:-}
+      FRONTEND_PUBLIC_BASE_URL: ${FRONTEND_PUBLIC_BASE_URL:-http://localhost:3000}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-no-reply@getidiomas.local}
+      SMTP_USE_TLS: ${SMTP_USE_TLS:-true}
     volumes:
       - ./backend:/app
     depends_on:
@@ -152,6 +166,13 @@ services:
       CELERY_RESULT_BACKEND: ${CELERY_RESULT_BACKEND:-redis://redis:6379/0}
       AI_SERVICE_URL: ${AI_SERVICE_URL:-http://ai_service:8001}
       AI_SERVICE_INTERNAL_API_KEY: ${AI_SERVICE_INTERNAL_API_KEY:-}
+      FRONTEND_PUBLIC_BASE_URL: ${FRONTEND_PUBLIC_BASE_URL:-http://localhost:3000}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-no-reply@getidiomas.local}
+      SMTP_USE_TLS: ${SMTP_USE_TLS:-true}
     volumes:
       - ./backend:/app
     depends_on:

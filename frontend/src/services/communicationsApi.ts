@@ -40,8 +40,24 @@ export interface CommunicationThreadSummary {
   created_at: string;
 }
 
+export interface CommunicationEmailDelivery {
+  requested: boolean;
+  sent_count: number;
+  failed_count: number;
+  skipped_no_email: number;
+  delivery_channel:
+    | 'smtp'
+    | 'partial'
+    | 'smtp_unconfigured'
+    | 'no_recipient_email'
+    | 'smtp_error'
+    | 'not_requested';
+  detail: string;
+}
+
 export interface CommunicationThreadDetail extends CommunicationThreadSummary {
   messages: CommunicationMessage[];
+  email_delivery?: CommunicationEmailDelivery | null;
 }
 
 export interface ThreadCreatePayload {

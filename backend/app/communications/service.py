@@ -17,6 +17,7 @@ from app.communications.models import (
     CommunicationThread,
 )
 from app.communications.schemas import (
+    CommunicationEmailDeliverySchema,
     CommunicationMessageSchema,
     CommunicationThreadDetailSchema,
     CommunicationThreadSummarySchema,
@@ -24,11 +25,12 @@ from app.communications.schemas import (
     ThreadCreateRequest,
     UnreadCountResponse,
 )
+from app.core.config import settings
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
+from app.core.mailer import send_plain_text_email_async
 from app.homework.pack_service import ensure_utc
 from app.homework.services import HomeworkCurriculumService
 from app.models.academic import (
-    Course,
     CourseEnrollment,
     CourseTeacher,
     EnrollmentStatus,
@@ -260,6 +262,162 @@ class CommunicationService:
         )
 
     @classmethod
+    async def _resolve_email_copy_recipients(
+        cls,
+        db: AsyncSession,
+        *,
+        thread: CommunicationThread,
+        sender: User,
+        visible_to_parent_id: uuid.UUID | None,
+    ) -> tuple[list[str], int]:
+        """Resolve active recipient emails honoring strict family privacy isolation."""
+        if sender.role == UserRole.PARENT:
+            teacher_stmt = (
+                select(User)
+                .join(CourseTeacher, CourseTeacher.teacher_id == User.id)
+                .where(
+                    CourseTeacher.course_id == thread.course_id,
+                    User.is_active.is_(True),
+                    User.id != sender.id,
+                )
+            )
+            users = list((await db.execute(teacher_stmt)).scalars().all())
+        elif visible_to_parent_id is not None:
+            parent_stmt = select(User).where(
+                User.id == visible_to_parent_id,
+                User.is_active.is_(True),
+                User.id != sender.id,
+            )
+            users = list((await db.execute(parent_stmt)).scalars().all())
+        else:
+            parent_ids = await cls._target_parent_ids_for_thread(db, thread)
+            parent_ids.discard(sender.id)
+            if not parent_ids:
+                return [], 0
+            parents_stmt = select(User).where(
+                User.id.in_(parent_ids),
+                User.is_active.is_(True),
+            )
+            users = list((await db.execute(parents_stmt)).scalars().all())
+
+        emails: list[str] = []
+        seen: set[str] = set()
+        skipped_no_email = 0
+        for u in users:
+            cleaned = (u.email or "").strip().lower()
+            if not cleaned:
+                skipped_no_email += 1
+                continue
+            if cleaned not in seen:
+                seen.add(cleaned)
+                emails.append(cleaned)
+        return emails, skipped_no_email
+
+    @classmethod
+    async def _dispatch_email_copy(
+        cls,
+        db: AsyncSession,
+        *,
+        thread: CommunicationThread,
+        message_body: str,
+        sender: User,
+        visible_to_parent_id: uuid.UUID | None,
+    ) -> CommunicationEmailDeliverySchema:
+        """Send an email copy of a communication message via SMTP without failing the save."""
+        recipients, skipped_no_email = await cls._resolve_email_copy_recipients(
+            db,
+            thread=thread,
+            sender=sender,
+            visible_to_parent_id=visible_to_parent_id,
+        )
+        if not recipients:
+            return CommunicationEmailDeliverySchema(
+                requested=True,
+                sent_count=0,
+                failed_count=0,
+                skipped_no_email=skipped_no_email,
+                delivery_channel="no_recipient_email",
+                detail="Mensaje guardado, pero no hay destinatarios con correo electrónico configurado.",
+            )
+
+        if not settings.SMTP_HOST.strip():
+            return CommunicationEmailDeliverySchema(
+                requested=True,
+                sent_count=0,
+                failed_count=0,
+                skipped_no_email=skipped_no_email,
+                delivery_channel="smtp_unconfigured",
+                detail="Mensaje guardado en la plataforma. SMTP no configurado en entorno local.",
+            )
+
+        course_code = thread.course.code if thread.course else "Get Idiomas"
+        course_name = thread.course.name if thread.course else "Curso"
+        student_line = (
+            f"Alumno/a: {thread.student.full_name}\n"
+            if thread.student is not None
+            else ""
+        )
+        private_tag = "[Privado] " if visible_to_parent_id is not None else ""
+        portal_url = settings.FRONTEND_PUBLIC_BASE_URL.rstrip("/")
+        subject = f"Get Idiomas · {private_tag}{course_code}: {thread.subject}"
+        body = (
+            f"Hola,\n\n"
+            f"Has recibido una nueva comunicación en Get Idiomas.\n\n"
+            f"De: {sender.full_name}\n"
+            f"Curso: {course_name} ({course_code})\n"
+            f"{student_line}"
+            f"Asunto: {thread.subject}\n\n"
+            f"{message_body}\n\n"
+            f"Puedes leer y responder desde la plataforma:\n"
+            f"{portal_url}/login\n"
+        )
+
+        sent_count = 0
+        failed_count = 0
+        for email_addr in recipients:
+            outcome = await send_plain_text_email_async(
+                recipient_email=email_addr,
+                subject=subject,
+                body=body,
+                context="communications_copy",
+            )
+            if outcome.sent:
+                sent_count += 1
+            else:
+                failed_count += 1
+
+        if sent_count > 0 and failed_count == 0:
+            plural = "destinatario" if sent_count == 1 else "destinatarios"
+            return CommunicationEmailDeliverySchema(
+                requested=True,
+                sent_count=sent_count,
+                failed_count=0,
+                skipped_no_email=skipped_no_email,
+                delivery_channel="smtp",
+                detail=f"Copia enviada por correo a {sent_count} {plural}.",
+            )
+        if sent_count > 0 and failed_count > 0:
+            return CommunicationEmailDeliverySchema(
+                requested=True,
+                sent_count=sent_count,
+                failed_count=failed_count,
+                skipped_no_email=skipped_no_email,
+                delivery_channel="partial",
+                detail=(
+                    f"Copia enviada por correo a {sent_count} destinatario(s), "
+                    f"con {failed_count} fallo(s) SMTP."
+                ),
+            )
+        return CommunicationEmailDeliverySchema(
+            requested=True,
+            sent_count=0,
+            failed_count=failed_count,
+            skipped_no_email=skipped_no_email,
+            delivery_channel="smtp_error",
+            detail="Mensaje guardado en la plataforma, pero falló el envío por SMTP.",
+        )
+
+    @classmethod
     async def create_thread(
         cls,
         db: AsyncSession,
@@ -347,6 +505,15 @@ class CommunicationService:
 
         reloaded = await cls._load_thread(db, thread.id)
         assert reloaded is not None
+        email_delivery: CommunicationEmailDeliverySchema | None = None
+        if payload.send_email_copy:
+            email_delivery = await cls._dispatch_email_copy(
+                db,
+                thread=reloaded,
+                message_body=payload.body,
+                sender=current_user,
+                visible_to_parent_id=None,
+            )
         summary = await cls._serialize_summary(
             db, thread=reloaded, current_user=current_user
         )
@@ -354,6 +521,7 @@ class CommunicationService:
         return CommunicationThreadDetailSchema(
             **summary.model_dump(),
             messages=[_serialize_message(m) for m in visible],
+            email_delivery=email_delivery,
         )
 
     @classmethod
@@ -540,6 +708,15 @@ class CommunicationService:
 
         reloaded = await cls._load_thread(db, thread.id)
         assert reloaded is not None
+        email_delivery: CommunicationEmailDeliverySchema | None = None
+        if payload.send_email_copy:
+            email_delivery = await cls._dispatch_email_copy(
+                db,
+                thread=reloaded,
+                message_body=payload.body,
+                sender=current_user,
+                visible_to_parent_id=visible_to_parent_id,
+            )
         summary = await cls._serialize_summary(
             db, thread=reloaded, current_user=current_user
         )
@@ -547,6 +724,7 @@ class CommunicationService:
         return CommunicationThreadDetailSchema(
             **summary.model_dump(),
             messages=[_serialize_message(m) for m in visible],
+            email_delivery=email_delivery,
         )
 
     @classmethod
