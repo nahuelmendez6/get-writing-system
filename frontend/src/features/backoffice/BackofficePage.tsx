@@ -342,7 +342,10 @@ export const BackofficePage: React.FC = () => {
           </p>
         </div>
 
-        <div className="relative z-10 flex flex-wrap items-center gap-2">
+        <div
+          data-tour="bo-quick-actions"
+          className="relative z-10 flex flex-wrap items-center gap-2"
+        >
           <Button
             variant="outline"
             size="sm"
@@ -400,7 +403,10 @@ export const BackofficePage: React.FC = () => {
       )}
 
       {/* Navigation Tabs */}
-      <div className="flex flex-wrap items-center gap-2 bg-white p-2 rounded-2xl border border-slate-200/80 shadow-xs">
+      <div
+        data-tour="bo-tabs"
+        className="flex flex-wrap items-center gap-2 bg-white p-2 rounded-2xl border border-slate-200/80 shadow-xs"
+      >
         {(
           [
             { id: 'overview', label: 'Dashboard & Salud', icon: Activity },

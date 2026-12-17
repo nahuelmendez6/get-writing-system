@@ -126,7 +126,10 @@ export const CourseListPage: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 border-l-4 border-l-emerald-600 p-5 shadow-card flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div
+        data-tour="courses-header"
+        className="bg-white rounded-2xl border border-slate-200/90 border-l-4 border-l-emerald-600 p-5 shadow-card flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+      >
         <div className="flex items-center gap-3">
           <span className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-xs flex-shrink-0">
             <BookOpen className="w-5 h-5" />
@@ -156,7 +159,10 @@ export const CourseListPage: React.FC = () => {
       </div>
 
       {/* Search & Status Filter */}
-      <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-card flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div
+        data-tour="courses-filters"
+        className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-card flex flex-col md:flex-row md:items-center justify-between gap-3"
+      >
         <div className="relative flex-1 max-w-md">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
           <input

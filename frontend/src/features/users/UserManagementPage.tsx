@@ -142,21 +142,26 @@ export const UserManagementPage: React.FC = () => {
           </div>
         </div>
 
-        <Button
-          variant="primary"
-          size="sm"
-          onClick={() => {
-            setUserToEdit(null);
-            setIsModalOpen(true);
-          }}
-          icon={<Plus className="w-4 h-4" />}
-        >
-          Nuevo usuario
-        </Button>
+        <span data-tour="users-create-btn" className="inline-flex">
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={() => {
+              setUserToEdit(null);
+              setIsModalOpen(true);
+            }}
+            icon={<Plus className="w-4 h-4" />}
+          >
+            Nuevo usuario
+          </Button>
+        </span>
       </div>
 
       {/* Password Policy Banner */}
-      <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 flex items-start gap-3 shadow-xs">
+      <div
+        data-tour="users-policy"
+        className="p-4 rounded-2xl bg-amber-50 border border-amber-200 flex items-start gap-3 shadow-xs"
+      >
         <KeyRound className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
         <div className="text-xs text-amber-900 leading-relaxed">
           <span className="font-bold">Política institucional de credenciales:</span>
@@ -171,7 +176,10 @@ export const UserManagementPage: React.FC = () => {
       </div>
 
       {/* Search & Role Filter */}
-      <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-card flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div
+        data-tour="users-filters"
+        className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-card flex flex-col md:flex-row md:items-center justify-between gap-3"
+      >
         <div className="relative flex-1 max-w-md">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
           <input

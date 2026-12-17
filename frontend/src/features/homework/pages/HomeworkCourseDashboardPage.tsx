@@ -513,6 +513,7 @@ export const HomeworkCourseDashboardPage: React.FC<
         <>
           {/* Top Active Alerts section */}
           <section
+            data-tour="dash-alerts"
             aria-label="Alertas activas"
             className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-card space-y-3"
           >
@@ -578,9 +579,13 @@ export const HomeworkCourseDashboardPage: React.FC<
           </section>
 
           {/* Tabs: Seguimiento semanal, Ejercicios generados, Resúmenes para familias, Comunicaciones */}
-          <div className="inline-flex flex-wrap items-center gap-1.5 bg-white p-1.5 rounded-2xl border border-slate-200/90 shadow-xs">
+          <div
+            data-tour="dash-tabs"
+            className="inline-flex flex-wrap items-center gap-1.5 bg-white p-1.5 rounded-2xl border border-slate-200/90 shadow-xs"
+          >
             <button
               type="button"
+              data-tour="dash-tab-matrix"
               onClick={() => setActiveTab('matrix')}
               className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-all cursor-pointer ${
                 activeTab === 'matrix'
@@ -593,6 +598,7 @@ export const HomeworkCourseDashboardPage: React.FC<
             </button>
             <button
               type="button"
+              data-tour="dash-tab-packs"
               onClick={() => setActiveTab('packs')}
               className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-all cursor-pointer ${
                 activeTab === 'packs'
@@ -605,6 +611,7 @@ export const HomeworkCourseDashboardPage: React.FC<
             </button>
             <button
               type="button"
+              data-tour="dash-tab-families"
               onClick={() => setActiveTab('families')}
               className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-all cursor-pointer ${
                 activeTab === 'families'
@@ -617,6 +624,7 @@ export const HomeworkCourseDashboardPage: React.FC<
             </button>
             <button
               type="button"
+              data-tour="dash-tab-comms"
               onClick={() => {
                 setCommStudentId(null);
                 setActiveTab('communications');

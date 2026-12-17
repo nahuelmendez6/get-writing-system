@@ -62,6 +62,8 @@ import {
 import { AuthProvider } from '../src/contexts/AuthContext';
 import { DataProvider } from '../src/contexts/DataContext';
 import { ToastProvider } from '../src/contexts/ToastContext';
+import { InteractiveTutorial } from '../src/features/tutorial/InteractiveTutorial';
+import { getTutorialStepsForRole } from '../src/features/tutorial/tutorialSteps';
 import type {
   CourseRosterStudent,
   CurriculumUnitTree,
@@ -1656,4 +1658,40 @@ test('HW-FE-04 Curriculum Management UI, Draft Editor, Published Manual Editor, 
   );
   assert.match(previewHtml, /You ___ run in the classroom\./);
   assert.match(previewHtml, /mustn&#x27;t/);
+});
+
+test('Exhaustive InteractiveTutorial covers all roles, chapters, buttons, and new workflows', () => {
+  const teacherSteps = getTutorialStepsForRole('teacher');
+  const adminSteps = getTutorialStepsForRole('admin');
+  const superadminSteps = getTutorialStepsForRole('superadmin');
+  const parentSteps = getTutorialStepsForRole('parent');
+  const studentSteps = getTutorialStepsForRole('student');
+
+  assert.ok(teacherSteps.length >= 15);
+  assert.ok(adminSteps.length >= 18);
+  assert.ok(superadminSteps.length >= 18);
+  assert.ok(parentSteps.length >= 4);
+  assert.ok(studentSteps.length >= 3);
+
+  const teacherText = JSON.stringify(teacherSteps);
+  assert.match(teacherText, /Toda la semana/);
+  assert.match(teacherText, /Editar a mano/);
+  assert.match(teacherText, /Ejercicios generados/);
+  assert.match(teacherText, /Aplicar a toda la banda/);
+  assert.match(teacherText, /Currículos y Booklets/);
+
+  const tutorialHtml = renderToStaticMarkup(
+    React.createElement(
+      MemoryRouter,
+      { initialEntries: ['/homework'] },
+      React.createElement(InteractiveTutorial, {
+        isOpen: true,
+        role: 'teacher',
+        onClose: () => undefined,
+      }),
+    ),
+  );
+  assert.match(tutorialHtml, /1\. Flujo general/);
+  assert.match(tutorialHtml, /Índice/);
+  assert.match(tutorialHtml, /Paso 1 de/);
 });

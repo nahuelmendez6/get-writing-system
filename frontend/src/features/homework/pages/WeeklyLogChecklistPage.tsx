@@ -792,31 +792,37 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
         <div className="flex flex-wrap items-center gap-2.5">
           <Link
             to="/homework/dashboard"
+            data-tour="hw-dashboard-link"
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-white hover:border-[#0d3471]/40 transition-colors shadow-2xs"
           >
             <BarChart3 className="w-4 h-4 text-[#0d3471]" />
             Seguimiento y Familias
           </Link>
-          <Button
-            type="button"
-            variant="outline"
-            size="md"
-            icon={<Lock className="w-4 h-4 text-[#0d3471]" />}
-            disabled={!selectedCourseId}
-            onClick={() => setIsBandsDrawerOpen(true)}
-          >
-            Bandas del curso
-            {rosterStudentCount !== null && (
-              <span className="ml-1 px-1.5 py-0.5 text-[11px] rounded-full bg-slate-100 text-slate-700 font-semibold">
-                {rosterStudentCount}
-              </span>
-            )}
-          </Button>
+          <span data-tour="hw-bands-btn" className="inline-flex">
+            <Button
+              type="button"
+              variant="outline"
+              size="md"
+              icon={<Lock className="w-4 h-4 text-[#0d3471]" />}
+              disabled={!selectedCourseId}
+              onClick={() => setIsBandsDrawerOpen(true)}
+            >
+              Bandas del curso
+              {rosterStudentCount !== null && (
+                <span className="ml-1 px-1.5 py-0.5 text-[11px] rounded-full bg-slate-100 text-slate-700 font-semibold">
+                  {rosterStudentCount}
+                </span>
+              )}
+            </Button>
+          </span>
         </div>
       </div>
 
       {/* Course & Week selectors */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-card grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
+      <div
+        data-tour="hw-selectors"
+        className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-card grid grid-cols-1 lg:grid-cols-12 gap-4 items-end"
+      >
         {/* Course selector */}
         <div className="lg:col-span-5">
           <label
@@ -1027,7 +1033,10 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
       ) : (
         <div className="space-y-4">
           {/* Flexible Week / Day-by-Day Scope Bar */}
-          <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-card space-y-2.5">
+          <div
+            data-tour="hw-scope-bar"
+            className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-card space-y-2.5"
+          >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="text-xs font-bold text-slate-800">
                 ¿Qué vas a marcar y publicar?
@@ -1147,7 +1156,10 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
           {/* Left column: Search, Tabs & Collapsible Curriculum Tree */}
           <div className="xl:col-span-8 space-y-4">
             {/* Filter & instant search bar */}
-            <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-card space-y-3">
+            <div
+              data-tour="hw-filters"
+              className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-card space-y-3"
+            >
               <div className="flex flex-col sm:flex-row gap-3">
                 {/* Instant search */}
                 <div className="relative flex-1">
@@ -1459,7 +1471,10 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
           </div>
 
           {/* Right column: Sticky Weekly Summary, Notes & Actions */}
-          <aside className="xl:col-span-4 xl:sticky xl:top-20 space-y-4">
+          <aside
+            data-tour="hw-summary-panel"
+            className="xl:col-span-4 xl:sticky xl:top-20 space-y-4"
+          >
             <div className="bg-white rounded-2xl border border-slate-200/90 border-t-4 border-t-[#0d3471] p-5 shadow-card space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">

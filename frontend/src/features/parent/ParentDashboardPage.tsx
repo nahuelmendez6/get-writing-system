@@ -156,7 +156,10 @@ export const ParentDashboardPage: React.FC = () => {
       {!loading && !error && children.length > 0 && activeChild && (
         <>
           {/* Section tabs: Mis Hijos y Deberes vs Mensajes con el profesor */}
-          <div className="inline-flex items-center gap-1.5 bg-white p-1.5 rounded-2xl border border-slate-200/90 shadow-xs">
+          <div
+            data-tour="parent-tabs"
+            className="inline-flex items-center gap-1.5 bg-white p-1.5 rounded-2xl border border-slate-200/90 shadow-xs"
+          >
             <button
               type="button"
               onClick={() => setActiveParentTab('overview')}

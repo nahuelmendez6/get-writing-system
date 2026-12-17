@@ -298,7 +298,10 @@ export const CurriculumManagementPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 flex-shrink-0">
+        <div
+          data-tour="curr-actions"
+          className="flex flex-wrap items-center gap-2.5 flex-shrink-0"
+        >
           <button
             type="button"
             onClick={() => setJsonModalOpen(true)}
@@ -335,7 +338,7 @@ export const CurriculumManagementPage: React.FC = () => {
       ) : (
         <>
           {/* Profiles Grid */}
-          <section className="space-y-3">
+          <section data-tour="curr-profiles" className="space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-bold text-slate-900">
                 Perfiles curriculares activos ({profilesData.length})
@@ -452,7 +455,7 @@ export const CurriculumManagementPage: React.FC = () => {
           </section>
 
           {/* Recent Ingestion Jobs */}
-          <section className="space-y-3">
+          <section data-tour="curr-jobs" className="space-y-3">
             <h2 className="text-sm font-bold text-slate-900">
               Importaciones recientes ({jobs.length})
             </h2>
