@@ -34,6 +34,7 @@ from app.models.consumption import (  # noqa: F401
     TokenBudgetConfig,
     TokenUsageRecord,
 )
+from app.models.feedback import FeedbackReport  # noqa: F401
 from app.models.rubric import Rubric, RubricCriterion  # noqa: F401
 
 # this is the Alembic Config object, which provides

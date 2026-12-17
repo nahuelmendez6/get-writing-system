@@ -5,6 +5,7 @@ from app.api.v1.endpoints import (
     auth,
     consumption,
     courses,
+    feedback,
     health,
     parent,
     rubrics,
@@ -18,6 +19,9 @@ api_router.include_router(health.router, tags=["Health"])
 api_router.include_router(auth.router, prefix="/auth", tags=["Authentication"])
 api_router.include_router(
     admin.router, prefix="/admin", tags=["SuperAdmin Backoffice"]
+)
+api_router.include_router(
+    feedback.router, prefix="/feedback", tags=["Feedback & Bug Reports"]
 )
 api_router.include_router(users.router, prefix="/users", tags=["Users"])
 api_router.include_router(courses.router, prefix="/courses", tags=["Courses"])

@@ -4,6 +4,7 @@ import {
   Activity,
   BarChart3,
   BookOpen,
+  Bug,
   ClipboardCheck,
   FolderKanban,
   ShieldCheck,
@@ -16,6 +17,7 @@ import { useAuth } from '../../contexts/AuthContext';
 interface SidebarProps {
   isOpen: boolean;
   onClose: () => void;
+  onOpenFeedback?: () => void;
 }
 
 interface NavSection {
@@ -24,34 +26,58 @@ interface NavSection {
     to: string;
     label: string;
     icon: LucideIcon;
+    tourId: string;
   }[];
 }
 
-export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
+export const Sidebar: React.FC<SidebarProps> = ({
+  isOpen,
+  onClose,
+  onOpenFeedback,
+}) => {
   const { role } = useAuth();
+  const canSubmitFeedback =
+    role === 'superadmin' || role === 'admin' || role === 'teacher';
 
   const adminSections: NavSection[] = [
     {
       title: 'Get 10',
       items: [
-        { to: '/homework', label: 'Deberes IA', icon: ClipboardCheck },
+        {
+          to: '/homework',
+          label: 'Deberes IA',
+          icon: ClipboardCheck,
+          tourId: 'nav-homework',
+        },
         {
           to: '/homework/dashboard',
           label: 'Seguimiento Deberes',
           icon: BarChart3,
+          tourId: 'nav-homework-dashboard',
         },
       ],
     },
     {
       title: 'Administración',
       items: [
-        { to: '/courses', label: 'Cursos', icon: BookOpen },
+        {
+          to: '/courses',
+          label: 'Cursos',
+          icon: BookOpen,
+          tourId: 'nav-courses',
+        },
         {
           to: '/curriculum',
           label: 'Currículos y Booklets',
           icon: FolderKanban,
+          tourId: 'nav-curriculum',
         },
-        { to: '/users', label: 'Gestión de Usuarios', icon: Users },
+        {
+          to: '/users',
+          label: 'Gestión de Usuarios',
+          icon: Users,
+          tourId: 'nav-users',
+        },
       ],
     },
   ];
@@ -60,17 +86,30 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
     {
       title: 'Get 10',
       items: [
-        { to: '/homework', label: 'Deberes IA', icon: ClipboardCheck },
+        {
+          to: '/homework',
+          label: 'Deberes IA',
+          icon: ClipboardCheck,
+          tourId: 'nav-homework',
+        },
         {
           to: '/homework/dashboard',
           label: 'Seguimiento Deberes',
           icon: BarChart3,
+          tourId: 'nav-homework-dashboard',
         },
       ],
     },
     {
       title: 'Gestión Académica',
-      items: [{ to: '/courses', label: 'Mis Cursos', icon: BookOpen }],
+      items: [
+        {
+          to: '/courses',
+          label: 'Mis Cursos',
+          icon: BookOpen,
+          tourId: 'nav-courses',
+        },
+      ],
     },
   ];
 
@@ -78,7 +117,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
     {
       title: 'Mi Práctica',
       items: [
-        { to: '/student/homework', label: 'Mis Deberes', icon: ClipboardCheck },
+        {
+          to: '/student/homework',
+          label: 'Mis Deberes',
+          icon: ClipboardCheck,
+          tourId: 'nav-student-homework',
+        },
       ],
     },
   ];
@@ -86,7 +130,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
   const parentSections: NavSection[] = [
     {
       title: 'Área de Familias',
-      items: [{ to: '/parent', label: 'Mis Hijos y Deberes', icon: Users }],
+      items: [
+        {
+          to: '/parent',
+          label: 'Mis Hijos y Deberes',
+          icon: Users,
+          tourId: 'nav-parent',
+        },
+      ],
     },
   ];
 
@@ -94,7 +145,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
     {
       title: 'Sistema (SuperAdmin)',
       items: [
-        { to: '/backoffice', label: 'Panel de Control', icon: Activity },
+        {
+          to: '/backoffice',
+          label: 'Panel de Control',
+          icon: Activity,
+          tourId: 'nav-backoffice',
+        },
       ],
     },
     ...adminSections,
@@ -159,6 +215,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
                       key={item.to}
                       to={item.to}
                       end={item.to === '/homework'}
+                      data-tour={item.tourId}
                       onClick={() => onClose()}
                       className={({ isActive }) =>
                         `group relative flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium transition-all ${
@@ -192,8 +249,21 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
             ))}
           </div>
 
-          {/* Bottom Institutional Privacy Note */}
-          <div className="p-3 border-t border-white/10 bg-[#061734]/40">
+          {/* Bottom Staff Feedback Button + Institutional Privacy Note */}
+          <div className="p-3 border-t border-white/10 bg-[#061734]/40 space-y-2.5">
+            {canSubmitFeedback && onOpenFeedback && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenFeedback();
+                }}
+                className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-semibold text-white transition-colors cursor-pointer"
+              >
+                <Bug className="w-3.5 h-3.5 text-amber-300" />
+                <span>Reportar bug / sugerencia</span>
+              </button>
+            )}
             <div className="p-3 rounded-xl bg-white/[0.07] border border-white/10 text-xs">
               <div className="flex items-center gap-2 text-white font-semibold mb-1">
                 <ShieldCheck className="w-4 h-4 text-sky-300" />

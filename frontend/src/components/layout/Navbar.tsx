@@ -1,12 +1,14 @@
 import React from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { LogOut, Menu } from 'lucide-react';
+import { Bug, HelpCircle, LogOut, Menu } from 'lucide-react';
 import logoGetIdiomas from '../../assets/Logo-Get-Idiomas512.webp';
 import { useAuth } from '../../contexts/AuthContext';
 import type { UserRole } from '../../types';
 
 interface NavbarProps {
   onToggleSidebar: () => void;
+  onOpenTutorial?: () => void;
+  onOpenFeedback?: () => void;
 }
 
 const ROLE_LABELS: Record<UserRole, string> = {
@@ -105,11 +107,17 @@ function getSectionMeta(pathname: string): SectionMeta {
   };
 }
 
-export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
+export const Navbar: React.FC<NavbarProps> = ({
+  onToggleSidebar,
+  onOpenTutorial,
+  onOpenFeedback,
+}) => {
   const { currentUser, role, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const section = getSectionMeta(location.pathname);
+  const canSubmitFeedback =
+    role === 'superadmin' || role === 'admin' || role === 'teacher';
 
   return (
     <header className="sticky top-0 z-30 lg:pl-64 bg-white/95 backdrop-blur-md border-b border-slate-200/90 shadow-xs">
@@ -158,8 +166,34 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
           </div>
         </div>
 
-        {/* Right: Authenticated User & Logout */}
-        <div className="flex items-center gap-3">
+        {/* Right: Quick Tools (Feedback + Tutorial), Authenticated User & Logout */}
+        <div className="flex items-center gap-2 sm:gap-3">
+          {currentUser && canSubmitFeedback && onOpenFeedback && (
+            <button
+              type="button"
+              data-tour="navbar-feedback"
+              onClick={onOpenFeedback}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-amber-200/90 bg-amber-50 hover:bg-amber-100/80 text-amber-900 text-xs font-semibold transition-colors cursor-pointer"
+              title="Reportar un bug o enviar una sugerencia"
+            >
+              <Bug className="w-3.5 h-3.5 text-amber-700" />
+              <span className="hidden md:inline">Reportar</span>
+            </button>
+          )}
+
+          {currentUser && onOpenTutorial && (
+            <button
+              type="button"
+              data-tour="navbar-tutorial"
+              onClick={onOpenTutorial}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-sky-50 hover:border-sky-200 text-slate-700 hover:text-[#0d3471] text-xs font-semibold transition-colors cursor-pointer"
+              title="Abrir tutorial interactivo"
+            >
+              <HelpCircle className="w-3.5 h-3.5" />
+              <span className="hidden md:inline">Tutorial</span>
+            </button>
+          )}
+
           {currentUser ? (
             <div className="flex items-center gap-3">
               <div className="flex items-center gap-2.5 text-right">

@@ -4,6 +4,7 @@ import {
   Activity,
   AlertTriangle,
   BookOpen,
+  Bug,
   CheckCircle2,
   Clock,
   Cpu,
@@ -36,8 +37,15 @@ import {
   type TokenUsageRecordItem,
   type TriggerTaskResponse,
 } from '../../services/backofficeApi';
+import { feedbackApi } from '../../services/feedbackApi';
+import { SuperAdminFeedbackTab } from '../feedback/SuperAdminFeedbackTab';
 
-type BackofficeTab = 'overview' | 'consumption' | 'logs' | 'tasks';
+type BackofficeTab =
+  | 'overview'
+  | 'feedback'
+  | 'consumption'
+  | 'logs'
+  | 'tasks';
 
 function formatDateTime(iso: string): string {
   try {
@@ -98,6 +106,7 @@ export const BackofficePage: React.FC = () => {
   const [auditTotal, setAuditTotal] = useState(0);
   const [usageRecords, setUsageRecords] = useState<TokenUsageRecordItem[]>([]);
   const [alerts, setAlerts] = useState<TokenAlertItem[]>([]);
+  const [openFeedbackCount, setOpenFeedbackCount] = useState(0);
 
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -137,18 +146,22 @@ export const BackofficePage: React.FC = () => {
     setErrorMessage(null);
 
     try {
-      const [ov, hl, tk, recs, al] = await Promise.all([
+      const [ov, hl, tk, recs, al, fbSummary] = await Promise.all([
         backofficeApi.getOverview(),
         backofficeApi.getDeepHealth(),
         backofficeApi.listTasks(),
         backofficeApi.listConsumptionRecords(30),
         backofficeApi.listConsumptionAlerts(30),
+        feedbackApi.listReports({ limit: 1 }).catch(() => null),
       ]);
       setOverview(ov);
       setHealth(hl);
       setTasks(tk);
       setUsageRecords(recs);
       setAlerts(al);
+      if (fbSummary) {
+        setOpenFeedbackCount(fbSummary.open_count);
+      }
 
       const cfg = ov.budget_status.budget_config;
       if (cfg) {
@@ -391,6 +404,7 @@ export const BackofficePage: React.FC = () => {
         {(
           [
             { id: 'overview', label: 'Dashboard & Salud', icon: Activity },
+            { id: 'feedback', label: 'Bugs y Sugerencias', icon: Bug },
             { id: 'consumption', label: 'Consumo IA & Costes', icon: DollarSign },
             { id: 'logs', label: 'Logs y Auditoría', icon: ScrollText },
             { id: 'tasks', label: 'Tareas Celery & Ops', icon: Cpu },
@@ -411,6 +425,11 @@ export const BackofficePage: React.FC = () => {
             >
               <Icon className="w-4 h-4" />
               <span>{tab.label}</span>
+              {tab.id === 'feedback' && openFeedbackCount > 0 && (
+                <span className="ml-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500 text-white">
+                  {openFeedbackCount}
+                </span>
+              )}
               {tab.id === 'logs' && overview && overview.recent_error_count_24h > 0 && (
                 <span className="ml-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-[#c81414] text-white">
                   {overview.recent_error_count_24h}
@@ -420,6 +439,11 @@ export const BackofficePage: React.FC = () => {
           );
         })}
       </div>
+
+      {/* TAB: FEEDBACK (SUPERADMIN PRIVATE INBOX) */}
+      {activeTab === 'feedback' && (
+        <SuperAdminFeedbackTab onOpenCountChange={setOpenFeedbackCount} />
+      )}
 
       {/* TAB 1: OVERVIEW & INFRASTRUCTURE HEALTH */}
       {activeTab === 'overview' && overview && (

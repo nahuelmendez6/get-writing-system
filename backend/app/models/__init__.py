@@ -13,6 +13,12 @@ from app.models.consumption import (
     TokenBudgetConfig,
     TokenUsageRecord,
 )
+from app.models.feedback import (
+    FeedbackPriority,
+    FeedbackReport,
+    FeedbackReportType,
+    FeedbackStatus,
+)
 from app.models.rubric import Rubric, RubricCriterion
 
 __all__ = [
@@ -21,6 +27,10 @@ __all__ = [
     "CourseEnrollment",
     "CourseTeacher",
     "EnrollmentStatus",
+    "FeedbackPriority",
+    "FeedbackReport",
+    "FeedbackReportType",
+    "FeedbackStatus",
     "LearningBand",
     "Rubric",
     "RubricCriterion",
