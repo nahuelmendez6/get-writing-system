@@ -238,3 +238,68 @@ class StudentWeeklyLinkResponse(BaseModel):
     token: str
     share_url: str
     expires_at: datetime
+
+
+class TeacherHomeworkPackItemSchema(BaseModel):
+    """Full generated HomeworkPack exposed to ADMIN / assigned TEACHER for review & edit."""
+
+    id: uuid.UUID
+    student_id: uuid.UUID
+    student_first_name: str
+    student_full_name: str
+    weekly_log_id: uuid.UUID | None = None
+    course_id: uuid.UUID | None = None
+    pack_type: HomeworkPackKind
+    day_index: int = Field(..., ge=1, le=30)
+    target_date: date
+    band_snapshot: LearningBand
+    pack_title: str
+    estimated_minutes: int
+    status: HomeworkPackStatus
+    completed_at: datetime | None = None
+    prompt_version: str | None = None
+    model_used: str | None = None
+    exercises_json: list[dict[str, Any]] = Field(default_factory=list)
+    attempts_count: int = Field(default=0, ge=0)
+    updated_at: datetime
+
+
+class CourseGeneratedPacksResponse(BaseModel):
+    """All generated HomeworkPacks for a course week for teacher review & editing."""
+
+    course_id: uuid.UUID
+    course_code: str
+    course_name: str
+    weekly_log_id: uuid.UUID
+    week_start_date: date
+    packs: list[TeacherHomeworkPackItemSchema] = Field(default_factory=list)
+
+
+class HomeworkPackUpdateRequest(BaseModel):
+    """Teacher edit request updating a generated pack's title, time, and exercises."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    pack_title: str | None = Field(default=None, min_length=1, max_length=250)
+    estimated_minutes: int | None = Field(default=None, gt=0, le=120)
+    exercises: list[dict[str, Any]] = Field(
+        ...,
+        min_length=1,
+        max_length=15,
+        description="Validated list of closed-archetype exercises (ExerciseUnion)",
+    )
+    apply_to_matching_band: bool = Field(
+        default=False,
+        description=(
+            "When True, propagates the same edited exercises to sibling packs in the "
+            "same weekly_log, day_index, and band_snapshot that have not been started."
+        ),
+    )
+
+
+class HomeworkPackUpdateResponse(BaseModel):
+    """Result of updating a generated HomeworkPack (optionally synced to band)."""
+
+    pack: TeacherHomeworkPackItemSchema
+    updated_pack_ids: list[uuid.UUID] = Field(default_factory=list)
+    skipped_started_pack_ids: list[uuid.UUID] = Field(default_factory=list)

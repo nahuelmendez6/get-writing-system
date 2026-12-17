@@ -49,6 +49,7 @@ from app.homework.seasonal_service import (
 )
 from app.homework.schemas import (
     CourseEnrollmentTeacherSchema,
+    CourseGeneratedPacksResponse,
     CourseHomeworkDashboardResponse,
     CourseRosterResponse,
     CurriculumProfileSummarySchema,
@@ -56,6 +57,8 @@ from app.homework.schemas import (
     HomeworkAnswerResultResponse,
     HomeworkAnswerSubmitRequest,
     HomeworkModuleHealthResponse,
+    HomeworkPackUpdateRequest,
+    HomeworkPackUpdateResponse,
     LearningBandUpdateRequest,
     PublicFamilyReportResponse,
     StudentHomeworkSessionResponse,
@@ -716,6 +719,60 @@ async def list_seasonal_plans(
         course_id=course_id,
         curriculum_profile_id=curriculum_profile_id,
         period_type=period_type,
+    )
+
+
+@router.get(
+    "/courses/{course_id}/packs",
+    response_model=CourseGeneratedPacksResponse,
+    status_code=status.HTTP_200_OK,
+    summary="List generated homework packs and exercises for a course week",
+    description=(
+        "Return all generated HomeworkPacks (including full exercises, answer keys, "
+        "hints, and explanations) for a course week so ADMIN or assigned TEACHER "
+        "can inspect and edit them."
+    ),
+)
+async def list_course_generated_packs(
+    course_id: uuid.UUID,
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+    current_user: Annotated[User, Depends(require_teacher_or_admin)],
+    weekly_log_id: Annotated[uuid.UUID | None, Query()] = None,
+    day_index: Annotated[int | None, Query(ge=1, le=5)] = None,
+) -> CourseGeneratedPacksResponse:
+    """List generated HomeworkPacks for a course week."""
+    return await HomeworkDashboardService.list_course_generated_packs(
+        db,
+        course_id=course_id,
+        weekly_log_id=weekly_log_id,
+        day_index=day_index,
+        current_user=current_user,
+    )
+
+
+@router.patch(
+    "/packs/{pack_id}",
+    response_model=HomeworkPackUpdateResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Edit generated exercises on a HomeworkPack",
+    description=(
+        "Validate updated exercises strictly against the 7 closed archetypes and "
+        "persist teacher edits to a non-completed HomeworkPack. Optionally propagates "
+        "changes to unstarted sibling packs in the same day and learning band."
+    ),
+)
+async def update_homework_pack(
+    pack_id: uuid.UUID,
+    payload: HomeworkPackUpdateRequest,
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+    current_user: Annotated[User, Depends(require_teacher_or_admin)],
+) -> HomeworkPackUpdateResponse:
+    """Update a generated HomeworkPack's title, estimated time, and exercises."""
+    return await HomeworkDashboardService.update_homework_pack(
+        db,
+        pack_id=pack_id,
+        payload=payload,
+        current_user=current_user,
     )
 
 

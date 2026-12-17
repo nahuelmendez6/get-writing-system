@@ -666,3 +666,177 @@ async def test_dashboard_mirror_alerts_and_family_summary_endpoints_end_to_end(
     assert (
         await async_client.get("/api/v1/homework/family-report/invalid-token")
     ).status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_teacher_can_view_and_edit_generated_homework_packs(
+    async_client: AsyncClient,
+    db_session: AsyncSession,
+) -> None:
+    """Teachers can list generated exercises, edit them, sync to same band, and validate."""
+    env = await _seed_automation_course(db_session)
+    course = env["course"]
+    log = env["log"]
+    teacher = env["teacher"]
+    other_teacher = env["other_teacher"]
+    s1, s2, s3 = env["s1"], env["s2"], env["s3"]
+    item_mustnt = env["item_mustnt"]
+
+    sample_ex = [
+        {
+            "exercise_id": "ex_mc_1",
+            "archetype": "multiple_choice",
+            "curriculum_item_code": item_mustnt.code,
+            "difficulty_band": "core",
+            "prompt": "Original AI prompt?",
+            "hint": "Check obligation vs prohibition.",
+            "explanation": "Use mustn't for prohibition.",
+            "instruction_es": None,
+            "positive_feedback": "Well done!",
+            "audio_text": None,
+            "options": ["mustn't", "don't have to", "can"],
+            "correct_option_index": 0,
+        }
+    ]
+    day_2_date = log.week_start_date + timedelta(days=1)
+    p1 = HomeworkPack(
+        student_id=s1.id,
+        weekly_log_id=log.id,
+        course_id=course.id,
+        pack_type=HomeworkPackKind.DAILY,
+        day_index=2,
+        target_date=day_2_date,
+        band_snapshot=LearningBand.CORE,
+        pack_title="Day 2 Core",
+        estimated_minutes=10,
+        exercises_json=sample_ex,
+        status=HomeworkPackStatus.READY,
+    )
+    p2 = HomeworkPack(
+        student_id=s2.id,
+        weekly_log_id=log.id,
+        course_id=course.id,
+        pack_type=HomeworkPackKind.DAILY,
+        day_index=2,
+        target_date=day_2_date,
+        band_snapshot=LearningBand.CORE,
+        pack_title="Day 2 Core",
+        estimated_minutes=10,
+        exercises_json=sample_ex,
+        status=HomeworkPackStatus.READY,
+    )
+    p3_completed = HomeworkPack(
+        student_id=s3.id,
+        weekly_log_id=log.id,
+        course_id=course.id,
+        pack_type=HomeworkPackKind.DAILY,
+        day_index=2,
+        target_date=day_2_date,
+        band_snapshot=LearningBand.CORE,
+        pack_title="Day 2 Core",
+        estimated_minutes=10,
+        exercises_json=sample_ex,
+        status=HomeworkPackStatus.COMPLETED,
+    )
+    db_session.add_all([p1, p2, p3_completed])
+    await db_session.commit()
+
+    def _headers(user: User) -> dict[str, str]:
+        tok = create_access_token(user_id=user.id, role=user.role)
+        return {"Authorization": f"Bearer {tok}"}
+
+    teacher_headers = _headers(teacher)
+    other_headers = _headers(other_teacher)
+    student_headers = _headers(s1)
+
+    # RBAC: unassigned teacher & student blocked
+    assert (
+        await async_client.get(
+            f"/api/v1/homework/courses/{course.id}/packs", headers=other_headers
+        )
+    ).status_code == 403
+    assert (
+        await async_client.get(
+            f"/api/v1/homework/courses/{course.id}/packs", headers=student_headers
+        )
+    ).status_code == 403
+
+    # Assigned teacher lists all generated packs for Day 2 with full exercise payloads
+    list_resp = await async_client.get(
+        f"/api/v1/homework/courses/{course.id}/packs",
+        params={"weekly_log_id": str(log.id), "day_index": 2},
+        headers=teacher_headers,
+    )
+    assert list_resp.status_code == 200, list_resp.text
+    listed = list_resp.json()
+    assert len(listed["packs"]) == 3
+    assert listed["packs"][0]["exercises_json"][0]["prompt"] == "Original AI prompt?"
+
+    # Invalid exercise payload rejected with 400 HOMEWORK_EXERCISE_VALIDATION_FAILED
+    bad_edit = await async_client.patch(
+        f"/api/v1/homework/packs/{p1.id}",
+        headers=teacher_headers,
+        json={
+            "exercises": [
+                {
+                    **sample_ex[0],
+                    "correct_option_index": 9,  # out of range
+                }
+            ],
+            "apply_to_matching_band": False,
+        },
+    )
+    assert bad_edit.status_code == 400
+    assert (
+        bad_edit.json()["detail"]["error_code"]
+        == "HOMEWORK_EXERCISE_VALIDATION_FAILED"
+    )
+
+    # Editing a COMPLETED pack directly returns 409 PACK_ALREADY_COMPLETED
+    completed_edit = await async_client.patch(
+        f"/api/v1/homework/packs/{p3_completed.id}",
+        headers=teacher_headers,
+        json={"exercises": sample_ex},
+    )
+    assert completed_edit.status_code == 409
+    assert completed_edit.json()["detail"]["error_code"] == "PACK_ALREADY_COMPLETED"
+
+    # Valid edit with apply_to_matching_band=True updates p1 & p2, skips p3_completed
+    updated_ex = [
+        {
+            **sample_ex[0],
+            "prompt": "Edited by Teacher: You ___ shout in the library.",
+            "hint": "Think about library rules.",
+            "options": ["mustn't", "don't have to", "should"],
+            "correct_option_index": 0,
+        }
+    ]
+    ok_edit = await async_client.patch(
+        f"/api/v1/homework/packs/{p1.id}",
+        headers=teacher_headers,
+        json={
+            "pack_title": "Day 1 Core (Revisado)",
+            "estimated_minutes": 12,
+            "exercises": updated_ex,
+            "apply_to_matching_band": True,
+        },
+    )
+    assert ok_edit.status_code == 200, ok_edit.text
+    edit_data = ok_edit.json()
+    assert edit_data["pack"]["pack_title"] == "Day 1 Core (Revisado)"
+    assert edit_data["pack"]["estimated_minutes"] == 12
+    assert (
+        edit_data["pack"]["exercises_json"][0]["prompt"]
+        == "Edited by Teacher: You ___ shout in the library."
+    )
+    assert set(edit_data["updated_pack_ids"]) == {str(p1.id), str(p2.id)}
+    assert edit_data["skipped_started_pack_ids"] == [str(p3_completed.id)]
+
+    # Verify p2 was updated in DB while p3_completed stayed untouched
+    await db_session.refresh(p2)
+    await db_session.refresh(p3_completed)
+    assert (
+        p2.exercises_json[0]["prompt"]
+        == "Edited by Teacher: You ___ shout in the library."
+    )
+    assert p3_completed.exercises_json[0]["prompt"] == "Original AI prompt?"

@@ -103,14 +103,20 @@ export interface MirrorExerciseRaw {
   difficulty_band?: string;
   prompt: string;
   hint?: string;
+  explanation?: string | null;
+  instruction_es?: string | null;
   positive_feedback?: string;
+  audio_text?: string | null;
   options?: string[];
   correct_option_index?: number;
   sentence_template?: string;
+  word_bank?: string[];
   accepted_answers?: string[];
+  scrambled_tokens?: string[];
   accepted_sentences?: string[];
   speaker_name?: string;
   speaker_line?: string;
+  text?: string;
   [key: string]: unknown;
 }
 
@@ -230,4 +236,48 @@ export interface StudentWeeklyLinkResponse {
   token: string;
   share_url: string;
   expires_at: string;
+}
+
+export interface TeacherHomeworkPackItem {
+  id: string;
+  student_id: string;
+  student_first_name: string;
+  student_full_name: string;
+  weekly_log_id: string | null;
+  course_id: string | null;
+  pack_type: HomeworkPackKind;
+  day_index: number;
+  target_date: string;
+  band_snapshot: LearningBand;
+  pack_title: string;
+  estimated_minutes: number;
+  status: HomeworkPackStatus;
+  completed_at: string | null;
+  prompt_version: string | null;
+  model_used: string | null;
+  exercises_json: MirrorExerciseRaw[];
+  attempts_count: number;
+  updated_at: string;
+}
+
+export interface CourseGeneratedPacksResponse {
+  course_id: string;
+  course_code: string;
+  course_name: string;
+  weekly_log_id: string;
+  week_start_date: string;
+  packs: TeacherHomeworkPackItem[];
+}
+
+export interface HomeworkPackUpdatePayload {
+  pack_title?: string;
+  estimated_minutes?: number;
+  exercises: MirrorExerciseRaw[];
+  apply_to_matching_band?: boolean;
+}
+
+export interface HomeworkPackUpdateResponse {
+  pack: TeacherHomeworkPackItem;
+  updated_pack_ids: string[];
+  skipped_started_pack_ids: string[];
 }

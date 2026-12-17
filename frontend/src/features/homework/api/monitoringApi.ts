@@ -5,8 +5,11 @@ import {
   resolveApiBaseUrl,
 } from './homeworkApi';
 import type {
+  CourseGeneratedPacksResponse,
   CourseHomeworkDashboardResponse,
   FamilySummaryStatus,
+  HomeworkPackUpdatePayload,
+  HomeworkPackUpdateResponse,
   PublicFamilyReportResponse,
   StudentMirrorViewResponse,
   StudentWeeklyLinkResponse,
@@ -84,6 +87,14 @@ export interface HomeworkMonitoringApiClient {
     courseId: string,
     studentId: string,
   ): Promise<ReinforcementPackSummary[]>;
+  listCourseGeneratedPacks?(
+    courseId: string,
+    params?: { weeklyLogId?: string; dayIndex?: number },
+  ): Promise<CourseGeneratedPacksResponse>;
+  updateHomeworkPack?(
+    packId: string,
+    payload: HomeworkPackUpdatePayload,
+  ): Promise<HomeworkPackUpdateResponse>;
 }
 
 export interface HttpMonitoringClientOptions {
@@ -288,6 +299,33 @@ export class HttpHomeworkMonitoringApiClient
     return this.request<ReinforcementPackSummary[]>(
       `/homework/courses/${encodeURIComponent(courseId)}/students/${encodeURIComponent(studentId)}/reinforcements`,
       { method: 'GET' },
+      true,
+    );
+  }
+
+  public async listCourseGeneratedPacks(
+    courseId: string,
+    params?: { weeklyLogId?: string; dayIndex?: number },
+  ): Promise<CourseGeneratedPacksResponse> {
+    const qs = new URLSearchParams();
+    if (params?.weeklyLogId) qs.set('weekly_log_id', params.weeklyLogId);
+    if (params?.dayIndex !== undefined)
+      qs.set('day_index', String(params.dayIndex));
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return this.request<CourseGeneratedPacksResponse>(
+      `/homework/courses/${encodeURIComponent(courseId)}/packs${suffix}`,
+      { method: 'GET' },
+      true,
+    );
+  }
+
+  public async updateHomeworkPack(
+    packId: string,
+    payload: HomeworkPackUpdatePayload,
+  ): Promise<HomeworkPackUpdateResponse> {
+    return this.request<HomeworkPackUpdateResponse>(
+      `/homework/packs/${encodeURIComponent(packId)}`,
+      { method: 'PATCH', body: JSON.stringify(payload) },
       true,
     );
   }

@@ -1762,6 +1762,16 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
                       : 'Publicar deberes de la semana'}
                   </Button>
                 )}
+
+                {publishedDays.length > 0 && selectedCourseId && (
+                  <Link
+                    to={`/homework/dashboard?tab=packs&courseId=${encodeURIComponent(selectedCourseId)}`}
+                    className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-[#0d3471]/30 bg-sky-50/70 px-3.5 py-2 text-xs font-bold text-[#0d3471] hover:bg-sky-100/80 transition-colors"
+                  >
+                    <BookOpen className="w-3.5 h-3.5" />
+                    Ver y editar ejercicios generados
+                  </Link>
+                )}
               </div>
             </div>
           </aside>

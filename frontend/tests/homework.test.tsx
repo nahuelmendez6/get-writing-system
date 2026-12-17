@@ -36,6 +36,10 @@ import {
 import { CurriculumUnitAccordion } from '../src/features/homework/components/CurriculumUnitAccordion';
 import { PublishWeeklyLogModal } from '../src/features/homework/components/PublishWeeklyLogModal';
 import { FamilySummariesTab } from '../src/features/homework/components/monitoring/FamilySummariesTab';
+import {
+  ExerciseTeacherPreview,
+  HomeworkPackEditorModal,
+} from '../src/features/homework/components/monitoring/HomeworkPackEditorModal';
 import { StudentMirrorDrawer } from '../src/features/homework/components/monitoring/StudentMirrorDrawer';
 import { BucketSortCard } from '../src/features/homework/components/player/BucketSortCard';
 import { DialogueResponseCard } from '../src/features/homework/components/player/DialogueResponseCard';
@@ -1598,4 +1602,58 @@ test('HW-FE-04 Curriculum Management UI, Draft Editor, Published Manual Editor, 
   assert.match(manualEditorHtml, /Guardar cambios en el currículo/);
   assert.match(manualEditorHtml, /En uso/);
   assert.match(manualEditorHtml, /GET2-U1/);
+
+  const packEditorHtml = renderToStaticMarkup(
+    React.createElement(HomeworkPackEditorModal, {
+      isOpen: true,
+      pack: {
+        id: 'pack-1',
+        pack_title: 'Día 1 · Practice',
+        estimated_minutes: 10,
+        day_index: 1,
+        target_date: '2026-12-14',
+        pack_type: 'daily',
+        band_snapshot: 'core',
+        status: 'ready',
+        student_full_name: 'Lucas Martín',
+        weekly_log_id: 'log-1',
+        exercises_json: [
+          {
+            exercise_id: 'ex_1',
+            archetype: 'multiple_choice',
+            curriculum_item_code: 'GET3-U1-V1',
+            difficulty_band: 'core',
+            prompt: 'You ___ run in the classroom.',
+            hint: 'Prohibition rule.',
+            options: ["mustn't", "don't have to"],
+            correct_option_index: 0,
+            positive_feedback: 'Great!',
+          },
+        ],
+      },
+      onClose: noop,
+      onSave: async () => {
+        throw new Error('noop');
+      },
+    }),
+  );
+  assert.match(packEditorHtml, /Revisar y editar ejercicios generados/);
+  assert.match(packEditorHtml, /Guardar ejercicios/);
+  assert.match(packEditorHtml, /Aplicar también a todos los alumnos de banda/);
+
+  const previewHtml = renderToStaticMarkup(
+    React.createElement(ExerciseTeacherPreview, {
+      exercise: {
+        exercise_id: 'ex_1',
+        archetype: 'multiple_choice',
+        curriculum_item_code: 'GET3-U1-V1',
+        prompt: 'You ___ run in the classroom.',
+        options: ["mustn't", "don't have to"],
+        correct_option_index: 0,
+      },
+      index: 0,
+    }),
+  );
+  assert.match(previewHtml, /You ___ run in the classroom\./);
+  assert.match(previewHtml, /mustn&#x27;t/);
 });

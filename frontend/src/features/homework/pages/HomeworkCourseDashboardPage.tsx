@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
   BarChart3,
@@ -10,10 +10,13 @@ import {
   ClipboardCheck,
   Copy,
   Eye,
+  FileEdit,
   Flame,
+  Lightbulb,
   Loader2,
   Mail,
   MessageSquare,
+  Pencil,
   Target,
   Users,
 } from 'lucide-react';
@@ -25,19 +28,28 @@ import {
   type HomeworkMonitoringApiClient,
 } from '../api/monitoringApi';
 import { FamilySummariesTab } from '../components/monitoring/FamilySummariesTab';
+import {
+  ExerciseTeacherPreview,
+  HomeworkPackEditorModal,
+  type EditablePackSummary,
+} from '../components/monitoring/HomeworkPackEditorModal';
 import { SendReinforcementModal } from '../components/monitoring/SendReinforcementModal';
 import { StudentMirrorDrawer } from '../components/monitoring/StudentMirrorDrawer';
 import type {
   CourseDashboardStudentRow,
   CourseHomeworkDashboardResponse,
   FamilySummaryBlocks,
+  HomeworkPackUpdatePayload,
+  HomeworkPackUpdateResponse,
   StudentMirrorViewResponse,
+  TeacherHomeworkPackItem,
   WeeklyFamilySummaryTeacher,
 } from '../types/monitoring';
 
 const DAY_HEADERS = ['L', 'M', 'X', 'J'] as const;
+const WEEKDAY_NAMES = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'];
 
-type DashboardTab = 'matrix' | 'families' | 'communications';
+type DashboardTab = 'matrix' | 'packs' | 'families' | 'communications';
 
 export interface HomeworkCourseDashboardPageProps {
   courseId?: string;
@@ -58,6 +70,9 @@ export const HomeworkCourseDashboardPage: React.FC<
     () => injectedClient ?? new HttpHomeworkMonitoringApiClient(),
     [injectedClient],
   );
+  const [searchParams] = useSearchParams();
+  const initialTabParam = searchParams.get('tab');
+  const initialCourseParam = searchParams.get('courseId');
 
   // Reinforcement modal state
   const [reinforcementTarget, setReinforcementTarget] = useState<{
@@ -72,7 +87,7 @@ export const HomeworkCourseDashboardPage: React.FC<
 
   const [courses, setCourses] = useState<CourseSummary[]>([]);
   const [selectedCourseId, setSelectedCourseId] = useState<string>(
-    explicitCourseId ?? initialDashboard?.course_id ?? '',
+    explicitCourseId ?? initialCourseParam ?? initialDashboard?.course_id ?? '',
   );
   const [loadingCourses, setLoadingCourses] = useState<boolean>(
     !explicitCourseId && initialDashboard === null,
@@ -82,10 +97,27 @@ export const HomeworkCourseDashboardPage: React.FC<
     useState<CourseHomeworkDashboardResponse | null>(initialDashboard);
   const [summaries, setSummaries] =
     useState<WeeklyFamilySummaryTeacher[]>(initialSummaries);
+  const [generatedPacks, setGeneratedPacks] = useState<
+    TeacherHomeworkPackItem[]
+  >([]);
+  const [packDayFilter, setPackDayFilter] = useState<'all' | number>('all');
+  const [packBandFilter, setPackBandFilter] = useState<
+    'all' | 'support' | 'core' | 'plus'
+  >('all');
+  const [editingPack, setEditingPack] = useState<{
+    pack: EditablePackSummary;
+    defaultApplyToBand: boolean;
+  } | null>(null);
   const [loading, setLoading] = useState<boolean>(initialDashboard === null);
   const [error, setError] = useState<string | null>(null);
   const [emptyWeekMessage, setEmptyWeekMessage] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<DashboardTab>('matrix');
+  const [activeTab, setActiveTab] = useState<DashboardTab>(() =>
+    initialTabParam === 'packs' ||
+    initialTabParam === 'families' ||
+    initialTabParam === 'communications'
+      ? initialTabParam
+      : 'matrix',
+  );
   const [copiedStudentId, setCopiedStudentId] = useState<string | null>(null);
   const [copyingStudentId, setCopyingStudentId] = useState<string | null>(null);
   const [copyFeedbackError, setCopyFeedbackError] = useState<string | null>(
@@ -155,14 +187,25 @@ export const HomeworkCourseDashboardPage: React.FC<
     try {
       const dash = await client.getCourseDashboard(selectedCourseId);
       setDashboard(dash);
-      const fam = await client.listFamilySummaries({
-        courseId: dash.course_id,
-        weeklyLogId: dash.weekly_log_id,
-      });
+      const [fam, packsRes] = await Promise.all([
+        client.listFamilySummaries({
+          courseId: dash.course_id,
+          weeklyLogId: dash.weekly_log_id,
+        }),
+        client.listCourseGeneratedPacks
+          ? client
+              .listCourseGeneratedPacks(dash.course_id, {
+                weeklyLogId: dash.weekly_log_id,
+              })
+              .catch(() => null)
+          : Promise.resolve(null),
+      ]);
       setSummaries(fam);
+      setGeneratedPacks(packsRes?.packs ?? []);
     } catch (err) {
       setDashboard(null);
       setSummaries([]);
+      setGeneratedPacks([]);
       if (err instanceof HomeworkApiError && err.status === 404) {
         setEmptyWeekMessage(
           'Este curso todavía no tiene un parte semanal publicado. Publica la primera semana desde Deberes IA para activar el seguimiento.',
@@ -265,6 +308,66 @@ export const HomeworkCourseDashboardPage: React.FC<
       setCopyingStudentId(null);
     }
   };
+
+  const handleSaveEditedPack = async (
+    packId: string,
+    payload: HomeworkPackUpdatePayload,
+  ): Promise<HomeworkPackUpdateResponse> => {
+    if (!client.updateHomeworkPack) {
+      throw new Error('Edición de ejercicios no disponible en este cliente.');
+    }
+    const res = await client.updateHomeworkPack(packId, payload);
+    const updatedCount = res.updated_pack_ids.length;
+    const skippedCount = res.skipped_started_pack_ids.length;
+    setReinforcementNotice(
+      updatedCount > 1
+        ? `Ejercicios guardados y aplicados a ${updatedCount} packs de la banda ${res.pack.band_snapshot.toUpperCase()}${
+            skippedCount > 0
+              ? ` (${skippedCount} ya iniciado(s) sin cambios)`
+              : ''
+          }.`
+        : `Ejercicios del pack "${res.pack.pack_title}" guardados correctamente.`,
+    );
+
+    if (dashboard && client.listCourseGeneratedPacks) {
+      const refreshedPacks = await client
+        .listCourseGeneratedPacks(dashboard.course_id, {
+          weeklyLogId: dashboard.weekly_log_id,
+        })
+        .catch(() => null);
+      if (refreshedPacks) {
+        setGeneratedPacks(refreshedPacks.packs);
+      }
+    }
+
+    if (mirrorOpen && mirrorData && dashboard) {
+      const refreshedMirror = await client
+        .getStudentMirror(
+          dashboard.course_id,
+          mirrorData.student_id,
+          dashboard.weekly_log_id,
+        )
+        .catch(() => null);
+      if (refreshedMirror) {
+        setMirrorData(refreshedMirror);
+      }
+    }
+    return res;
+  };
+
+  const filteredGeneratedPacks = useMemo(
+    () =>
+      generatedPacks.filter((p) => {
+        if (packDayFilter !== 'all' && p.day_index !== packDayFilter) {
+          return false;
+        }
+        if (packBandFilter !== 'all' && p.band_snapshot !== packBandFilter) {
+          return false;
+        }
+        return true;
+      }),
+    [generatedPacks, packBandFilter, packDayFilter],
+  );
 
   const handleSaveSummaryEdit = async (
     summaryId: string,
@@ -474,8 +577,8 @@ export const HomeworkCourseDashboardPage: React.FC<
             )}
           </section>
 
-          {/* Tabs: Seguimiento semanal vs Resúmenes para familias */}
-          <div className="inline-flex items-center gap-1.5 bg-white p-1.5 rounded-2xl border border-slate-200/90 shadow-xs">
+          {/* Tabs: Seguimiento semanal, Ejercicios generados, Resúmenes para familias, Comunicaciones */}
+          <div className="inline-flex flex-wrap items-center gap-1.5 bg-white p-1.5 rounded-2xl border border-slate-200/90 shadow-xs">
             <button
               type="button"
               onClick={() => setActiveTab('matrix')}
@@ -487,6 +590,18 @@ export const HomeworkCourseDashboardPage: React.FC<
             >
               <Users className="w-4 h-4" />
               Matriz semanal ({dashboard.students.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('packs')}
+              className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-all cursor-pointer ${
+                activeTab === 'packs'
+                  ? 'bg-sky-600 text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+              }`}
+            >
+              <FileEdit className="w-4 h-4" />
+              Ejercicios generados ({generatedPacks.length})
             </button>
             <button
               type="button"
@@ -682,6 +797,165 @@ export const HomeworkCourseDashboardPage: React.FC<
                 </table>
               </div>
             </div>
+          ) : activeTab === 'packs' ? (
+            <div className="space-y-4">
+              {/* Filters bar for generated packs */}
+              <div className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-card flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-xs font-bold text-slate-500 mr-1">
+                    Día:
+                  </span>
+                  {(['all', 1, 2, 3, 4, 5] as const).map((day) => (
+                    <button
+                      key={String(day)}
+                      type="button"
+                      onClick={() => setPackDayFilter(day)}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
+                        packDayFilter === day
+                          ? 'bg-[#0d3471] text-white'
+                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      }`}
+                    >
+                      {day === 'all'
+                        ? 'Todos'
+                        : `${WEEKDAY_NAMES[day - 1]}${day === 5 ? ' ★' : ''}`}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-xs font-bold text-slate-500 mr-1">
+                    Banda:
+                  </span>
+                  {(['all', 'support', 'core', 'plus'] as const).map((band) => (
+                    <button
+                      key={band}
+                      type="button"
+                      onClick={() => setPackBandFilter(band)}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold uppercase cursor-pointer ${
+                        packBandFilter === band
+                          ? 'bg-sky-600 text-white'
+                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      }`}
+                    >
+                      {band === 'all' ? 'Todas' : band}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {filteredGeneratedPacks.length === 0 ? (
+                <div className="bg-white border border-slate-200/90 rounded-2xl p-10 text-center space-y-2 shadow-card">
+                  <FileEdit className="w-8 h-8 text-slate-300 mx-auto" />
+                  <p className="text-sm font-bold text-slate-800">
+                    No hay ejercicios generados para el filtro seleccionado
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    Cuando publiques la semana o un día desde Deberes IA, los
+                    packs generados aparecerán aquí para revisarlos y editarlos.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {filteredGeneratedPacks.map((pack) => {
+                    const dayName =
+                      WEEKDAY_NAMES[pack.day_index - 1] ??
+                      `Día ${pack.day_index}`;
+                    const isCompleted = pack.status === 'completed';
+                    return (
+                      <div
+                        key={pack.id}
+                        className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-card"
+                      >
+                        <div className="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                          <div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#0d3471] text-white">
+                                {dayName}
+                              </span>
+                              <span className="px-2 py-0.5 rounded-md text-[11px] font-bold uppercase bg-sky-100 text-sky-900">
+                                {pack.band_snapshot}
+                              </span>
+                              <span className="text-xs font-bold text-slate-900">
+                                {pack.student_full_name}
+                              </span>
+                              <span
+                                className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                                  isCompleted
+                                    ? 'bg-emerald-100 text-emerald-800'
+                                    : pack.status === 'in_progress'
+                                      ? 'bg-amber-100 text-amber-800'
+                                      : 'bg-slate-200 text-slate-700'
+                                }`}
+                              >
+                                {pack.status}
+                              </span>
+                            </div>
+                            <p className="text-xs text-slate-600 mt-1">
+                              <strong>
+                                {pack.pack_title || 'Pack de práctica'}
+                              </strong>{' '}
+                              · {pack.exercises_json.length} ejercicios · ~
+                              {pack.estimated_minutes} min · {pack.target_date}
+                            </p>
+                          </div>
+
+                          <button
+                            type="button"
+                            disabled={isCompleted}
+                            title={
+                              isCompleted
+                                ? 'Este pack ya fue completado por el alumno'
+                                : 'Editar los ejercicios de este pack'
+                            }
+                            onClick={() =>
+                              setEditingPack({
+                                pack,
+                                defaultApplyToBand: true,
+                              })
+                            }
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-[#0d3471] text-white hover:bg-[#092754] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                            {isCompleted ? 'Completado' : 'Editar ejercicios'}
+                          </button>
+                        </div>
+
+                        <div className="divide-y divide-slate-100">
+                          {pack.exercises_json.map((ex, idx) => (
+                            <div
+                              key={`${pack.id}-${ex.exercise_id}-${idx}`}
+                              className="p-4 space-y-2"
+                            >
+                              <ExerciseTeacherPreview
+                                exercise={ex}
+                                index={idx}
+                              />
+                              {(ex.hint || ex.explanation) && (
+                                <div className="flex flex-wrap gap-2 pt-1 text-[11px]">
+                                  {ex.hint && (
+                                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200/80 text-amber-900">
+                                      <Lightbulb className="w-3 h-3 text-amber-600" />
+                                      <strong>Pista:</strong> {ex.hint}
+                                    </span>
+                                  )}
+                                  {ex.explanation && (
+                                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-slate-600">
+                                      <strong>Explicación:</strong>{' '}
+                                      {String(ex.explanation)}
+                                    </span>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           ) : activeTab === 'families' ? (
             <FamilySummariesTab
               summaries={summaries}
@@ -711,6 +985,12 @@ export const HomeworkCourseDashboardPage: React.FC<
         error={mirrorError}
         mirror={mirrorData}
         onClose={() => setMirrorOpen(false)}
+        onEditPack={(pack) =>
+          setEditingPack({
+            pack,
+            defaultApplyToBand: false,
+          })
+        }
         onSendReinforcement={
           mirrorData
             ? (itemId) => {
@@ -722,6 +1002,15 @@ export const HomeworkCourseDashboardPage: React.FC<
               }
             : undefined
         }
+      />
+
+      {/* Generated Homework Pack Visual Editor Modal */}
+      <HomeworkPackEditorModal
+        isOpen={Boolean(editingPack)}
+        pack={editingPack?.pack ?? null}
+        defaultApplyToBand={editingPack?.defaultApplyToBand ?? true}
+        onClose={() => setEditingPack(null)}
+        onSave={handleSaveEditedPack}
       />
 
       {/* Individual Reinforcement Modal */}

@@ -5,18 +5,20 @@ from collections import defaultdict
 from datetime import UTC, datetime, timedelta
 from typing import Literal
 
-from sqlalchemy import select
+from pydantic import ValidationError
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.config import settings
-from app.core.exceptions import BadRequestError, NotFoundError
+from app.core.exceptions import BadRequestError, ConflictError, NotFoundError
 from app.homework.automation_service import format_spanish_week_label
 from app.homework.email_delivery import (
     FamilyEmailSender,
     build_family_report_url,
     format_whatsapp_summary_text,
 )
+from app.homework.exercise_schemas import ExerciseUnionAdapter
 from app.homework.models import (
     FamilySummaryStatus,
     HomeworkAttempt,
@@ -32,9 +34,12 @@ from app.homework.models import (
 )
 from app.homework.monitoring_schemas import (
     CourseDashboardStudentRowSchema,
+    CourseGeneratedPacksResponse,
     CourseHomeworkDashboardResponse,
     DashboardDayCellSchema,
     FamilySummaryBlocksSchema,
+    HomeworkPackUpdateRequest,
+    HomeworkPackUpdateResponse,
     MirrorAttemptSchema,
     MirrorConceptMasterySchema,
     MirrorPackSchema,
@@ -42,6 +47,7 @@ from app.homework.monitoring_schemas import (
     StudentMirrorViewResponse,
     StudentWeeklyLinkResponse,
     TeacherAlertSchema,
+    TeacherHomeworkPackItemSchema,
     WeeklyFamilySummarySendRequest,
     WeeklyFamilySummarySendResponse,
     WeeklyFamilySummaryTeacherSchema,
@@ -444,6 +450,250 @@ class HomeworkDashboardService:
             badges=list(stats.badges_json or []) if stats is not None else [],
             packs=mirror_packs,
             srs_mastery=srs_schemas,
+        )
+
+    @classmethod
+    async def list_course_generated_packs(
+        cls,
+        db: AsyncSession,
+        *,
+        course_id: uuid.UUID,
+        weekly_log_id: uuid.UUID | None,
+        day_index: int | None,
+        current_user: User,
+    ) -> CourseGeneratedPacksResponse:
+        """List all generated HomeworkPacks for a course week for teacher review/edit."""
+        course = await HomeworkCurriculumService.assert_course_access(
+            db, course_id=course_id, current_user=current_user
+        )
+        log = await cls._resolve_weekly_log(
+            db, course_id=course.id, weekly_log_id=weekly_log_id
+        )
+
+        stmt = (
+            select(HomeworkPack, User)
+            .join(User, HomeworkPack.student_id == User.id)
+            .where(HomeworkPack.weekly_log_id == log.id)
+            .order_by(
+                HomeworkPack.day_index.asc(),
+                HomeworkPack.band_snapshot.asc(),
+                User.full_name.asc(),
+            )
+        )
+        if day_index is not None:
+            stmt = stmt.where(HomeworkPack.day_index == day_index)
+
+        rows = list((await db.execute(stmt)).all())
+        pack_ids = [row[0].id for row in rows]
+        attempt_counts: dict[uuid.UUID, int] = {}
+        if pack_ids:
+            count_stmt = (
+                select(HomeworkAttempt.pack_id, func.count(HomeworkAttempt.id))
+                .where(HomeworkAttempt.pack_id.in_(pack_ids))
+                .group_by(HomeworkAttempt.pack_id)
+            )
+            for pid, cnt in (await db.execute(count_stmt)).all():
+                attempt_counts[pid] = int(cnt)
+
+        items = [
+            TeacherHomeworkPackItemSchema(
+                id=pack.id,
+                student_id=pack.student_id,
+                student_first_name=student.first_name,
+                student_full_name=student.full_name,
+                weekly_log_id=pack.weekly_log_id,
+                course_id=pack.course_id or course.id,
+                pack_type=pack.pack_type,
+                day_index=pack.day_index,
+                target_date=pack.target_date,
+                band_snapshot=pack.band_snapshot,
+                pack_title=pack.pack_title,
+                estimated_minutes=pack.estimated_minutes,
+                status=pack.status,
+                completed_at=pack.completed_at,
+                prompt_version=pack.prompt_version,
+                model_used=pack.model_used,
+                exercises_json=list(pack.exercises_json or []),
+                attempts_count=attempt_counts.get(pack.id, 0),
+                updated_at=pack.updated_at,
+            )
+            for pack, student in rows
+        ]
+
+        return CourseGeneratedPacksResponse(
+            course_id=course.id,
+            course_code=course.code,
+            course_name=course.name,
+            weekly_log_id=log.id,
+            week_start_date=log.week_start_date,
+            packs=items,
+        )
+
+    @classmethod
+    async def update_homework_pack(
+        cls,
+        db: AsyncSession,
+        *,
+        pack_id: uuid.UUID,
+        payload: HomeworkPackUpdateRequest,
+        current_user: User,
+    ) -> HomeworkPackUpdateResponse:
+        """Validate and persist teacher edits to a generated HomeworkPack."""
+        pack = await HomeworkPackRepository.get_by_id(db, pack_id=pack_id)
+        if pack is None:
+            raise NotFoundError(
+                message="Pack de ejercicios no encontrado.",
+                details={"pack_id": str(pack_id)},
+            )
+
+        resolved_course_id = (
+            pack.course_id
+            or (pack.weekly_log.course_id if pack.weekly_log is not None else None)
+        )
+        if resolved_course_id is None:
+            raise NotFoundError(
+                message="Curso asociado al pack no encontrado.",
+                details={"pack_id": str(pack_id)},
+            )
+        await HomeworkCurriculumService.assert_course_access(
+            db, course_id=resolved_course_id, current_user=current_user
+        )
+
+        if pack.status == HomeworkPackStatus.COMPLETED:
+            raise ConflictError(
+                message=(
+                    "No se pueden editar los ejercicios de un pack que el alumno "
+                    "ya completó."
+                ),
+                error_code="PACK_ALREADY_COMPLETED",
+                details={"pack_id": str(pack.id)},
+            )
+
+        # Strictly validate every exercise against the 7 closed archetypes
+        validated_exercises: list[dict[str, object]] = []
+        seen_ids: set[str] = set()
+        validation_errors: list[str] = []
+        for idx, raw_ex in enumerate(payload.exercises):
+            try:
+                parsed = ExerciseUnionAdapter.validate_python(raw_ex)
+                if parsed.exercise_id in seen_ids:
+                    validation_errors.append(
+                        f"Ejercicio #{idx + 1}: exercise_id duplicado "
+                        f"'{parsed.exercise_id}'."
+                    )
+                    continue
+                seen_ids.add(parsed.exercise_id)
+                validated_exercises.append(parsed.model_dump(mode="json"))
+            except ValidationError as exc:
+                for err in exc.errors():
+                    loc = ".".join(str(part) for part in err["loc"])
+                    validation_errors.append(
+                        f"Ejercicio #{idx + 1} ({loc}): {err['msg']}"
+                    )
+
+        if validation_errors:
+            raise BadRequestError(
+                message=(
+                    "Uno o más ejercicios contienen errores de validación: "
+                    f"{validation_errors[0]}"
+                ),
+                error_code="HOMEWORK_EXERCISE_VALIDATION_FAILED",
+                details={"validation_errors": validation_errors},
+            )
+
+        pack.exercises_json = validated_exercises
+        if payload.pack_title is not None:
+            pack.pack_title = payload.pack_title.strip()
+        if payload.estimated_minutes is not None:
+            pack.estimated_minutes = payload.estimated_minutes
+        if pack.status in (HomeworkPackStatus.PENDING, HomeworkPackStatus.FAILED):
+            pack.status = HomeworkPackStatus.READY
+            pack.error_message = None
+
+        updated_ids: list[uuid.UUID] = [pack.id]
+        skipped_started_ids: list[uuid.UUID] = []
+
+        if payload.apply_to_matching_band and pack.weekly_log_id is not None:
+            siblings_stmt = select(HomeworkPack).where(
+                HomeworkPack.weekly_log_id == pack.weekly_log_id,
+                HomeworkPack.day_index == pack.day_index,
+                HomeworkPack.band_snapshot == pack.band_snapshot,
+                HomeworkPack.id != pack.id,
+            )
+            siblings = list((await db.execute(siblings_stmt)).scalars().all())
+            sibling_ids = [s.id for s in siblings]
+            siblings_with_attempts: set[uuid.UUID] = set()
+            if sibling_ids:
+                att_stmt = (
+                    select(HomeworkAttempt.pack_id)
+                    .where(HomeworkAttempt.pack_id.in_(sibling_ids))
+                    .distinct()
+                )
+                siblings_with_attempts = set(
+                    (await db.execute(att_stmt)).scalars().all()
+                )
+
+            for sibling in siblings:
+                if (
+                    sibling.status
+                    in (HomeworkPackStatus.IN_PROGRESS, HomeworkPackStatus.COMPLETED)
+                    or sibling.id in siblings_with_attempts
+                ):
+                    skipped_started_ids.append(sibling.id)
+                    continue
+                sibling.exercises_json = [dict(ex) for ex in validated_exercises]
+                if payload.pack_title is not None:
+                    sibling.pack_title = payload.pack_title.strip()
+                if payload.estimated_minutes is not None:
+                    sibling.estimated_minutes = payload.estimated_minutes
+                if sibling.status in (
+                    HomeworkPackStatus.PENDING,
+                    HomeworkPackStatus.FAILED,
+                ):
+                    sibling.status = HomeworkPackStatus.READY
+                    sibling.error_message = None
+                updated_ids.append(sibling.id)
+
+        await db.commit()
+        await db.refresh(pack)
+
+        student = (
+            await db.execute(select(User).where(User.id == pack.student_id))
+        ).scalar_one()
+        attempts_count = int(
+            (
+                await db.execute(
+                    select(func.count(HomeworkAttempt.id)).where(
+                        HomeworkAttempt.pack_id == pack.id
+                    )
+                )
+            ).scalar_one()
+        )
+
+        return HomeworkPackUpdateResponse(
+            pack=TeacherHomeworkPackItemSchema(
+                id=pack.id,
+                student_id=pack.student_id,
+                student_first_name=student.first_name,
+                student_full_name=student.full_name,
+                weekly_log_id=pack.weekly_log_id,
+                course_id=resolved_course_id,
+                pack_type=pack.pack_type,
+                day_index=pack.day_index,
+                target_date=pack.target_date,
+                band_snapshot=pack.band_snapshot,
+                pack_title=pack.pack_title,
+                estimated_minutes=pack.estimated_minutes,
+                status=pack.status,
+                completed_at=pack.completed_at,
+                prompt_version=pack.prompt_version,
+                model_used=pack.model_used,
+                exercises_json=list(pack.exercises_json or []),
+                attempts_count=attempts_count,
+                updated_at=pack.updated_at,
+            ),
+            updated_pack_ids=updated_ids,
+            skipped_started_pack_ids=skipped_started_ids,
         )
 
     @classmethod

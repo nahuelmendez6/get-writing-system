@@ -6,6 +6,7 @@ import {
   Flame,
   Lightbulb,
   Loader2,
+  Pencil,
   Star,
   Target,
   X,
@@ -16,6 +17,10 @@ import type {
   MirrorAttempt,
   StudentMirrorViewResponse,
 } from '../../types/monitoring';
+import {
+  ExerciseTeacherPreview,
+  type EditablePackSummary,
+} from './HomeworkPackEditorModal';
 
 interface StudentMirrorDrawerProps {
   isOpen: boolean;
@@ -24,6 +29,7 @@ interface StudentMirrorDrawerProps {
   mirror: StudentMirrorViewResponse | null;
   onClose: () => void;
   onSendReinforcement?: (curriculumItemId?: string) => void;
+  onEditPack?: (pack: EditablePackSummary) => void;
 }
 
 const MASTERY_BADGE_STYLES: Record<
@@ -74,6 +80,7 @@ export const StudentMirrorDrawer: React.FC<StudentMirrorDrawerProps> = ({
   mirror,
   onClose,
   onSendReinforcement,
+  onEditPack,
 }) => {
   if (!isOpen) {
     return null;
@@ -261,11 +268,37 @@ export const StudentMirrorDrawer: React.FC<StudentMirrorDrawerProps> = ({
                               snapshot: {pack.band_snapshot.toUpperCase()}
                             </p>
                           </div>
-                          {pack.friday_quiz_result && (
-                            <span className="px-2.5 py-1 rounded-full bg-[#0d3471] text-white text-xs font-bold">
-                              Quiz: {pack.friday_quiz_result.total_score_pct}%
-                            </span>
-                          )}
+                          <div className="flex items-center gap-2 flex-shrink-0">
+                            {pack.friday_quiz_result && (
+                              <span className="px-2.5 py-1 rounded-full bg-[#0d3471] text-white text-xs font-bold">
+                                Quiz: {pack.friday_quiz_result.total_score_pct}%
+                              </span>
+                            )}
+                            {onEditPack && pack.status !== 'completed' && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  onEditPack({
+                                    id: pack.id,
+                                    pack_title: pack.pack_title,
+                                    estimated_minutes: pack.estimated_minutes,
+                                    day_index: pack.day_index,
+                                    target_date: pack.target_date,
+                                    pack_type: pack.pack_type,
+                                    band_snapshot: pack.band_snapshot,
+                                    status: pack.status,
+                                    student_full_name: mirror.full_name,
+                                    weekly_log_id: mirror.weekly_log_id,
+                                    exercises_json: pack.exercises_json,
+                                  })
+                                }
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0d3471] text-white hover:bg-[#092754] text-[11px] font-bold cursor-pointer"
+                              >
+                                <Pencil className="w-3 h-3" />
+                                Editar ejercicios
+                              </button>
+                            )}
+                          </div>
                         </div>
 
                         <div className="divide-y divide-slate-100">
@@ -277,14 +310,10 @@ export const StudentMirrorDrawer: React.FC<StudentMirrorDrawerProps> = ({
 
                             return (
                               <div key={ex.exercise_id} className="p-4 space-y-2.5">
-                                <div className="flex items-start justify-between gap-2">
-                                  <p className="text-sm font-semibold text-slate-900">
-                                    {idx + 1}. {ex.prompt}
-                                  </p>
-                                  <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-bold uppercase flex-shrink-0">
-                                    {ex.archetype}
-                                  </span>
-                                </div>
+                                <ExerciseTeacherPreview
+                                  exercise={ex}
+                                  index={idx}
+                                />
 
                                 {ex.hint && (
                                   <p

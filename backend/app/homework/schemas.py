@@ -393,9 +393,12 @@ from app.homework.exercise_schemas import (  # noqa: E402
 # Re-export HW-BE-06 teacher monitoring, Mirror View & family report schemas
 from app.homework.monitoring_schemas import (  # noqa: E402
     CourseDashboardStudentRowSchema,
+    CourseGeneratedPacksResponse,
     CourseHomeworkDashboardResponse,
     DashboardDayCellSchema,
     FamilySummaryBlocksSchema,
+    HomeworkPackUpdateRequest,
+    HomeworkPackUpdateResponse,
     MirrorAttemptSchema,
     MirrorConceptMasterySchema,
     MirrorPackSchema,
@@ -403,6 +406,7 @@ from app.homework.monitoring_schemas import (  # noqa: E402
     StudentMirrorViewResponse,
     StudentWeeklyLinkResponse,
     TeacherAlertSchema,
+    TeacherHomeworkPackItemSchema,
     WeeklyFamilySummarySendRequest,
     WeeklyFamilySummarySendResponse,
     WeeklyFamilySummaryTeacherSchema,
@@ -450,6 +454,7 @@ __all__ = [
     "WeeklyClassLogSchema",
     "WeeklyClassLogCreateRequest",
     "WeeklyClassLogUpdateRequest",
+    "WeeklyClassLogPublishRequest",
     "WeeklyClassLogPublishResponse",
     "CourseEnrollmentPublicSchema",
     "CourseEnrollmentTeacherSchema",
@@ -518,4 +523,8 @@ __all__ = [
     "WeeklyFamilySummarySendResponse",
     "PublicFamilyReportResponse",
     "StudentWeeklyLinkResponse",
+    "TeacherHomeworkPackItemSchema",
+    "CourseGeneratedPacksResponse",
+    "HomeworkPackUpdateRequest",
+    "HomeworkPackUpdateResponse",
 ]
