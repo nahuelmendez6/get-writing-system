@@ -6,6 +6,10 @@ from dataclasses import dataclass
 from typing import Literal
 
 from app.core.config import settings
+from app.core.email_templates import (
+    load_logo_inline_images,
+    render_welcome_credentials_html,
+)
 from app.core.mailer import send_plain_text_email_async
 from app.models.academic import UserRole
 
@@ -146,10 +150,28 @@ class WelcomeEmailSender:
                 shareable_message=body,
             )
 
+        inline_images = load_logo_inline_images()
+        base_url = settings.FRONTEND_PUBLIC_BASE_URL.rstrip("/")
+        html_body = render_welcome_credentials_html(
+            greeting_name=(first_name or full_name).strip() or "Hola",
+            role_label=_ROLE_LABELS.get(role, role.value),
+            login_email=cleaned_email,
+            initial_password=initial_password,
+            student_access_code=student_access_code,
+            linked_children_lines=linked_children_lines,
+            login_url=f"{base_url}/login",
+            student_code_url=f"{base_url}/login/codigo",
+            is_student=role == UserRole.STUDENT,
+            is_parent=role == UserRole.PARENT,
+            has_logo=bool(inline_images),
+        )
+
         outcome = await send_plain_text_email_async(
             recipient_email=cleaned_email,
             subject=subject,
             body=body,
+            html_body=html_body,
+            inline_images=inline_images,
             context=f"welcome_credentials:{role.value}",
         )
 

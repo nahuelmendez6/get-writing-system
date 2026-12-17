@@ -10,8 +10,16 @@ import pytest
 
 from app.core import mailer
 from app.core.config import settings
+from app.core.email_templates import (
+    LOGO_CID,
+    load_logo_inline_images,
+    render_communication_copy_html,
+    render_family_summary_html,
+    render_welcome_credentials_html,
+)
 from app.core.student_code import generate_initial_password
 from app.core.welcome_email import WelcomeEmailSender
+from app.homework.email_delivery import FamilyEmailSender
 from app.models.academic import UserRole
 
 
@@ -188,3 +196,111 @@ async def test_welcome_email_sender_templates_and_channels(
     assert disabled.email_sent is False
     assert disabled.delivery_channel == "disabled"
     assert "Abc234XyZ9" in disabled.shareable_message
+
+
+def test_html_email_templates_brand_logo_and_xss_escaping() -> None:
+    """All branded HTML templates include Get Idiomas palette, CID logo, and escape HTML."""
+    logos = load_logo_inline_images()
+    assert len(logos) == 1
+    assert logos[0].cid == LOGO_CID
+    assert logos[0].data.startswith(b"\x89PNG")
+
+    welcome_html = render_welcome_credentials_html(
+        greeting_name="Sofía <script>alert(1)</script>",
+        role_label="Estudiante",
+        login_email="sofia@getidiomas.com",
+        initial_password="Abc234XyZ9",
+        student_access_code="GET3-SOFIA-01",
+        linked_children_lines=None,
+        login_url="https://app.getidiomas.com/login",
+        student_code_url="https://app.getidiomas.com/login/codigo",
+        is_student=True,
+        is_parent=False,
+        has_logo=True,
+    )
+    assert f"cid:{LOGO_CID}" in welcome_html
+    assert "#0d3471" in welcome_html
+    assert "#c81414" in welcome_html
+    assert "Abc234XyZ9" in welcome_html
+    assert "GET3-SOFIA-01" in welcome_html
+    assert "<script>" not in welcome_html
+    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in welcome_html
+
+    family_html = render_family_summary_html(
+        student_first_name="Lucas",
+        level_name="GET 3",
+        week_label="Semana del 14 dic",
+        blocks={
+            "what_we_worked_on": "Present simple & <bold>vocabulario</bold>",
+            "effort_and_consistency": "Completó 4 de 4 packs.",
+            "strengths_and_next_steps": "Muy bien con Phonics.",
+            "home_tip_2min": "Practicad 3 frases en la cena.",
+        },
+        report_url="https://app.getidiomas.com/family-report/tok123",
+        has_logo=True,
+    )
+    assert f"cid:{LOGO_CID}" in family_html
+    assert "Resumen semanal de Lucas" in family_html
+    assert "https://app.getidiomas.com/family-report/tok123" in family_html
+    assert "Practicad 3 frases en la cena." in family_html
+    assert "<bold>" not in family_html
+
+    comm_html = render_communication_copy_html(
+        sender_name="Laura Gómez",
+        course_name="GET 3 Martes",
+        course_code="GET3-TUE",
+        subject="Aviso importante",
+        message_body="Recordad traer el booklet.\nGracias!",
+        student_name="Lucas Martín",
+        is_private=True,
+        portal_login_url="https://app.getidiomas.com/login",
+        has_logo=True,
+    )
+    assert f"cid:{LOGO_CID}" in comm_html
+    assert "Privado" in comm_html
+    assert "Recordad traer el booklet.<br />Gracias!" in comm_html
+
+
+def test_family_email_sender_attaches_multipart_html_and_inline_logo(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """FamilyEmailSender dispatches multipart/alternative HTML with embedded PNG logo."""
+    _FakeSMTP.sent_messages = []
+    _FakeSMTP.started_tls = False
+    _FakeSMTP.logged_in = None
+    _FakeSMTP.raise_on_send = None
+
+    monkeypatch.setattr(settings, "SMTP_HOST", "smtp.example.test")
+    monkeypatch.setattr(settings, "SMTP_PORT", 587)
+    monkeypatch.setattr(settings, "SMTP_USE_TLS", True)
+    monkeypatch.setattr(settings, "SMTP_USERNAME", "user@example.test")
+    monkeypatch.setattr(settings, "SMTP_PASSWORD", "pass")
+    monkeypatch.setattr(
+        settings, "SMTP_FROM_EMAIL", "notificaciones@mail.getidiomas.com"
+    )
+    monkeypatch.setattr(smtplib, "SMTP", _FakeSMTP)
+
+    result = FamilyEmailSender.send_family_summary_email(
+        recipient_email="familia@example.test",
+        student_first_name="Mia",
+        level_name="GET 3",
+        week_label="Semana 14 dic",
+        blocks={
+            "what_we_worked_on": "Animals & have got",
+            "effort_and_consistency": "Excelente constancia",
+            "strengths_and_next_steps": "Reforzar spelling",
+            "home_tip_2min": "Preguntad 2 palabras en inglés",
+        },
+        report_url="https://app.getidiomas.com/family-report/abc",
+    )
+    assert result.email_sent is True
+    assert len(_FakeSMTP.sent_messages) == 1
+    sent_msg = _FakeSMTP.sent_messages[0]
+    assert sent_msg["From"] == "Get Idiomas <notificaciones@mail.getidiomas.com>"
+    assert sent_msg.is_multipart() is True
+
+    content_types = [part.get_content_type() for part in sent_msg.walk()]
+    assert "text/plain" in content_types
+    assert "text/html" in content_types
+    assert "image/png" in content_types
+

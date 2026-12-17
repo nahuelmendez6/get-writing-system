@@ -26,6 +26,10 @@ from app.communications.schemas import (
     UnreadCountResponse,
 )
 from app.core.config import settings
+from app.core.email_templates import (
+    load_logo_inline_images,
+    render_communication_copy_html,
+)
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
 from app.core.mailer import send_plain_text_email_async
 from app.homework.pack_service import ensure_utc
@@ -372,6 +376,19 @@ class CommunicationService:
             f"{portal_url}/login\n"
         )
 
+        inline_images = load_logo_inline_images()
+        html_body = render_communication_copy_html(
+            sender_name=sender.full_name,
+            course_name=course_name,
+            course_code=course_code,
+            subject=thread.subject,
+            message_body=message_body,
+            student_name=thread.student.full_name if thread.student else None,
+            is_private=visible_to_parent_id is not None,
+            portal_login_url=f"{portal_url}/login",
+            has_logo=bool(inline_images),
+        )
+
         sent_count = 0
         failed_count = 0
         for email_addr in recipients:
@@ -379,6 +396,8 @@ class CommunicationService:
                 recipient_email=email_addr,
                 subject=subject,
                 body=body,
+                html_body=html_body,
+                inline_images=inline_images,
                 context="communications_copy",
             )
             if outcome.sent:

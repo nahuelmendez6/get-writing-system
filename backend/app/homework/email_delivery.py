@@ -4,6 +4,10 @@ from dataclasses import dataclass
 from typing import Any
 
 from app.core.config import settings
+from app.core.email_templates import (
+    load_logo_inline_images,
+    render_family_summary_html,
+)
 from app.core.mailer import send_plain_text_email
 
 
@@ -72,10 +76,21 @@ class FamilyEmailSender:
             report_url=report_url,
         )
         subject = f"Get Idiomas · Resumen semanal de {student_first_name} ({week_label})"
+        inline_images = load_logo_inline_images()
+        html_body = render_family_summary_html(
+            student_first_name=student_first_name,
+            level_name=level_name,
+            week_label=week_label,
+            blocks=blocks,
+            report_url=report_url,
+            has_logo=bool(inline_images),
+        )
         outcome = send_plain_text_email(
             recipient_email=recipient_email,
             subject=subject,
             body=body,
+            html_body=html_body,
+            inline_images=inline_images,
             context=f"family_summary:{level_name}",
         )
         if outcome.channel == "smtp_unconfigured":
