@@ -87,12 +87,19 @@ export interface CurriculumProfileTree extends CurriculumProfileSummary {
   units: CurriculumUnitTree[];
 }
 
+export type WeekdayIndex = 1 | 2 | 3 | 4 | 5;
+
 export interface WeeklyClassLog {
   id: string;
   course_id: string;
   teacher_id: string;
   week_start_date: string; // ISO YYYY-MM-DD (Monday)
   curriculum_item_ids: string[];
+  week_item_ids?: string[];
+  day_items?: Record<string, string[]>;
+  day_notes?: Record<string, string>;
+  published_days?: number[];
+  is_full_week_published?: boolean;
   teacher_notes: string | null;
   status: WeeklyLogStatus;
   published_at: string | null;
@@ -104,15 +111,26 @@ export interface WeeklyClassLogCreatePayload {
   course_id: string;
   week_start_date: string;
   curriculum_item_ids: string[];
+  week_item_ids?: string[];
+  day_items?: Record<string, string[]>;
+  day_notes?: Record<string, string>;
   teacher_notes: string | null;
 }
 
 export interface WeeklyClassLogUpdatePayload {
   curriculum_item_ids?: string[];
+  week_item_ids?: string[];
+  day_items?: Record<string, string[]>;
+  day_notes?: Record<string, string>;
   teacher_notes?: string | null;
 }
 
+export interface WeeklyClassLogPublishPayload {
+  day_indices?: number[] | null;
+}
+
 export interface WeeklyClassLogPublishResponse extends WeeklyClassLog {
+  newly_published_days?: number[];
   generation_hook_dispatched: boolean;
 }
 

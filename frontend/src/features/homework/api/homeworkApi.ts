@@ -11,6 +11,7 @@ import type {
   StandardApiErrorPayload,
   WeeklyClassLog,
   WeeklyClassLogCreatePayload,
+  WeeklyClassLogPublishPayload,
   WeeklyClassLogPublishResponse,
   WeeklyClassLogUpdatePayload,
 } from '../types/homework';
@@ -59,7 +60,10 @@ export interface HomeworkApiClient {
     logId: string,
     payload: WeeklyClassLogUpdatePayload,
   ): Promise<WeeklyClassLog>;
-  publishWeeklyLog(logId: string): Promise<WeeklyClassLogPublishResponse>;
+  publishWeeklyLog(
+    logId: string,
+    payload?: WeeklyClassLogPublishPayload,
+  ): Promise<WeeklyClassLogPublishResponse>;
   listTeacherCourses?(): Promise<HomeworkCourseOption[]>;
   upsertSeasonalPlan?(payload: SeasonalPlanUpsertPayload): Promise<SeasonalPlan>;
   listSeasonalPlans?(params?: {
@@ -287,11 +291,19 @@ export class HttpHomeworkApiClient implements HomeworkApiClient {
 
   public publishWeeklyLog(
     logId: string,
+    payload?: WeeklyClassLogPublishPayload,
   ): Promise<WeeklyClassLogPublishResponse> {
+    const hasDays =
+      payload !== undefined &&
+      payload.day_indices !== undefined &&
+      payload.day_indices !== null;
     return this.request<WeeklyClassLogPublishResponse>(
       `/api/v1/homework/weekly-logs/${encodeURIComponent(logId)}/publish`,
       {
         method: 'POST',
+        ...(hasDays
+          ? { body: JSON.stringify({ day_indices: payload.day_indices }) }
+          : {}),
       },
     );
   }

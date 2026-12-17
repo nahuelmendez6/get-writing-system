@@ -804,3 +804,146 @@ async def test_openapi_exposes_all_hw_be_02_endpoints(
     ]
     for path in expected_paths:
         assert path in paths, f"Missing OpenAPI path: {path}"
+
+
+@pytest.mark.asyncio
+async def test_flexible_day_by_day_marking_and_progressive_publishing(
+    async_client: AsyncClient,
+    hw_env: HomeworkTestFixtures,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Verify teachers can mark & publish topics day-by-day while keeping full-week mode."""
+    day_hook_calls: list[dict[str, object]] = []
+
+    def fake_days_hook(
+        *,
+        weekly_log_id: uuid.UUID,
+        course_id: uuid.UUID,
+        day_indices: list[int],
+        item_count: int,
+    ) -> bool:
+        day_hook_calls.append(
+            {
+                "weekly_log_id": weekly_log_id,
+                "course_id": course_id,
+                "day_indices": day_indices,
+                "item_count": item_count,
+            }
+        )
+        return True
+
+    monkeypatch.setattr(
+        "app.homework.services.on_weekly_log_days_published", fake_days_hook
+    )
+
+    headers = hw_env.auth_headers(hw_env.assigned_teacher)
+    item1, item2, item3 = hw_env.get3_items[0], hw_env.get3_items[1], hw_env.get3_items[2]
+
+    # 1. Create draft with day-specific topics for Monday (day 1) & daily note
+    create_resp = await async_client.post(
+        "/api/v1/homework/weekly-logs",
+        headers=headers,
+        json={
+            "course_id": str(hw_env.course.id),
+            "week_start_date": "2026-11-16",
+            "week_item_ids": [],
+            "day_items": {"1": [str(item1.id)]},
+            "day_notes": {"1": "Repasar vocabulario de lunes"},
+            "teacher_notes": "Enfoque semanal general",
+        },
+    )
+    assert create_resp.status_code == 201, create_resp.text
+    log_data = create_resp.json()
+    log_id = log_data["id"]
+    assert log_data["status"] == "draft"
+    assert log_data["published_days"] == []
+    assert log_data["is_full_week_published"] is False
+    assert log_data["week_item_ids"] == []
+    assert log_data["day_items"] == {"1": [str(item1.id)]}
+    assert log_data["day_notes"] == {"1": "Repasar vocabulario de lunes"}
+    assert log_data["curriculum_item_ids"] == [str(item1.id)]
+
+    # 2. Publishing Tuesday (day 2) without items for day 2 or week-level fails cleanly
+    empty_tue = await async_client.post(
+        f"/api/v1/homework/weekly-logs/{log_id}/publish",
+        headers=headers,
+        json={"day_indices": [2]},
+    )
+    assert empty_tue.status_code == 409
+    assert empty_tue.json()["detail"]["error_code"] == "WEEKLY_LOG_DAY_EMPTY_ITEMS"
+
+    # 3. Publish ONLY Monday (day 1)
+    pub_mon = await async_client.post(
+        f"/api/v1/homework/weekly-logs/{log_id}/publish",
+        headers=headers,
+        json={"day_indices": [1]},
+    )
+    assert pub_mon.status_code == 200, pub_mon.text
+    mon_data = pub_mon.json()
+    assert mon_data["status"] == "published"
+    assert mon_data["published_days"] == [1]
+    assert mon_data["newly_published_days"] == [1]
+    assert mon_data["is_full_week_published"] is False
+    assert len(day_hook_calls) == 1
+    assert day_hook_calls[0]["day_indices"] == [1]
+
+    # 4. Publishing Monday again is rejected with WEEKLY_LOG_ALREADY_PUBLISHED
+    pub_mon_dup = await async_client.post(
+        f"/api/v1/homework/weekly-logs/{log_id}/publish",
+        headers=headers,
+        json={"day_indices": [1]},
+    )
+    assert pub_mon_dup.status_code == 409
+    assert pub_mon_dup.json()["detail"]["error_code"] == "WEEKLY_LOG_ALREADY_PUBLISHED"
+
+    # 5. Later on Wednesday, teacher adds Wednesday topics (day 3) + publishes Wednesday
+    patch_wed = await async_client.patch(
+        f"/api/v1/homework/weekly-logs/{log_id}",
+        headers=headers,
+        json={
+            "day_items": {
+                "1": [str(item1.id)],
+                "3": [str(item2.id), str(item3.id)],
+            },
+            "day_notes": {
+                "1": "Repasar vocabulario de lunes",
+                "3": "Reforzar estructuras de miércoles",
+            },
+        },
+    )
+    assert patch_wed.status_code == 200, patch_wed.text
+    assert patch_wed.json()["day_items"] == {
+        "1": [str(item1.id)],
+        "3": [str(item2.id), str(item3.id)],
+    }
+
+    pub_wed = await async_client.post(
+        f"/api/v1/homework/weekly-logs/{log_id}/publish",
+        headers=headers,
+        json={"day_indices": [3]},
+    )
+    assert pub_wed.status_code == 200, pub_wed.text
+    assert pub_wed.json()["published_days"] == [1, 3]
+    assert pub_wed.json()["newly_published_days"] == [3]
+    assert len(day_hook_calls) == 2
+    assert day_hook_calls[1]["day_indices"] == [3]
+
+    # 6. Publishing the rest of the week (no body -> full week) publishes [2, 4, 5]
+    pub_rest = await async_client.post(
+        f"/api/v1/homework/weekly-logs/{log_id}/publish",
+        headers=headers,
+    )
+    assert pub_rest.status_code == 200, pub_rest.text
+    rest_data = pub_rest.json()
+    assert rest_data["published_days"] == [1, 2, 3, 4, 5]
+    assert rest_data["newly_published_days"] == [2, 4, 5]
+    assert rest_data["is_full_week_published"] is True
+    assert day_hook_calls[2]["day_indices"] == [2, 4, 5]
+
+    # 7. Calling full-week publish again now returns 409 WEEKLY_LOG_ALREADY_PUBLISHED
+    pub_again = await async_client.post(
+        f"/api/v1/homework/weekly-logs/{log_id}/publish",
+        headers=headers,
+    )
+    assert pub_again.status_code == 409
+    assert pub_again.json()["detail"]["error_code"] == "WEEKLY_LOG_ALREADY_PUBLISHED"

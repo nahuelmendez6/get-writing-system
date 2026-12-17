@@ -21,12 +21,14 @@ from app.homework.repositories import (
 
 async def _run_generate_initial_weekly_packs(
     weekly_log_id: uuid.UUID,
+    day_indices: list[int] | None = None,
 ) -> dict[str, Any]:
     async with task_db_session() as session:
         service = HomeworkPackGenerationService
         batch_result = await service.generate_initial_weekly_packs(
             session,
             weekly_log_id=weekly_log_id,
+            day_indices=day_indices,
         )
         return batch_result.to_summary_dict()
 
@@ -109,15 +111,18 @@ async def _run_ingest_curriculum_documents(job_id: uuid.UUID) -> dict[str, Any]:
 def generate_initial_weekly_packs(
     self: Any,
     weekly_log_id: str,
+    day_indices: list[int] | None = None,
 ) -> dict[str, Any]:
-    """Generate WeeklyAccessTokens and Day-1 HomeworkPacks upon weekly log publish."""
+    """Generate WeeklyAccessTokens and HomeworkPacks for Day 1 or requested days."""
     parsed_log_id = uuid.UUID(weekly_log_id)
     logger.info(
         "Starting Celery task generate_initial_weekly_packs",
-        extra={"weekly_log_id": weekly_log_id},
+        extra={"weekly_log_id": weekly_log_id, "day_indices": day_indices},
     )
     try:
-        return asyncio.run(_run_generate_initial_weekly_packs(parsed_log_id))
+        return asyncio.run(
+            _run_generate_initial_weekly_packs(parsed_log_id, day_indices=day_indices)
+        )
     except Exception as exc:
         logger.error(
             "Error in Celery task generate_initial_weekly_packs",

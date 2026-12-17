@@ -99,7 +99,7 @@ export interface WeeklyDayProgress {
   day_index: number;
   target_date: string;
   pack_type: HomeworkPackKind;
-  status: HomeworkPackStatus | 'not_generated';
+  status: HomeworkPackStatus | 'not_generated' | 'not_published';
   completed_at: string | null;
 }
 

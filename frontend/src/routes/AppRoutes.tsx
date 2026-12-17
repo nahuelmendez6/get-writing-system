@@ -182,11 +182,11 @@ export const AppRoutes: React.FC = () => {
           }
         />
 
-        {/* Curriculum & Booklets Management (ADMIN & SUPERADMIN) */}
+        {/* Curriculum & Booklets Management (SUPERADMIN, ADMIN & TEACHER) */}
         <Route
           path="curriculum"
           element={
-            isAdmin ? (
+            isStaff ? (
               <CurriculumManagementPage />
             ) : (
               <Navigate to={defaultHomePath} replace />

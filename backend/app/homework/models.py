@@ -389,6 +389,18 @@ class WeeklyClassLog(BaseModel):
         DateTime(timezone=True),
         nullable=True,
     )
+    published_days_json: Mapped[list[int]] = mapped_column(
+        JSON().with_variant(JSONB(), "postgresql"),
+        default=list,
+        server_default="[]",
+        nullable=False,
+    )
+    day_notes_json: Mapped[dict[str, str]] = mapped_column(
+        JSON().with_variant(JSONB(), "postgresql"),
+        default=dict,
+        server_default="{}",
+        nullable=False,
+    )
 
     course: Mapped["Course"] = relationship(
         "Course",
@@ -417,19 +429,94 @@ class WeeklyClassLog(BaseModel):
 
     @property
     def curriculum_item_ids(self) -> list[uuid.UUID]:
-        """Return ordered list of curriculum item UUIDs associated with this log."""
-        return [link.curriculum_item_id for link in self.log_items]
+        """Return deduplicated ordered list of curriculum item UUIDs in this log."""
+        return list(dict.fromkeys(link.curriculum_item_id for link in self.log_items))
+
+    @property
+    def week_item_ids(self) -> list[uuid.UUID]:
+        """Return week-level curriculum item UUIDs (day_index is None)."""
+        return list(
+            dict.fromkeys(
+                link.curriculum_item_id
+                for link in self.log_items
+                if link.day_index is None
+            )
+        )
+
+    @property
+    def day_items(self) -> dict[int, list[uuid.UUID]]:
+        """Return mapping of day_index (1..5) to ordered curriculum item UUIDs."""
+        grouped: dict[int, list[uuid.UUID]] = {}
+        for link in self.log_items:
+            if link.day_index is not None and 1 <= link.day_index <= 5:
+                bucket = grouped.setdefault(link.day_index, [])
+                if link.curriculum_item_id not in bucket:
+                    bucket.append(link.curriculum_item_id)
+        return dict(sorted(grouped.items()))
+
+    @property
+    def day_notes(self) -> dict[int, str]:
+        """Return mapping of day_index (1..5) to optional daily teacher focus note."""
+        parsed: dict[int, str] = {}
+        for raw_key, value in (self.day_notes_json or {}).items():
+            try:
+                day_idx = int(raw_key)
+            except (TypeError, ValueError):
+                continue
+            if 1 <= day_idx <= 5 and isinstance(value, str) and value.strip():
+                parsed[day_idx] = value
+        return dict(sorted(parsed.items()))
+
+    @property
+    def published_days(self) -> list[int]:
+        """Return sorted list of published day_index values (1..5).
+
+        Backward compatibility: legacy published logs with an empty
+        ``published_days_json`` are treated as full-week published ``[1, 2, 3, 4, 5]``.
+        """
+        if self.status != WeeklyLogStatus.PUBLISHED:
+            return []
+        raw_days = self.published_days_json or []
+        valid_days = sorted(
+            {
+                int(day)
+                for day in raw_days
+                if isinstance(day, int) and 1 <= day <= 5
+            }
+        )
+        return valid_days if valid_days else [1, 2, 3, 4, 5]
+
+    @property
+    def is_full_week_published(self) -> bool:
+        """Return True when all 5 weekdays (Mon-Fri) are published."""
+        return self.published_days == [1, 2, 3, 4, 5]
 
 
 class WeeklyLogItem(BaseModel):
-    """Normalized bridge table linking WeeklyClassLog to CurriculumItem."""
+    """Normalized bridge table linking WeeklyClassLog to CurriculumItem (week or day)."""
 
     __tablename__ = "weekly_log_items"
     __table_args__ = (
-        UniqueConstraint(
+        CheckConstraint(
+            "day_index IS NULL OR (day_index >= 1 AND day_index <= 5)",
+            name="ck_weekly_log_items_day_index_range",
+        ),
+        Index(
+            "uq_weekly_log_items_log_item_week",
             "weekly_log_id",
             "curriculum_item_id",
-            name="uq_weekly_log_items_log_item",
+            unique=True,
+            sqlite_where=text("day_index IS NULL"),
+            postgresql_where=text("day_index IS NULL"),
+        ),
+        Index(
+            "uq_weekly_log_items_log_item_day",
+            "weekly_log_id",
+            "curriculum_item_id",
+            "day_index",
+            unique=True,
+            sqlite_where=text("day_index IS NOT NULL"),
+            postgresql_where=text("day_index IS NOT NULL"),
         ),
     )
 
@@ -443,6 +530,11 @@ class WeeklyLogItem(BaseModel):
         PG_UUID(as_uuid=True),
         ForeignKey("curriculum_items.id", ondelete="RESTRICT"),
         nullable=False,
+        index=True,
+    )
+    day_index: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True,
         index=True,
     )
 

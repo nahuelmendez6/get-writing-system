@@ -215,3 +215,65 @@ class CurriculumJsonImportResponse(BaseModel):
     validation_errors: list[str] = Field(default_factory=list)
     profile_id: uuid.UUID | None = None
     assigned_course_id: uuid.UUID | None = None
+
+
+class CurriculumProfileEditorResponse(BaseModel):
+    """Published curriculum payload prepared for manual editing in web UI."""
+
+    profile_id: uuid.UUID
+    seed_json: CurriculumSeedSchema
+    existing_unit_codes: list[str] = Field(default_factory=list)
+    existing_item_codes: list[str] = Field(default_factory=list)
+    protected_unit_codes: list[str] = Field(
+        default_factory=list,
+        description=(
+            "Units containing items referenced in weekly logs/attempts/mastery "
+            "(editable, but cannot be deleted)."
+        ),
+    )
+    protected_item_codes: list[str] = Field(
+        default_factory=list,
+        description=(
+            "Items referenced in weekly logs/attempts/mastery "
+            "(editable, but cannot be deleted)."
+        ),
+    )
+    updated_at: datetime
+
+
+class CurriculumProfileManualUpdateRequest(BaseModel):
+    """PUT payload to manually modify an already-published CurriculumProfile."""
+
+    seed_json: dict[str, Any] = Field(
+        ...,
+        description="Updated CurriculumSeedSchema JSON object for this profile.",
+    )
+    delete_removed: bool = Field(
+        default=True,
+        description=(
+            "When True, deletes units/items omitted from seed_json if they are "
+            "not referenced in student/teacher history."
+        ),
+    )
+
+
+class CurriculumProfileManualUpdateResponse(BaseModel):
+    """Result of manually updating a published curriculum profile."""
+
+    profile_id: uuid.UUID
+    load_report: SeedLoadReport
+    deleted_unit_codes: list[str] = Field(default_factory=list)
+    deleted_item_codes: list[str] = Field(default_factory=list)
+    protected_unit_codes: list[str] = Field(default_factory=list)
+    protected_item_codes: list[str] = Field(default_factory=list)
+    seed_json: CurriculumSeedSchema
+    updated_at: datetime
+
+
+class CourseCurriculumProfileUpdateRequest(BaseModel):
+    """Payload allowing ADMIN or assigned TEACHER to link/unlink a course profile."""
+
+    curriculum_profile_id: uuid.UUID | None = Field(
+        default=None,
+        description="CurriculumProfile UUID to link to this course, or null to unlink.",
+    )

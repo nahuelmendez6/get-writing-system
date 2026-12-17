@@ -2,7 +2,7 @@ import uuid
 from datetime import date, datetime
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.homework.models import CurriculumItemType, UnitType, WeeklyLogStatus
 from app.models.academic import EnrollmentStatus, LearningBand
@@ -104,6 +104,7 @@ class CurriculumProfileSummarySchema(BaseModel):
     age_min: int = Field(..., ge=3)
     age_max: int = Field(..., ge=3)
     cefr_level: str
+    hint_language: str = "es"
     session_minutes_target: int = Field(..., gt=0)
     exercises_per_daily_pack: int = Field(..., gt=0)
     exercises_per_friday_quiz: int = Field(..., gt=0)
@@ -126,6 +127,42 @@ class CurriculumProfileTreeSchema(CurriculumProfileSummarySchema):
     units: list[CurriculumUnitTreeSchema] = Field(default_factory=list)
 
 
+def _validate_day_items_map(
+    value: dict[int, list[uuid.UUID]] | None,
+) -> dict[int, list[uuid.UUID]] | None:
+    if value is None:
+        return None
+    normalized: dict[int, list[uuid.UUID]] = {}
+    for day_key, item_ids in value.items():
+        if day_key < 1 or day_key > 5:
+            raise ValueError(
+                f"Invalid day_index '{day_key}'. Allowed values: 1 (Mon) .. 5 (Fri)."
+            )
+        normalized[day_key] = list(dict.fromkeys(item_ids))
+    return dict(sorted(normalized.items()))
+
+
+def _validate_day_notes_map(
+    value: dict[int, str] | None,
+) -> dict[int, str] | None:
+    if value is None:
+        return None
+    normalized: dict[int, str] = {}
+    for day_key, note in value.items():
+        if day_key < 1 or day_key > 5:
+            raise ValueError(
+                f"Invalid day_index '{day_key}'. Allowed values: 1 (Mon) .. 5 (Fri)."
+            )
+        if len(note) > 2000:
+            raise ValueError(
+                f"Daily note for day {day_key} exceeds maximum length of 2000 chars."
+            )
+        cleaned = note.strip()
+        if cleaned:
+            normalized[day_key] = cleaned
+    return dict(sorted(normalized.items()))
+
+
 class WeeklyClassLogSchema(BaseModel):
     """Serialized representation of a teacher's WeeklyClassLog."""
 
@@ -136,6 +173,11 @@ class WeeklyClassLogSchema(BaseModel):
     teacher_id: uuid.UUID
     week_start_date: date
     curriculum_item_ids: list[uuid.UUID] = Field(default_factory=list)
+    week_item_ids: list[uuid.UUID] = Field(default_factory=list)
+    day_items: dict[int, list[uuid.UUID]] = Field(default_factory=dict)
+    day_notes: dict[int, str] = Field(default_factory=dict)
+    published_days: list[int] = Field(default_factory=list)
+    is_full_week_published: bool = Field(default=False)
     teacher_notes: str | None = None
     status: WeeklyLogStatus
     published_at: datetime | None = None
@@ -150,7 +192,22 @@ class WeeklyClassLogCreateRequest(BaseModel):
     week_start_date: date = Field(..., description="Monday date of the target week")
     curriculum_item_ids: list[uuid.UUID] = Field(
         default_factory=list,
-        description="Selected curriculum item UUIDs covered during the week",
+        description=(
+            "Week-level curriculum item UUIDs covered during the week "
+            "(backward-compatible with full-week mode)"
+        ),
+    )
+    week_item_ids: list[uuid.UUID] | None = Field(
+        default=None,
+        description="Explicit week-level item UUIDs (applies to all days 1..5)",
+    )
+    day_items: dict[int, list[uuid.UUID]] | None = Field(
+        default=None,
+        description="Optional per-day curriculum item UUIDs keyed by 1 (Mon)..5 (Fri)",
+    )
+    day_notes: dict[int, str] | None = Field(
+        default=None,
+        description="Optional per-day teacher focus notes keyed by 1 (Mon)..5 (Fri)",
     )
     teacher_notes: str | None = Field(
         default=None,
@@ -158,13 +215,39 @@ class WeeklyClassLogCreateRequest(BaseModel):
         description="Optional weekly pedagogical focus or common class errors",
     )
 
+    @field_validator("day_items")
+    @classmethod
+    def validate_day_items(
+        cls, value: dict[int, list[uuid.UUID]] | None
+    ) -> dict[int, list[uuid.UUID]] | None:
+        return _validate_day_items_map(value)
+
+    @field_validator("day_notes")
+    @classmethod
+    def validate_day_notes(
+        cls, value: dict[int, str] | None
+    ) -> dict[int, str] | None:
+        return _validate_day_notes_map(value)
+
 
 class WeeklyClassLogUpdateRequest(BaseModel):
     """Payload for partial/controlled updates to a WeeklyClassLog."""
 
     curriculum_item_ids: list[uuid.UUID] | None = Field(
         default=None,
-        description="Replacement list of curriculum item UUIDs",
+        description="Replacement list of week-level curriculum item UUIDs",
+    )
+    week_item_ids: list[uuid.UUID] | None = Field(
+        default=None,
+        description="Replacement list of explicit week-level curriculum item UUIDs",
+    )
+    day_items: dict[int, list[uuid.UUID]] | None = Field(
+        default=None,
+        description="Replacement per-day curriculum item map keyed by 1..5",
+    )
+    day_notes: dict[int, str] | None = Field(
+        default=None,
+        description="Replacement per-day teacher focus notes keyed by 1..5",
     )
     teacher_notes: str | None = Field(
         default=None,
@@ -172,10 +255,54 @@ class WeeklyClassLogUpdateRequest(BaseModel):
         description="Updated teacher notes (explicit null clears notes)",
     )
 
+    @field_validator("day_items")
+    @classmethod
+    def validate_day_items(
+        cls, value: dict[int, list[uuid.UUID]] | None
+    ) -> dict[int, list[uuid.UUID]] | None:
+        return _validate_day_items_map(value)
+
+    @field_validator("day_notes")
+    @classmethod
+    def validate_day_notes(
+        cls, value: dict[int, str] | None
+    ) -> dict[int, str] | None:
+        return _validate_day_notes_map(value)
+
+
+class WeeklyClassLogPublishRequest(BaseModel):
+    """Optional payload to publish specific weekday(s) or the entire week."""
+
+    day_indices: list[int] | None = Field(
+        default=None,
+        description=(
+            "Optional list of weekday indices (1=Mon..5=Fri) to publish. "
+            "Omit or send null to publish the full week (1..5)."
+        ),
+    )
+
+    @field_validator("day_indices")
+    @classmethod
+    def validate_day_indices(cls, value: list[int] | None) -> list[int] | None:
+        if value is None:
+            return None
+        if len(value) == 0:
+            raise ValueError("day_indices must contain at least one weekday (1..5).")
+        for day_idx in value:
+            if day_idx < 1 or day_idx > 5:
+                raise ValueError(
+                    f"Invalid day_index '{day_idx}'. Allowed values: 1..5."
+                )
+        return sorted(set(value))
+
 
 class WeeklyClassLogPublishResponse(WeeklyClassLogSchema):
-    """Response returned when a WeeklyClassLog is published."""
+    """Response returned when a WeeklyClassLog (or specific days) is published."""
 
+    newly_published_days: list[int] = Field(
+        default_factory=list,
+        description="Weekday indices (1..5) transitioned to published in this request",
+    )
     generation_hook_dispatched: bool = Field(
         default=False,
         description=(

@@ -15,12 +15,16 @@ from app.core.security import require_role
 from app.homework.answer_service import HomeworkAnswerService
 from app.homework.dashboard_service import HomeworkDashboardService
 from app.homework.ingestion_schemas import (
+    CourseCurriculumProfileUpdateRequest,
     CurriculumIngestionDraftUpdateRequest,
     CurriculumIngestionJobDetailSchema,
     CurriculumIngestionJobSummarySchema,
     CurriculumIngestionPublishResponse,
     CurriculumJsonImportRequest,
     CurriculumJsonImportResponse,
+    CurriculumProfileEditorResponse,
+    CurriculumProfileManualUpdateRequest,
+    CurriculumProfileManualUpdateResponse,
 )
 from app.homework.ingestion_service import (
     CurriculumIngestionService,
@@ -59,6 +63,7 @@ from app.homework.schemas import (
     StudentWeeklyLinkResponse,
     TeacherAlertSchema,
     WeeklyClassLogCreateRequest,
+    WeeklyClassLogPublishRequest,
     WeeklyClassLogPublishResponse,
     WeeklyClassLogSchema,
     WeeklyClassLogUpdateRequest,
@@ -154,6 +159,38 @@ async def get_curriculum_profile_tree(
         current_user=current_user,
         course_id=course_id,
     )
+
+
+@router.patch(
+    "/courses/{course_id}/curriculum-profile",
+    status_code=status.HTTP_200_OK,
+    summary="Assign or unlink a curriculum profile on a course (ADMIN or assigned TEACHER)",
+    description=(
+        "Link or unlink a CurriculumProfile for a course. Allowed for ADMIN, "
+        "SUPERADMIN, and TEACHER users assigned to the course."
+    ),
+)
+async def assign_course_curriculum_profile(
+    course_id: uuid.UUID,
+    payload: CourseCurriculumProfileUpdateRequest,
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+    current_user: Annotated[User, Depends(require_teacher_or_admin)],
+) -> dict[str, str | None]:
+    """Link or unlink a CurriculumProfile on a course."""
+    course = await HomeworkCurriculumService.assign_course_curriculum_profile(
+        db,
+        course_id=course_id,
+        curriculum_profile_id=payload.curriculum_profile_id,
+        current_user=current_user,
+    )
+    return {
+        "course_id": str(course.id),
+        "curriculum_profile_id": (
+            str(course.curriculum_profile_id)
+            if course.curriculum_profile_id is not None
+            else None
+        ),
+    }
 
 
 @router.get(
@@ -305,23 +342,26 @@ async def update_weekly_log(
     "/weekly-logs/{log_id}/publish",
     response_model=WeeklyClassLogPublishResponse,
     status_code=status.HTTP_200_OK,
-    summary="Publish weekly class log",
+    summary="Publish weekly class log (full week or specific days)",
     description=(
-        "Validate at least 1 curriculum item is selected, transition status to "
-        "published, record published_at in UTC, and invoke the post-publish hook "
-        "prepared for Celery dispatch in HW-BE-03."
+        "Validate selected curriculum items, publish either the full week (1..5 "
+        "when body is omitted or day_indices is null) or specific weekday(s) "
+        "(1=Mon..5=Fri), record published_at in UTC, and invoke the Celery "
+        "pack-generation hook."
     ),
 )
 async def publish_weekly_log(
     log_id: uuid.UUID,
     db: Annotated[AsyncSession, Depends(get_db_session)],
     current_user: Annotated[User, Depends(require_teacher_or_admin)],
+    payload: WeeklyClassLogPublishRequest | None = None,
 ) -> WeeklyClassLogPublishResponse:
-    """Publish a draft WeeklyClassLog and trigger the post-publish dispatch hook."""
+    """Publish a WeeklyClassLog (full week or specific days) and trigger Celery."""
     return await HomeworkCurriculumService.publish_weekly_log(
         db,
         log_id=log_id,
         current_user=current_user,
+        day_indices=payload.day_indices if payload is not None else None,
     )
 
 
@@ -829,7 +869,7 @@ async def get_public_family_report(
 
 
 # ---------------------------------------------------------------------------
-# ADMIN-only Curriculum Ingestion, Draft Review, Import & Export (HW-BE-07)
+# Staff (ADMIN & TEACHER) Curriculum Ingestion, Manual Edit, Import & Export
 # ---------------------------------------------------------------------------
 
 
@@ -842,12 +882,12 @@ async def get_public_family_report(
         "Accepts multipart/form-data containing 1-10 PDF/DOCX/TXT/MD files and "
         "profile metadata JSON. Stages temporary files, enqueues Celery processing "
         "(purging temporary files in finally), and returns 202 Accepted with job_id. "
-        "Strictly restricted to ADMIN role."
+        "Available to ADMIN, SUPERADMIN, and TEACHER roles."
     ),
 )
 async def create_curriculum_ingestion_job(
     db: Annotated[AsyncSession, Depends(get_db_session)],
-    current_user: Annotated[User, Depends(require_admin)],
+    current_user: Annotated[User, Depends(require_teacher_or_admin)],
     files: Annotated[list[UploadFile], File(description="1-10 curriculum documents")],
     profile_metadata: Annotated[
         str,
@@ -879,7 +919,7 @@ async def create_curriculum_ingestion_job(
         ),
     ] = None,
 ) -> CurriculumIngestionJobDetailSchema:
-    """Create and enqueue an asynchronous AI curriculum ingestion job (ADMIN only)."""
+    """Create and enqueue an asynchronous AI curriculum ingestion job (ADMIN/TEACHER)."""
     try:
         raw_meta = json.loads(profile_metadata)
         profile_schema = CurriculumProfileSeedSchema.model_validate(raw_meta)
@@ -924,12 +964,12 @@ async def create_curriculum_ingestion_job(
     status_code=status.HTTP_200_OK,
     summary="List recent curriculum ingestion jobs",
     description=(
-        "List recent curriculum ingestion jobs ordered newest first (ADMIN only)."
+        "List recent curriculum ingestion jobs ordered newest first (ADMIN/TEACHER)."
     ),
 )
 async def list_curriculum_ingestion_jobs(
     db: Annotated[AsyncSession, Depends(get_db_session)],
-    _current_user: Annotated[User, Depends(require_admin)],
+    current_user: Annotated[User, Depends(require_teacher_or_admin)],
     limit: Annotated[int, Query(ge=1, le=100)] = 30,
     course_id: Annotated[
         uuid.UUID | None,
@@ -938,7 +978,7 @@ async def list_curriculum_ingestion_jobs(
 ) -> list[CurriculumIngestionJobSummarySchema]:
     """Return recent curriculum ingestion jobs."""
     return await CurriculumIngestionService.list_jobs(
-        db, limit=limit, course_id=course_id
+        db, limit=limit, course_id=course_id, current_user=current_user
     )
 
 
@@ -949,13 +989,13 @@ async def list_curriculum_ingestion_jobs(
     summary="Get curriculum ingestion job status, draft JSON, warnings and DB diff",
     description=(
         "Return full job detail including editable draft_json, extraction_summary, "
-        "warnings, validation_errors, and live diff preview against DB (ADMIN only)."
+        "warnings, validation_errors, and live diff preview against DB (ADMIN/TEACHER)."
     ),
 )
 async def get_curriculum_ingestion_job(
     job_id: uuid.UUID,
     db: Annotated[AsyncSession, Depends(get_db_session)],
-    _current_user: Annotated[User, Depends(require_admin)],
+    _current_user: Annotated[User, Depends(require_teacher_or_admin)],
 ) -> CurriculumIngestionJobDetailSchema:
     """Fetch a single CurriculumIngestionJob with live diff preview."""
     return await CurriculumIngestionService.get_job_detail(db, job_id=job_id)
@@ -967,15 +1007,15 @@ async def get_curriculum_ingestion_job(
     status_code=status.HTTP_200_OK,
     summary="Save and live-validate edited curriculum ingestion draft",
     description=(
-        "Persist coordinator edits to draft_json, re-validate against "
-        "CurriculumSeedSchema, and return updated diff preview (ADMIN only)."
+        "Persist staff edits to draft_json, re-validate against "
+        "CurriculumSeedSchema, and return updated diff preview (ADMIN/TEACHER)."
     ),
 )
 async def update_curriculum_ingestion_draft(
     job_id: uuid.UUID,
     payload: CurriculumIngestionDraftUpdateRequest,
     db: Annotated[AsyncSession, Depends(get_db_session)],
-    _current_user: Annotated[User, Depends(require_admin)],
+    _current_user: Annotated[User, Depends(require_teacher_or_admin)],
 ) -> CurriculumIngestionJobDetailSchema:
     """Update draft_json and live-validate against CurriculumSeedSchema."""
     return await CurriculumIngestionService.update_draft_and_validate(
@@ -993,13 +1033,13 @@ async def update_curriculum_ingestion_draft(
     description=(
         "Validate draft_json strictly with CurriculumSeedSchema and upsert into DB "
         "using load_curriculum_seed() (never deletes existing units/items, preserves "
-        "UUIDs, increments version only on real changes). Strictly ADMIN only."
+        "UUIDs, increments version only on real changes). Available to ADMIN & TEACHER."
     ),
 )
 async def publish_curriculum_ingestion_job(
     job_id: uuid.UUID,
     db: Annotated[AsyncSession, Depends(get_db_session)],
-    _current_user: Annotated[User, Depends(require_admin)],
+    current_user: Annotated[User, Depends(require_teacher_or_admin)],
     course_id: Annotated[
         uuid.UUID | None,
         Query(
@@ -1012,7 +1052,7 @@ async def publish_curriculum_ingestion_job(
 ) -> CurriculumIngestionPublishResponse:
     """Publish a validated curriculum ingestion draft into the database."""
     return await CurriculumIngestionService.publish_ingestion_job(
-        db, job_id=job_id, course_id=course_id
+        db, job_id=job_id, course_id=course_id, current_user=current_user
     )
 
 
@@ -1023,13 +1063,13 @@ async def publish_curriculum_ingestion_job(
     summary="Validate (dry_run) or directly import a CurriculumSeedSchema JSON",
     description=(
         "Fast-path technical JSON import supporting dry_run=true preview diff and "
-        "dry_run=false idempotent upsert via load_curriculum_seed(). ADMIN only."
+        "dry_run=false idempotent upsert via load_curriculum_seed(). ADMIN/TEACHER."
     ),
 )
 async def import_curriculum_json(
     payload: CurriculumJsonImportRequest,
     db: Annotated[AsyncSession, Depends(get_db_session)],
-    _current_user: Annotated[User, Depends(require_admin)],
+    current_user: Annotated[User, Depends(require_teacher_or_admin)],
 ) -> CurriculumJsonImportResponse:
     """Validate or upsert a CurriculumSeedSchema JSON payload."""
     return await CurriculumIngestionService.import_seed_json(
@@ -1037,6 +1077,7 @@ async def import_curriculum_json(
         raw_json=payload.seed_json,
         dry_run=payload.dry_run,
         course_id=payload.course_id,
+        current_user=current_user,
     )
 
 
@@ -1047,16 +1088,66 @@ async def import_curriculum_json(
     summary="Export a persisted curriculum profile as CurriculumSeedSchema JSON",
     description=(
         "Serialize a database CurriculumProfile and all its units/items back to "
-        "CurriculumSeedSchema v1.0 JSON for Git synchronization (ADMIN only)."
+        "CurriculumSeedSchema v1.0 JSON for Git synchronization (ADMIN/TEACHER)."
     ),
 )
 async def export_curriculum_profile_json(
     profile_id: uuid.UUID,
     db: Annotated[AsyncSession, Depends(get_db_session)],
-    _current_user: Annotated[User, Depends(require_admin)],
+    _current_user: Annotated[User, Depends(require_teacher_or_admin)],
 ) -> CurriculumSeedSchema:
     """Export a curriculum profile tree as a strict CurriculumSeedSchema JSON."""
     return await CurriculumIngestionService.export_profile_as_seed_schema(
         db,
         profile_id=profile_id,
+    )
+
+
+@router.get(
+    "/curriculum/profiles/{profile_id}/editor",
+    response_model=CurriculumProfileEditorResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Load a published curriculum profile for manual editing",
+    description=(
+        "Return the published CurriculumProfile serialized as CurriculumSeedSchema "
+        "along with lists of unit/item codes currently referenced in weekly logs or "
+        "student activity (editable, but protected against deletion). ADMIN/TEACHER."
+    ),
+)
+async def get_curriculum_profile_for_edit(
+    profile_id: uuid.UUID,
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+    _current_user: Annotated[User, Depends(require_teacher_or_admin)],
+) -> CurriculumProfileEditorResponse:
+    """Load an already-published curriculum profile for manual editing."""
+    return await CurriculumIngestionService.get_profile_for_manual_edit(
+        db,
+        profile_id=profile_id,
+    )
+
+
+@router.put(
+    "/curriculum/profiles/{profile_id}",
+    response_model=CurriculumProfileManualUpdateResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Save manual edits to an already-published curriculum profile",
+    description=(
+        "Manually update profile metadata, units, and items of a published "
+        "curriculum. Preserves existing UUIDs, increments item version on changes, "
+        "and safely deletes removed units/items only if unreferenced in history. "
+        "Available to ADMIN, SUPERADMIN, and TEACHER roles."
+    ),
+)
+async def update_curriculum_profile_manually(
+    profile_id: uuid.UUID,
+    payload: CurriculumProfileManualUpdateRequest,
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+    _current_user: Annotated[User, Depends(require_teacher_or_admin)],
+) -> CurriculumProfileManualUpdateResponse:
+    """Persist manual edits to an already-published curriculum profile."""
+    return await CurriculumIngestionService.update_published_profile_manually(
+        db,
+        profile_id=profile_id,
+        raw_json=payload.seed_json,
+        delete_removed=payload.delete_removed,
     )

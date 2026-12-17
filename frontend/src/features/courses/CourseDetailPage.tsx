@@ -16,6 +16,7 @@ import {
   GraduationCap,
   Layers,
   Link2,
+  Pencil,
   Plus,
   RefreshCw,
   Sparkles,
@@ -37,10 +38,12 @@ import { CurriculumDraftEditor } from '../curriculum/components/CurriculumDraftE
 import { CurriculumJsonImportModal } from '../curriculum/components/CurriculumJsonImportModal';
 import { CurriculumUploadModal } from '../curriculum/components/CurriculumUploadModal';
 import { IngestionProgressBanner } from '../curriculum/components/IngestionProgressBanner';
+import { PublishedCurriculumEditor } from '../curriculum/components/PublishedCurriculumEditor';
 import type {
   CurriculumIngestionJobDetail,
   CurriculumIngestionJobSummary,
   CurriculumIngestionStatus,
+  CurriculumProfileEditorResponse,
 } from '../curriculum/types/curriculumIngest';
 import { adminApi, type CourseSummary } from '../../services/adminApi';
 import { CourseMembersModal } from './CourseMembersModal';
@@ -76,6 +79,7 @@ export const CourseDetailPage: React.FC = () => {
   const navigate = useNavigate();
   const { role } = useAuth();
   const isAdmin = role === 'admin' || role === 'superadmin';
+  const canManageCurriculum = isAdmin || role === 'teacher';
   const { showToast } = useToast();
 
   const [course, setCourse] = useState<CourseSummary | null>(null);
@@ -86,6 +90,9 @@ export const CourseDetailPage: React.FC = () => {
   const [jobs, setJobs] = useState<CurriculumIngestionJobSummary[]>([]);
   const [activeJob, setActiveJob] =
     useState<CurriculumIngestionJobDetail | null>(null);
+  const [editingProfile, setEditingProfile] =
+    useState<CurriculumProfileEditorResponse | null>(null);
+  const [isOpeningManualEdit, setIsOpeningManualEdit] = useState(false);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -114,8 +121,10 @@ export const CourseDetailPage: React.FC = () => {
       setSelectedProfileId(loadedCourse.curriculum_profile_id ?? '');
 
       const [loadedProfiles, loadedJobs, loadedTree] = await Promise.all([
-        isAdmin ? curriculumAdminApi.listProfiles() : Promise.resolve([]),
-        isAdmin
+        canManageCurriculum
+          ? curriculumAdminApi.listProfiles()
+          : Promise.resolve([]),
+        canManageCurriculum
           ? curriculumAdminApi.listIngestionJobs(20, courseId)
           : Promise.resolve([]),
         loadedCourse.curriculum_profile_id
@@ -137,7 +146,7 @@ export const CourseDetailPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [courseId, isAdmin]);
+  }, [courseId, canManageCurriculum]);
 
   useEffect(() => {
     void loadWorkspace();
@@ -177,18 +186,19 @@ export const CourseDetailPage: React.FC = () => {
     if (nextProfileId === course.curriculum_profile_id) return;
     setIsSavingProfile(true);
     try {
-      const updated = await adminApi.updateCourse(course.id, {
-        curriculum_profile_id: nextProfileId,
-      });
-      setCourse(updated);
+      await curriculumAdminApi.assignCourseCurriculumProfile(
+        course.id,
+        nextProfileId,
+      );
+      const selectedProfileObj = profiles.find((p) => p.id === nextProfileId);
       showToast(
         'success',
         nextProfileId
           ? 'Perfil curricular asignado'
           : 'Perfil curricular desvinculado',
         nextProfileId
-          ? `El curso "${updated.name}" ahora usa ${updated.curriculum_profile_code}.`
-          : `Se quitó el perfil curricular de "${updated.name}".`,
+          ? `El curso "${course.name}" ahora usa ${selectedProfileObj?.code ?? 'el perfil seleccionado'}.`
+          : `Se quitó el perfil curricular de "${course.name}".`,
       );
       await loadWorkspace();
     } catch (err) {
@@ -201,6 +211,27 @@ export const CourseDetailPage: React.FC = () => {
       );
     } finally {
       setIsSavingProfile(false);
+    }
+  };
+
+  const handleOpenManualEdit = async () => {
+    if (!assignedProfile) return;
+    setIsOpeningManualEdit(true);
+    try {
+      const editorData = await curriculumAdminApi.getProfileForEdit(
+        assignedProfile.id,
+      );
+      setEditingProfile(editorData);
+    } catch (err) {
+      showToast(
+        'error',
+        'No se pudo abrir el editor manual',
+        err instanceof Error
+          ? err.message
+          : 'Error cargando el currículo para edición manual.',
+      );
+    } finally {
+      setIsOpeningManualEdit(false);
     }
   };
 
@@ -313,6 +344,46 @@ export const CourseDetailPage: React.FC = () => {
     );
   }
 
+  // Manual Published Curriculum Editor inside the course workspace
+  if (editingProfile) {
+    return (
+      <div className="max-w-6xl mx-auto space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => {
+              setEditingProfile(null);
+              void loadWorkspace();
+            }}
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0d3471] hover:underline cursor-pointer"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Volver al curso {course.name}
+          </button>
+          <div className="text-xs text-slate-500">
+            Curso <strong className="text-slate-800">{course.code}</strong> ·
+            Edición manual de{' '}
+            <span className="font-mono font-semibold text-slate-700">
+              {editingProfile.seed_json.profile.code}
+            </span>
+          </div>
+        </div>
+
+        <PublishedCurriculumEditor
+          editorData={editingProfile}
+          onSaved={() => {
+            showToast(
+              'success',
+              'Currículo actualizado',
+              'Los cambios manuales se guardaron correctamente.',
+            );
+            void loadWorkspace();
+          }}
+        />
+      </div>
+    );
+  }
+
   // Active AI ingestion / draft review inside the course workspace
   if (activeJob) {
     return (
@@ -383,7 +454,7 @@ export const CourseDetailPage: React.FC = () => {
           Volver al listado de cursos
         </button>
 
-        {isAdmin && (
+        {canManageCurriculum && (
           <Link
             to="/curriculum"
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-[#0d3471]"
@@ -487,7 +558,7 @@ export const CourseDetailPage: React.FC = () => {
             </div>
           </div>
 
-          {isAdmin && (
+          {canManageCurriculum && (
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
@@ -530,7 +601,7 @@ export const CourseDetailPage: React.FC = () => {
                   catálogo.
                 </p>
               </div>
-              {isAdmin && (
+              {canManageCurriculum && (
                 <button
                   type="button"
                   onClick={() => {
@@ -545,7 +616,7 @@ export const CourseDetailPage: React.FC = () => {
               )}
             </div>
 
-            {isAdmin && profiles.length > 0 && (
+            {canManageCurriculum && profiles.length > 0 && (
               <div className="pt-4 border-t border-sky-200/70 flex flex-col sm:flex-row sm:items-end gap-3">
                 <div className="flex-1">
                   <label className="block text-xs font-bold text-slate-700 mb-1">
@@ -602,8 +673,17 @@ export const CourseDetailPage: React.FC = () => {
                   </h3>
                 </div>
 
-                {isAdmin && (
+                {canManageCurriculum && (
                   <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={isOpeningManualEdit}
+                      onClick={() => void handleOpenManualEdit()}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-[#0d3471] text-white hover:bg-[#092754] cursor-pointer"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                      {isOpeningManualEdit ? 'Abriendo...' : 'Editar a mano'}
+                    </button>
                     <button
                       type="button"
                       disabled={isExportingJson}
@@ -628,8 +708,8 @@ export const CourseDetailPage: React.FC = () => {
                 )}
               </div>
 
-              {/* Switch or unlink existing profile (Admin only) */}
-              {isAdmin && (
+              {/* Switch or unlink existing profile (Admin & Teacher) */}
+              {canManageCurriculum && (
                 <div className="pt-3 border-t border-slate-200/80 flex flex-col sm:flex-row sm:items-center gap-2.5">
                   <label className="text-xs font-semibold text-slate-600 flex-shrink-0">
                     Perfil asignado al curso:
@@ -735,8 +815,8 @@ export const CourseDetailPage: React.FC = () => {
         )}
       </section>
 
-      {/* Course Ingestion Jobs History (Admin only) */}
-      {isAdmin && (
+      {/* Course Ingestion Jobs History (Admin & Teacher) */}
+      {canManageCurriculum && (
         <section className="bg-white rounded-2xl border border-slate-200/90 shadow-card p-6 space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-bold text-slate-900">
@@ -925,7 +1005,7 @@ export const CourseDetailPage: React.FC = () => {
       </div>
 
       {/* Modals */}
-      {isAdmin && (
+      {canManageCurriculum && (
         <>
           <CurriculumUploadModal
             isOpen={uploadModalOpen}
@@ -948,14 +1028,16 @@ export const CourseDetailPage: React.FC = () => {
               void loadWorkspace();
             }}
           />
-
-          <CourseMembersModal
-            isOpen={membersModalOpen}
-            onClose={() => setMembersModalOpen(false)}
-            course={course}
-            onUpdated={(updated) => setCourse(updated)}
-          />
         </>
+      )}
+
+      {isAdmin && (
+        <CourseMembersModal
+          isOpen={membersModalOpen}
+          onClose={() => setMembersModalOpen(false)}
+          course={course}
+          onUpdated={(updated) => setCourse(updated)}
+        />
       )}
     </div>
   );

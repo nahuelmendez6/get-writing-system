@@ -42,6 +42,8 @@ from app.homework.ingestion_schemas import (
     CurriculumIngestionJobSummarySchema,
     CurriculumIngestionPublishResponse,
     CurriculumJsonImportResponse,
+    CurriculumProfileEditorResponse,
+    CurriculumProfileManualUpdateResponse,
 )
 from app.homework.models import (
     CurriculumIngestionJob,
@@ -50,6 +52,10 @@ from app.homework.models import (
     CurriculumItem,
     CurriculumProfile,
     CurriculumUnit,
+    HomeworkAttempt,
+    StudentConceptMastery,
+    TeacherAlert,
+    WeeklyLogItem,
 )
 from app.homework.seeds.loader import (
     ActionType,
@@ -64,6 +70,7 @@ from app.homework.seeds.schema import (
     CurriculumSeedSchema,
     CurriculumUnitSeedSchema,
 )
+from app.homework.services import HomeworkCurriculumService
 from app.models.academic import Course, User
 from app.schemas.consumption import TokenUsageCreate
 
@@ -219,12 +226,18 @@ class CurriculumIngestionService:
                 )
                 for item in sorted_items
             ]
+            season_tag_val: Any = (
+                unit.season_tag
+                if unit.season_tag in ("christmas", "easter", "summer")
+                else None
+            )
             unit_schemas.append(
                 CurriculumUnitSeedSchema(
                     code=unit.code,
                     title=unit.title,
                     unit_type=unit.unit_type,
                     term=unit.term,
+                    season_tag=season_tag_val,
                     sort_order=unit.sort_order,
                     paired_unit_code=unit.paired_unit_code,
                     items=item_schemas,
@@ -234,12 +247,18 @@ class CurriculumIngestionService:
         archetypes = [
             AllowedArchetype(str(a)) for a in (profile.allowed_archetypes or [])
         ]
+        hint_lang_val: Any = (
+            profile.hint_language
+            if profile.hint_language in ("es", "en", "bilingual")
+            else "es"
+        )
         profile_schema = CurriculumProfileSeedSchema(
             code=profile.code,
             name=profile.name,
             age_min=profile.age_min,
             age_max=profile.age_max,
             cefr_level=profile.cefr_level,
+            hint_language=hint_lang_val,
             session_minutes_target=profile.session_minutes_target,
             exercises_per_daily_pack=profile.exercises_per_daily_pack,
             exercises_per_friday_quiz=profile.exercises_per_friday_quiz,
@@ -320,6 +339,7 @@ class CurriculumIngestionService:
                 or existing_profile.age_min != seed.profile.age_min
                 or existing_profile.age_max != seed.profile.age_max
                 or existing_profile.cefr_level != seed.profile.cefr_level
+                or existing_profile.hint_language != seed.profile.hint_language
                 or existing_profile.session_minutes_target
                 != seed.profile.session_minutes_target
                 or existing_profile.exercises_per_daily_pack
@@ -354,6 +374,7 @@ class CurriculumIngestionService:
                     or ex_unit.title != u_seed.title
                     or ex_unit.unit_type != u_seed.unit_type
                     or ex_unit.term != u_seed.term
+                    or ex_unit.season_tag != u_seed.season_tag
                     or ex_unit.sort_order != u_seed.sort_order
                     or ex_unit.paired_unit_code != u_seed.paired_unit_code
                 )
@@ -424,14 +445,9 @@ class CurriculumIngestionService:
     ) -> CurriculumIngestionJobDetailSchema:
         """Validate uploads, stage temp files, create job, and dispatch processing."""
         if course_id is not None:
-            course_exists = (
-                await db.execute(select(Course.id).where(Course.id == course_id))
-            ).scalar_one_or_none()
-            if course_exists is None:
-                raise NotFoundError(
-                    "Curso no encontrado.",
-                    details={"course_id": str(course_id)},
-                )
+            await HomeworkCurriculumService.assert_course_access(
+                db, course_id=course_id, current_user=current_user
+            )
 
         if not files_payload:
             raise BadRequestError("Debes subir al menos 1 documento curricular.")
@@ -711,10 +727,15 @@ class CurriculumIngestionService:
         *,
         limit: int = 30,
         course_id: uuid.UUID | None = None,
+        current_user: User | None = None,
     ) -> list[CurriculumIngestionJobSummarySchema]:
         """List recent curriculum ingestion jobs newest first."""
         course_profile_code: str | None = None
         if course_id is not None:
+            if current_user is not None:
+                await HomeworkCurriculumService.assert_course_access(
+                    db, course_id=course_id, current_user=current_user
+                )
             course_result = await db.execute(
                 select(Course)
                 .where(Course.id == course_id)
@@ -908,6 +929,7 @@ class CurriculumIngestionService:
         *,
         job_id: uuid.UUID,
         course_id: uuid.UUID | None = None,
+        current_user: User | None = None,
     ) -> CurriculumIngestionPublishResponse:
         """Validate draft_json, upsert via load_curriculum_seed(), and link course."""
         result = await db.execute(
@@ -921,12 +943,21 @@ class CurriculumIngestionService:
         if job.draft_json is None:
             raise BadRequestError("El borrador aún no tiene contenido para publicar.")
 
+        effective_course_id = course_id or _extract_target_course_id(
+            job.request_meta_json
+        )
         explicit_course: Course | None = None
-        if course_id is not None:
+        if effective_course_id is not None:
+            if current_user is not None:
+                await HomeworkCurriculumService.assert_course_access(
+                    db, course_id=effective_course_id, current_user=current_user
+                )
             explicit_course = (
-                await db.execute(select(Course).where(Course.id == course_id))
+                await db.execute(
+                    select(Course).where(Course.id == effective_course_id)
+                )
             ).scalar_one_or_none()
-            if explicit_course is None:
+            if explicit_course is None and course_id is not None:
                 raise NotFoundError(
                     "Curso no encontrado.",
                     details={"course_id": str(course_id)},
@@ -991,10 +1022,15 @@ class CurriculumIngestionService:
         raw_json: dict[str, Any],
         dry_run: bool = True,
         course_id: uuid.UUID | None = None,
+        current_user: User | None = None,
     ) -> CurriculumJsonImportResponse:
         """Validate and optionally upsert a CurriculumSeedSchema JSON directly."""
         target_course: Course | None = None
         if course_id is not None:
+            if current_user is not None:
+                await HomeworkCurriculumService.assert_course_access(
+                    db, course_id=course_id, current_user=current_user
+                )
             target_course = (
                 await db.execute(select(Course).where(Course.id == course_id))
             ).scalar_one_or_none()
@@ -1045,6 +1081,233 @@ class CurriculumIngestionService:
             validation_errors=[],
             profile_id=profile.id if profile is not None else None,
             assigned_course_id=assigned_course_id,
+        )
+
+    @staticmethod
+    async def _get_protected_codes_for_profile(
+        db: AsyncSession,
+        profile: CurriculumProfile,
+    ) -> tuple[list[str], list[str]]:
+        """Return (protected_item_codes, protected_unit_codes) referenced in history."""
+        all_items: list[tuple[CurriculumUnit, CurriculumItem]] = [
+            (unit, item) for unit in profile.units for item in unit.items
+        ]
+        if not all_items:
+            return [], []
+
+        item_ids = [item.id for _, item in all_items]
+        referenced_ids: set[uuid.UUID] = set()
+
+        for _model_cls, col in (
+            (WeeklyLogItem, WeeklyLogItem.curriculum_item_id),
+            (HomeworkAttempt, HomeworkAttempt.curriculum_item_id),
+            (StudentConceptMastery, StudentConceptMastery.curriculum_item_id),
+            (TeacherAlert, TeacherAlert.curriculum_item_id),
+        ):
+            stmt = select(col).where(col.in_(item_ids)).distinct()
+            rows = (await db.execute(stmt)).scalars().all()
+            referenced_ids.update(r for r in rows if r is not None)
+
+        protected_item_codes = sorted(
+            item.code for _, item in all_items if item.id in referenced_ids
+        )
+        protected_unit_codes = sorted(
+            {
+                unit.code
+                for unit, item in all_items
+                if item.id in referenced_ids
+            }
+        )
+        return protected_item_codes, protected_unit_codes
+
+    @classmethod
+    async def get_profile_for_manual_edit(
+        cls,
+        db: AsyncSession,
+        *,
+        profile_id: uuid.UUID,
+    ) -> CurriculumProfileEditorResponse:
+        """Load a published CurriculumProfile as editable CurriculumSeedSchema."""
+        stmt = (
+            select(CurriculumProfile)
+            .where(CurriculumProfile.id == profile_id)
+            .options(
+                selectinload(CurriculumProfile.units).selectinload(CurriculumUnit.items)
+            )
+        )
+        profile = (await db.execute(stmt)).scalar_one_or_none()
+        if profile is None:
+            raise NotFoundError(
+                "Perfil curricular no encontrado.",
+                details={"profile_id": str(profile_id)},
+            )
+
+        seed_schema = await cls.export_profile_as_seed_schema(
+            db, profile_id=profile.id
+        )
+        protected_items, protected_units = await cls._get_protected_codes_for_profile(
+            db, profile
+        )
+        existing_unit_codes = sorted(u.code for u in profile.units)
+        existing_item_codes = sorted(
+            item.code for u in profile.units for item in u.items
+        )
+
+        return CurriculumProfileEditorResponse(
+            profile_id=profile.id,
+            seed_json=seed_schema,
+            existing_unit_codes=existing_unit_codes,
+            existing_item_codes=existing_item_codes,
+            protected_unit_codes=protected_units,
+            protected_item_codes=protected_items,
+            updated_at=profile.updated_at,
+        )
+
+    @classmethod
+    async def update_published_profile_manually(
+        cls,
+        db: AsyncSession,
+        *,
+        profile_id: uuid.UUID,
+        raw_json: dict[str, Any],
+        delete_removed: bool = True,
+    ) -> CurriculumProfileManualUpdateResponse:
+        """Manually edit an already-published curriculum profile (units/items/meta).
+
+        - Validates strictly against CurriculumSeedSchema.
+        - Upserts metadata, units, and items preserving UUIDs and bumping item versions.
+        - Optionally removes omitted units/items ONLY if they have zero historical
+          references in weekly logs, attempts, mastery, or alerts.
+        """
+        stmt = (
+            select(CurriculumProfile)
+            .where(CurriculumProfile.id == profile_id)
+            .options(
+                selectinload(CurriculumProfile.units).selectinload(CurriculumUnit.items)
+            )
+            .execution_options(populate_existing=True)
+        )
+        profile = (await db.execute(stmt)).scalar_one_or_none()
+        if profile is None:
+            raise NotFoundError(
+                "Perfil curricular no encontrado.",
+                details={"profile_id": str(profile_id)},
+            )
+
+        try:
+            seed = CurriculumSeedSchema.model_validate(
+                raw_json,
+                context={"allow_external_recycle_codes": True},
+            )
+        except ValidationError as exc:
+            errors = _format_validation_errors(exc)
+            raise BadRequestError(
+                "El currículo contiene errores de validación y no se pudo guardar.",
+                error_code="CURRICULUM_VALIDATION_FAILED",
+                details={"validation_errors": errors},
+            ) from exc
+
+        if seed.profile.code != profile.code:
+            raise BadRequestError(
+                f"El código del perfil ('{seed.profile.code}') no puede cambiar "
+                f"(debe mantenerse '{profile.code}').",
+                error_code="PROFILE_CODE_IMMUTABLE",
+                details={
+                    "expected_code": profile.code,
+                    "received_code": seed.profile.code,
+                },
+            )
+
+        existing_units_by_code = {u.code: u for u in profile.units}
+        existing_items_by_code = {
+            item.code: item for u in profile.units for item in u.items
+        }
+        desired_unit_codes = {u.code for u in seed.units}
+        desired_item_codes = {i.code for u in seed.units for i in u.items}
+
+        removed_unit_codes = sorted(
+            set(existing_units_by_code.keys()) - desired_unit_codes
+        )
+        removed_item_codes = sorted(
+            set(existing_items_by_code.keys()) - desired_item_codes
+        )
+
+        protected_items, protected_units = await cls._get_protected_codes_for_profile(
+            db, profile
+        )
+        protected_item_set = set(protected_items)
+
+        deleted_item_codes: list[str] = []
+        deleted_unit_codes: list[str] = []
+
+        if delete_removed and (removed_item_codes or removed_unit_codes):
+            blocked_items = [
+                code for code in removed_item_codes if code in protected_item_set
+            ]
+            if blocked_items:
+                raise ConflictError(
+                    message=(
+                        "No se pueden eliminar ítems curriculares que ya están "
+                        "usados en partes semanales o actividad de alumnos: "
+                        f"{', '.join(blocked_items[:8])}. Puedes editar su "
+                        "contenido sin eliminarlos."
+                    ),
+                    error_code="CURRICULUM_ITEM_IN_USE",
+                    details={"protected_item_codes": blocked_items},
+                )
+
+        # Upsert profile, units, and items first (also handles items moved between units)
+        report = await load_curriculum_seed(db, seed)
+
+        if delete_removed:
+            for item_code in removed_item_codes:
+                item_obj = existing_items_by_code.get(item_code)
+                if item_obj is not None:
+                    await db.delete(item_obj)
+                    deleted_item_codes.append(item_code)
+            if deleted_item_codes:
+                await db.flush()
+
+            for unit_code in removed_unit_codes:
+                unit_obj = existing_units_by_code.get(unit_code)
+                if unit_obj is not None:
+                    await db.delete(unit_obj)
+                    deleted_unit_codes.append(unit_code)
+            if deleted_unit_codes:
+                await db.flush()
+
+        await db.commit()
+
+        # Reload cleanly to return canonical seed and updated protection lists
+        reloaded = (
+            await db.execute(
+                select(CurriculumProfile)
+                .where(CurriculumProfile.id == profile_id)
+                .options(
+                    selectinload(CurriculumProfile.units).selectinload(
+                        CurriculumUnit.items
+                    )
+                )
+                .execution_options(populate_existing=True)
+            )
+        ).scalar_one()
+        updated_seed = await cls.export_profile_as_seed_schema(
+            db, profile_id=reloaded.id
+        )
+        (
+            remaining_protected_items,
+            remaining_protected_units,
+        ) = await cls._get_protected_codes_for_profile(db, reloaded)
+
+        return CurriculumProfileManualUpdateResponse(
+            profile_id=reloaded.id,
+            load_report=report,
+            deleted_unit_codes=deleted_unit_codes,
+            deleted_item_codes=deleted_item_codes,
+            protected_unit_codes=remaining_protected_units,
+            protected_item_codes=remaining_protected_items,
+            seed_json=updated_seed,
+            updated_at=reloaded.updated_at,
         )
 
 

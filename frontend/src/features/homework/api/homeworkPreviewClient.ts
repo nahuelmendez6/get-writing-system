@@ -537,6 +537,7 @@ export class DevPreviewHomeworkApiClient implements HomeworkApiClient {
 
   public async publishWeeklyLog(
     logId: string,
+    payload?: { day_indices?: number[] | null },
   ): Promise<WeeklyClassLogPublishResponse> {
     const log = this.logs.get(logId);
     if (!log) {
@@ -546,7 +547,19 @@ export class DevPreviewHomeworkApiClient implements HomeworkApiClient {
         'Parte semanal no encontrado.',
       );
     }
-    if (log.status === 'published') {
+    const requestedDays =
+      payload?.day_indices && payload.day_indices.length > 0
+        ? Array.from(new Set(payload.day_indices)).sort((a, b) => a - b)
+        : [1, 2, 3, 4, 5];
+    const alreadyPublished = new Set(
+      log.status === 'published'
+        ? log.published_days && log.published_days.length > 0
+          ? log.published_days
+          : [1, 2, 3, 4, 5]
+        : [],
+    );
+    const newlyPublished = requestedDays.filter((d) => !alreadyPublished.has(d));
+    if (newlyPublished.length === 0) {
       throw new HomeworkApiError(
         409,
         'WEEKLY_LOG_ALREADY_PUBLISHED',
@@ -561,12 +574,18 @@ export class DevPreviewHomeworkApiClient implements HomeworkApiClient {
       );
     }
     const now = new Date().toISOString();
+    const mergedDays = Array.from(
+      new Set([...alreadyPublished, ...newlyPublished]),
+    ).sort((a, b) => a - b);
     log.status = 'published';
-    log.published_at = now;
+    log.published_days = mergedDays;
+    log.is_full_week_published = mergedDays.length === 5;
+    log.published_at = log.published_at ?? now;
     log.updated_at = now;
     return {
       ...log,
       curriculum_item_ids: [...log.curriculum_item_ids],
+      newly_published_days: newlyPublished,
       generation_hook_dispatched: false,
     };
   }

@@ -39,6 +39,7 @@ def _build_weekly_progress(
     *,
     week_start_date: date,
     packs_by_day: dict[int, HomeworkPack],
+    published_days: set[int] | None = None,
 ) -> list[WeeklyDayProgressSchema]:
     progress: list[WeeklyDayProgressSchema] = []
     for day_idx in range(1, 6):
@@ -55,6 +56,16 @@ def _build_weekly_progress(
                     pack_type=pack.pack_type,
                     status=pack.status,
                     completed_at=pack.completed_at,
+                )
+            )
+        elif published_days is not None and day_idx not in published_days:
+            progress.append(
+                WeeklyDayProgressSchema(
+                    day_index=day_idx,
+                    target_date=target_dt,
+                    pack_type=default_kind,
+                    status="not_published",
+                    completed_at=None,
                 )
             )
         else:
@@ -84,22 +95,38 @@ class HomeworkSessionService:
         day_index: int | None = None,
         ai_client: HomeworkAIClientProtocol | None = None,
     ) -> StudentHomeworkSessionResponse:
-        active_day = (
-            max(1, min(day_index, 5))
-            if day_index is not None
-            else compute_day_index_for_date(weekly_log.week_start_date)
-        )
+        published_days_list = weekly_log.published_days
+        published_days_set = set(published_days_list)
 
-        # Controlled fallback: ensure active day's pack exists without breaking session
-        active_pack = await HomeworkPackGenerationService.ensure_day_pack_for_student(
-            db,
-            weekly_log=weekly_log,
-            course=course,
-            student_id=student.id,
-            learning_band=learning_band,
-            day_index=active_day,
-            ai_client=ai_client,
-        )
+        if day_index is not None:
+            active_day = max(1, min(day_index, 5))
+        else:
+            today_day = compute_day_index_for_date(weekly_log.week_start_date)
+            if today_day in published_days_set:
+                active_day = today_day
+            else:
+                prior_published = [d for d in published_days_list if d <= today_day]
+                if prior_published:
+                    active_day = prior_published[-1]
+                elif published_days_list:
+                    active_day = published_days_list[0]
+                else:
+                    active_day = today_day
+
+        # Controlled fallback: only ensure pack if active_day has been published
+        active_pack: HomeworkPack | None = None
+        if active_day in published_days_set:
+            active_pack = (
+                await HomeworkPackGenerationService.ensure_day_pack_for_student(
+                    db,
+                    weekly_log=weekly_log,
+                    course=course,
+                    student_id=student.id,
+                    learning_band=learning_band,
+                    day_index=active_day,
+                    ai_client=ai_client,
+                )
+            )
 
         week_packs = await HomeworkPackRepository.list_for_student_week(
             db,
@@ -157,6 +184,7 @@ class HomeworkSessionService:
             weekly_progress=_build_weekly_progress(
                 week_start_date=weekly_log.week_start_date,
                 packs_by_day=packs_by_day,
+                published_days=published_days_set,
             ),
             gamification=gamification_summary,
             active_pack=(

@@ -28,6 +28,10 @@ export interface CurriculumUnitAccordionProps {
   onToggleUnitItems: (unit: CurriculumUnitTree, selectAll: boolean) => void;
   activeWeekStartDate: string;
   disabled?: boolean;
+  /** Optional badges showing which weekdays (1..5) or full-week an item is tagged in. */
+  itemDayTags?: ReadonlyMap<string, string[]>;
+  /** Optional hint badge when viewing a single day and item is already inherited from full-week. */
+  inheritedWeekItemIds?: ReadonlySet<string>;
 }
 
 const UNIT_TYPE_STYLES: Record<
@@ -65,6 +69,8 @@ export const CurriculumUnitAccordion: React.FC<CurriculumUnitAccordionProps> = (
   onToggleUnitItems,
   activeWeekStartDate,
   disabled = false,
+  itemDayTags,
+  inheritedWeekItemIds,
 }) => {
   const unitSelectedCount = unit.items.reduce(
     (count, item) => (selectedItemIds.has(item.id) ? count + 1 : count),
@@ -210,6 +216,21 @@ export const CurriculumUnitAccordion: React.FC<CurriculumUnitAccordionProps> = (
                       <span className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">
                         {getItemTypeLabel(item.item_type)}
                       </span>
+
+                      {inheritedWeekItemIds?.has(item.id) && (
+                        <span className="inline-flex items-center text-[10px] font-semibold px-2 py-0.5 rounded-full bg-sky-50 text-sky-800 border border-sky-200/80">
+                          Incluido en toda la semana
+                        </span>
+                      )}
+
+                      {itemDayTags?.get(item.id)?.map((dayLabel) => (
+                        <span
+                          key={dayLabel}
+                          className="inline-flex items-center text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200/80"
+                        >
+                          {dayLabel}
+                        </span>
+                      ))}
 
                       {priorLabel && (
                         <span

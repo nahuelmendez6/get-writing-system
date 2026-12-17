@@ -9,8 +9,12 @@ import { MemoryRouter } from 'react-router-dom';
 import { CurriculumDraftEditor } from '../src/features/curriculum/components/CurriculumDraftEditor';
 import { CurriculumUploadModal } from '../src/features/curriculum/components/CurriculumUploadModal';
 import { IngestionProgressBanner } from '../src/features/curriculum/components/IngestionProgressBanner';
+import { PublishedCurriculumEditor } from '../src/features/curriculum/components/PublishedCurriculumEditor';
 import { CurriculumManagementPage } from '../src/features/curriculum/pages/CurriculumManagementPage';
-import type { CurriculumIngestionJobDetail } from '../src/features/curriculum/types/curriculumIngest';
+import type {
+  CurriculumIngestionJobDetail,
+  CurriculumProfileEditorResponse,
+} from '../src/features/curriculum/types/curriculumIngest';
 import {
   HomeworkApiError,
   HttpHomeworkApiClient,
@@ -1424,7 +1428,7 @@ test('HW-DEMO-01 removes DevRoleSwitcher and all prototype/demo controls from pr
   assert.equal(res.token, 'real-tok-xyz');
 });
 
-test('HW-FE-04 Curriculum Management UI, Draft Editor, Upload Modal and ADMIN-only routing render cleanly', () => {
+test('HW-FE-04 Curriculum Management UI, Draft Editor, Published Manual Editor, Upload Modal and ADMIN+TEACHER routing render cleanly', () => {
   const sidebarSrc = fs.readFileSync(
     path.resolve(process.cwd(), 'src/components/layout/Sidebar.tsx'),
     'utf-8',
@@ -1435,8 +1439,16 @@ test('HW-FE-04 Curriculum Management UI, Draft Editor, Upload Modal and ADMIN-on
   );
   assert.match(sidebarSrc, /Currículos y Booklets/);
   assert.match(sidebarSrc, /\/curriculum/);
+  const teacherSectionIdx = sidebarSrc.indexOf('const teacherSections');
+  const studentSectionIdx = sidebarSrc.indexOf('const studentSections');
+  const teacherSidebarSlice = sidebarSrc.slice(
+    teacherSectionIdx,
+    studentSectionIdx,
+  );
+  assert.match(teacherSidebarSlice, /Currículos y Booklets/);
+  assert.match(teacherSidebarSlice, /\/curriculum/);
   assert.match(routesSrc, /path="curriculum"/);
-  assert.match(routesSrc, /role === 'admin'/);
+  assert.match(routesSrc, /role === 'admin' \|\| role === 'teacher'/);
 
   const sampleJob: CurriculumIngestionJobDetail = {
     id: '11111111-1111-1111-1111-111111111111',
@@ -1567,4 +1579,23 @@ test('HW-FE-04 Curriculum Management UI, Draft Editor, Upload Modal and ADMIN-on
   );
   assert.match(uploadHtml, /Cargar Booklet \/ Planificación con IA/);
   assert.match(uploadHtml, /Retención cero/);
+
+  const publishedEditorPayload: CurriculumProfileEditorResponse = {
+    profile_id: '99999999-9999-4999-8999-999999999999',
+    seed_json: sampleJob.draft_json!,
+    existing_unit_codes: ['GET2-U1'],
+    existing_item_codes: ['GET2-U1-V1'],
+    protected_unit_codes: ['GET2-U1'],
+    protected_item_codes: ['GET2-U1-V1'],
+    updated_at: '2026-12-17T21:00:00Z',
+  };
+  const manualEditorHtml = renderToStaticMarkup(
+    React.createElement(PublishedCurriculumEditor, {
+      editorData: publishedEditorPayload,
+    }),
+  );
+  assert.match(manualEditorHtml, /Edición manual/);
+  assert.match(manualEditorHtml, /Guardar cambios en el currículo/);
+  assert.match(manualEditorHtml, /En uso/);
+  assert.match(manualEditorHtml, /GET2-U1/);
 });

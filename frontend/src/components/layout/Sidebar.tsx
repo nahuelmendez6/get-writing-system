@@ -109,6 +109,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
           icon: BookOpen,
           tourId: 'nav-courses',
         },
+        {
+          to: '/curriculum',
+          label: 'Currículos y Booklets',
+          icon: FolderKanban,
+          tourId: 'nav-curriculum',
+        },
       ],
     },
   ];

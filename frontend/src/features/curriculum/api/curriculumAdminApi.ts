@@ -15,6 +15,8 @@ import type {
   CurriculumIngestionMode,
   CurriculumIngestionPublishResponse,
   CurriculumJsonImportResponse,
+  CurriculumProfileEditorResponse,
+  CurriculumProfileManualUpdateResponse,
   CurriculumProfileSeed,
   CurriculumSeed,
 } from '../types/curriculumIngest';
@@ -92,6 +94,42 @@ export const curriculumAdminApi = {
     return curriculumRequest<CurriculumSeed>(
       `/homework/curriculum/profiles/${encodeURIComponent(profileId)}/export-json`,
     );
+  },
+
+  getProfileForEdit(profileId: string): Promise<CurriculumProfileEditorResponse> {
+    return curriculumRequest<CurriculumProfileEditorResponse>(
+      `/homework/curriculum/profiles/${encodeURIComponent(profileId)}/editor`,
+    );
+  },
+
+  updatePublishedProfile(
+    profileId: string,
+    seedJson: CurriculumSeed,
+    deleteRemoved = true,
+  ): Promise<CurriculumProfileManualUpdateResponse> {
+    return curriculumRequest<CurriculumProfileManualUpdateResponse>(
+      `/homework/curriculum/profiles/${encodeURIComponent(profileId)}`,
+      {
+        method: 'PUT',
+        body: JSON.stringify({
+          seed_json: seedJson,
+          delete_removed: deleteRemoved,
+        }),
+      },
+    );
+  },
+
+  assignCourseCurriculumProfile(
+    courseId: string,
+    curriculumProfileId: string | null,
+  ): Promise<{ course_id: string; curriculum_profile_id: string | null }> {
+    return curriculumRequest<{
+      course_id: string;
+      curriculum_profile_id: string | null;
+    }>(`/homework/courses/${encodeURIComponent(courseId)}/curriculum-profile`, {
+      method: 'PATCH',
+      body: JSON.stringify({ curriculum_profile_id: curriculumProfileId }),
+    });
   },
 
   createIngestionJob(

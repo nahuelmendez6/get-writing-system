@@ -15,6 +15,10 @@ export interface PublishWeeklyLogModalProps {
   teacherNotes: string;
   isSubmitting: boolean;
   errorMessage: string | null;
+  /** Optional target scope label (e.g. "Lunes (Día 1)" or null for full week). */
+  targetScopeLabel?: string | null;
+  /** Optional custom CTA button label (defaults to "Publicar deberes de la semana"). */
+  confirmLabel?: string;
 }
 
 export const PublishWeeklyLogModal: React.FC<PublishWeeklyLogModalProps> = ({
@@ -27,15 +31,28 @@ export const PublishWeeklyLogModal: React.FC<PublishWeeklyLogModalProps> = ({
   teacherNotes,
   isSubmitting,
   errorMessage,
+  targetScopeLabel = null,
+  confirmLabel,
 }) => {
   const trimmedNotes = teacherNotes.trim();
+  const modalTitle = targetScopeLabel
+    ? `Confirmar publicación: ${targetScopeLabel}`
+    : 'Confirmar publicación semanal';
+  const modalSubtitle = targetScopeLabel
+    ? `Revisa los contenidos que se publicarán para ${targetScopeLabel}. Podrás seguir añadiendo y publicando el resto de los días cuando quieras.`
+    : 'Revisa el resumen de los contenidos trabajados antes de publicar los deberes de esta semana.';
+  const buttonText =
+    confirmLabel ??
+    (targetScopeLabel
+      ? `Publicar ${targetScopeLabel}`
+      : 'Publicar deberes de la semana');
 
   return (
     <Modal
       isOpen={isOpen}
       onClose={isSubmitting ? () => undefined : onClose}
-      title="Confirmar publicación semanal"
-      subtitle="Revisa el resumen de los contenidos trabajados antes de publicar los deberes de esta semana."
+      title={modalTitle}
+      subtitle={modalSubtitle}
       maxWidth="lg"
     >
       <div className="space-y-4">
@@ -49,12 +66,17 @@ export const PublishWeeklyLogModal: React.FC<PublishWeeklyLogModalProps> = ({
             </span>
           </div>
           <p className="text-xs text-slate-600">
-            Se publicará el parte con{' '}
+            Se publicará{' '}
+            <strong>
+              {targetScopeLabel ? targetScopeLabel : 'la semana completa'}
+            </strong>{' '}
+            con{' '}
             <strong className="text-[#0d3471]">
               {selectedItems.length}{' '}
               {selectedItems.length === 1 ? 'ítem curricular' : 'ítems curriculares'}
             </strong>
-            . Al confirmar, el parte quedará registrado como <strong>Publicado</strong> y listo para la generación asíncrona de packs.
+            . Al confirmar, quedará registrado como <strong>Publicado</strong> y
+            listo para la generación asíncrona de packs.
           </p>
         </div>
 
@@ -127,7 +149,7 @@ export const PublishWeeklyLogModal: React.FC<PublishWeeklyLogModalProps> = ({
               void onConfirm();
             }}
           >
-            Publicar deberes de la semana
+            {buttonText}
           </Button>
         </div>
       </div>

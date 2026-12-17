@@ -139,7 +139,7 @@ class WeeklyDayProgressSchema(BaseModel):
     day_index: int = Field(..., ge=1, le=5)
     target_date: date
     pack_type: HomeworkPackKind
-    status: HomeworkPackStatus | Literal["not_generated"]
+    status: HomeworkPackStatus | Literal["not_generated", "not_published"]
     completed_at: datetime | None = None
 
 

@@ -31,6 +31,15 @@ from app.homework.schemas import (
 from app.models.academic import Course, CourseEnrollment, LearningBand, User, UserRole
 
 
+DAY_LABELS_ES: dict[int, str] = {
+    1: "Lunes",
+    2: "Martes",
+    3: "Miércoles",
+    4: "Jueves",
+    5: "Viernes",
+}
+
+
 def on_weekly_log_published(
     *,
     weekly_log_id: uuid.UUID,
@@ -67,6 +76,67 @@ def on_weekly_log_published(
         },
     )
     return True
+
+
+def on_weekly_log_days_published(
+    *,
+    weekly_log_id: uuid.UUID,
+    course_id: uuid.UUID,
+    day_indices: list[int],
+    item_count: int,
+) -> bool:
+    """Dispatch Celery pack generation for specific newly published weekday(s)."""
+    from app.homework.tasks import generate_initial_weekly_packs
+
+    try:
+        generate_initial_weekly_packs.delay(str(weekly_log_id), day_indices)
+    except Exception as exc:
+        logger.warning(
+            "WeeklyClassLog days published but Celery dispatch failed",
+            extra={
+                "weekly_log_id": str(weekly_log_id),
+                "course_id": str(course_id),
+                "day_indices": day_indices,
+                "item_count": item_count,
+                "error_type": type(exc).__name__,
+            },
+        )
+        return False
+
+    logger.info(
+        "Dispatched Celery generate_initial_weekly_packs for published days",
+        extra={
+            "weekly_log_id": str(weekly_log_id),
+            "course_id": str(course_id),
+            "day_indices": day_indices,
+            "item_count": item_count,
+        },
+    )
+    return True
+
+
+def _serialize_day_notes(day_notes: dict[int, str] | None) -> dict[str, str]:
+    if not day_notes:
+        return {}
+    return {
+        str(day_idx): note.strip()
+        for day_idx, note in sorted(day_notes.items())
+        if 1 <= day_idx <= 5 and note.strip()
+    }
+
+
+def _day_has_applicable_items(
+    *,
+    day_index: int,
+    week_item_ids: list[uuid.UUID],
+    day_items: dict[int, list[uuid.UUID]],
+) -> bool:
+    """Check whether a weekday has at least one applicable curriculum item."""
+    if day_index == 5:
+        if week_item_ids:
+            return True
+        return any(bool(ids) for ids in day_items.values())
+    return bool(week_item_ids) or bool(day_items.get(day_index))
 
 
 def _deduplicate_ids(item_ids: list[uuid.UUID]) -> list[uuid.UUID]:
@@ -225,6 +295,7 @@ class HomeworkCurriculumService:
                     title=unit.title,
                     unit_type=unit.unit_type,
                     term=unit.term,
+                    season_tag=unit.season_tag,
                     sort_order=unit.sort_order,
                     paired_unit_code=unit.paired_unit_code,
                     items=item_schemas,
@@ -240,6 +311,7 @@ class HomeworkCurriculumService:
             age_min=profile.age_min,
             age_max=profile.age_max,
             cefr_level=profile.cefr_level,
+            hint_language=profile.hint_language,
             session_minutes_target=profile.session_minutes_target,
             exercises_per_daily_pack=profile.exercises_per_daily_pack,
             exercises_per_friday_quiz=profile.exercises_per_friday_quiz,
@@ -250,6 +322,32 @@ class HomeworkCurriculumService:
             updated_at=profile.updated_at,
             units=unit_schemas,
         )
+
+    @staticmethod
+    async def assign_course_curriculum_profile(
+        db: AsyncSession,
+        *,
+        course_id: uuid.UUID,
+        curriculum_profile_id: uuid.UUID | None,
+        current_user: User,
+    ) -> Course:
+        """Link or unlink a CurriculumProfile on a course (ADMIN or assigned TEACHER)."""
+        course = await HomeworkCurriculumService.assert_course_access(
+            db, course_id=course_id, current_user=current_user
+        )
+        if curriculum_profile_id is not None:
+            profile = await CurriculumRepository.get_profile_by_id(
+                db, curriculum_profile_id
+            )
+            if profile is None:
+                raise NotFoundError(
+                    message="Perfil curricular no encontrado.",
+                    details={"curriculum_profile_id": str(curriculum_profile_id)},
+                )
+        course.curriculum_profile_id = curriculum_profile_id
+        await db.commit()
+        await db.refresh(course)
+        return course
 
     @staticmethod
     async def get_course_roster(
@@ -364,9 +462,28 @@ class HomeworkCurriculumService:
                 },
             )
 
-        unique_item_ids = await HomeworkCurriculumService._validate_curriculum_items(
-            db, payload.curriculum_item_ids, course
+        raw_week_ids = (
+            payload.week_item_ids
+            if payload.week_item_ids is not None
+            else (
+                []
+                if payload.day_items and not payload.curriculum_item_ids
+                else payload.curriculum_item_ids
+            )
         )
+        raw_day_items = payload.day_items or {}
+        all_requested_ids = list(raw_week_ids)
+        for day_item_ids in raw_day_items.values():
+            all_requested_ids.extend(day_item_ids)
+        await HomeworkCurriculumService._validate_curriculum_items(
+            db, all_requested_ids, course
+        )
+        unique_week_ids = _deduplicate_ids(raw_week_ids)
+        normalized_day_items = {
+            day_idx: _deduplicate_ids(ids)
+            for day_idx, ids in sorted(raw_day_items.items())
+            if ids
+        }
 
         try:
             log = await WeeklyClassLogRepository.create_log(
@@ -374,8 +491,10 @@ class HomeworkCurriculumService:
                 course_id=course.id,
                 teacher_id=current_user.id,
                 week_start_date=payload.week_start_date,
-                curriculum_item_ids=unique_item_ids,
+                curriculum_item_ids=unique_week_ids,
                 teacher_notes=payload.teacher_notes,
+                day_items=normalized_day_items,
+                day_notes_json=_serialize_day_notes(payload.day_notes),
             )
             await db.commit()
         except IntegrityError as exc:
@@ -443,16 +562,45 @@ class HomeworkCurriculumService:
         )
 
         fields_set = payload.model_fields_set
-        if (
+        has_granular_item_update = (
+            "week_item_ids" in fields_set or "day_items" in fields_set
+        )
+        has_legacy_item_update = (
             "curriculum_item_ids" in fields_set
             and payload.curriculum_item_ids is not None
-        ):
-            unique_item_ids = (
-                await HomeworkCurriculumService._validate_curriculum_items(
-                    db, payload.curriculum_item_ids, course
+        )
+
+        if has_granular_item_update or has_legacy_item_update:
+            if has_granular_item_update:
+                next_week_ids = _deduplicate_ids(
+                    payload.week_item_ids
+                    if "week_item_ids" in fields_set
+                    and payload.week_item_ids is not None
+                    else log.week_item_ids
                 )
+                next_day_items = (
+                    {
+                        day_idx: _deduplicate_ids(ids)
+                        for day_idx, ids in sorted(payload.day_items.items())
+                        if ids
+                    }
+                    if "day_items" in fields_set and payload.day_items is not None
+                    else log.day_items
+                )
+            else:
+                assert payload.curriculum_item_ids is not None
+                next_week_ids = _deduplicate_ids(payload.curriculum_item_ids)
+                next_day_items = {}
+
+            all_requested_ids = list(next_week_ids)
+            for ids in next_day_items.values():
+                all_requested_ids.extend(ids)
+            await HomeworkCurriculumService._validate_curriculum_items(
+                db, all_requested_ids, course
             )
-            if log.status == WeeklyLogStatus.PUBLISHED and len(unique_item_ids) == 0:
+
+            total_unique = len(_deduplicate_ids(all_requested_ids))
+            if log.status == WeeklyLogStatus.PUBLISHED and total_unique == 0:
                 raise ConflictError(
                     message=(
                         "Un parte semanal publicado debe conservar al menos "
@@ -461,10 +609,15 @@ class HomeworkCurriculumService:
                     error_code="PUBLISHED_LOG_REQUIRES_ITEMS",
                     details={"log_id": str(log.id)},
                 )
-            await WeeklyClassLogRepository.replace_log_items(db, log, unique_item_ids)
+
+            await WeeklyClassLogRepository.replace_log_items(
+                db, log, next_week_ids, day_items=next_day_items
+            )
 
         if "teacher_notes" in fields_set:
             log.teacher_notes = payload.teacher_notes
+        if "day_notes" in fields_set:
+            log.day_notes_json = _serialize_day_notes(payload.day_notes)
 
         await db.commit()
         await db.refresh(log, attribute_names=["log_items"])
@@ -475,8 +628,10 @@ class HomeworkCurriculumService:
         db: AsyncSession,
         log_id: uuid.UUID,
         current_user: User,
+        *,
+        day_indices: list[int] | None = None,
     ) -> WeeklyClassLogPublishResponse:
-        """Validate >= 1 item, publish a draft log, and trigger the Celery hook."""
+        """Validate items, publish full week or specific day(s), and trigger Celery."""
         log = await WeeklyClassLogRepository.get_by_id(db, log_id=log_id)
         if log is None:
             raise NotFoundError(
@@ -487,11 +642,26 @@ class HomeworkCurriculumService:
             db, course_id=log.course_id, current_user=current_user
         )
 
-        if log.status == WeeklyLogStatus.PUBLISHED:
+        requested_days = (
+            [1, 2, 3, 4, 5]
+            if day_indices is None
+            else sorted({d for d in day_indices if 1 <= d <= 5})
+        )
+        already_published = set(log.published_days)
+        newly_published = [d for d in requested_days if d not in already_published]
+
+        if not newly_published:
             raise ConflictError(
-                message="El parte semanal ya se encuentra publicado.",
+                message=(
+                    "El parte semanal ya se encuentra publicado."
+                    if day_indices is None
+                    else "Los días seleccionados ya se encuentran publicados."
+                ),
                 error_code="WEEKLY_LOG_ALREADY_PUBLISHED",
-                details={"log_id": str(log.id)},
+                details={
+                    "log_id": str(log.id),
+                    "published_days": sorted(already_published),
+                },
             )
 
         item_count = len(log.curriculum_item_ids)
@@ -505,16 +675,50 @@ class HomeworkCurriculumService:
                 details={"log_id": str(log.id)},
             )
 
+        if day_indices is not None:
+            week_ids = log.week_item_ids
+            day_map = log.day_items
+            empty_days = [
+                day_idx
+                for day_idx in newly_published
+                if not _day_has_applicable_items(
+                    day_index=day_idx,
+                    week_item_ids=week_ids,
+                    day_items=day_map,
+                )
+            ]
+            if empty_days:
+                labels = ", ".join(DAY_LABELS_ES[d] for d in empty_days)
+                raise ConflictError(
+                    message=(
+                        f"Debes marcar al menos un contenido para {labels} "
+                        "(o para toda la semana) antes de publicar."
+                    ),
+                    error_code="WEEKLY_LOG_DAY_EMPTY_ITEMS",
+                    details={"log_id": str(log.id), "empty_days": empty_days},
+                )
+
+        updated_published_days = sorted(already_published | set(newly_published))
+        log.published_days_json = updated_published_days
         log.status = WeeklyLogStatus.PUBLISHED
-        log.published_at = datetime.now(UTC)
+        if log.published_at is None:
+            log.published_at = datetime.now(UTC)
         await db.commit()
         await db.refresh(log, attribute_names=["log_items"])
 
-        hook_dispatched = on_weekly_log_published(
-            weekly_log_id=log.id,
-            course_id=log.course_id,
-            item_count=item_count,
-        )
+        if day_indices is None and not already_published:
+            hook_dispatched = on_weekly_log_published(
+                weekly_log_id=log.id,
+                course_id=log.course_id,
+                item_count=item_count,
+            )
+        else:
+            hook_dispatched = on_weekly_log_days_published(
+                weekly_log_id=log.id,
+                course_id=log.course_id,
+                day_indices=newly_published,
+                item_count=item_count,
+            )
 
         return WeeklyClassLogPublishResponse(
             id=log.id,
@@ -522,10 +726,16 @@ class HomeworkCurriculumService:
             teacher_id=log.teacher_id,
             week_start_date=log.week_start_date,
             curriculum_item_ids=log.curriculum_item_ids,
+            week_item_ids=log.week_item_ids,
+            day_items=log.day_items,
+            day_notes=log.day_notes,
+            published_days=log.published_days,
+            is_full_week_published=log.is_full_week_published,
             teacher_notes=log.teacher_notes,
             status=log.status,
             published_at=log.published_at,
             created_at=log.created_at,
             updated_at=log.updated_at,
+            newly_published_days=newly_published,
             generation_hook_dispatched=hook_dispatched,
         )

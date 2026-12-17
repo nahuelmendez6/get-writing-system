@@ -42,6 +42,7 @@ import type {
   SeasonSubFilter,
   TermFilter,
   UnitTypeFilter,
+  WeekdayIndex,
   WeeklyClassLog,
 } from '../types/homework';
 import {
@@ -60,6 +61,65 @@ export interface WeeklyLogChecklistPageProps {
 }
 
 const MAX_TEACHER_NOTES_LENGTH = 2000;
+
+type PlanningScope = 'week' | WeekdayIndex;
+
+const WEEKDAYS_META: ReadonlyArray<{
+  index: WeekdayIndex;
+  short: string;
+  label: string;
+  fullLabel: string;
+}> = [
+  { index: 1, short: 'L', label: 'Lunes', fullLabel: 'Lunes (Día 1)' },
+  { index: 2, short: 'M', label: 'Martes', fullLabel: 'Martes (Día 2)' },
+  { index: 3, short: 'X', label: 'Miércoles', fullLabel: 'Miércoles (Día 3)' },
+  { index: 4, short: 'J', label: 'Jueves', fullLabel: 'Jueves (Día 4)' },
+  { index: 5, short: 'V', label: 'Viernes ★', fullLabel: 'Viernes (Mini-Quiz)' },
+];
+
+function emptyDayItemsMap(): Record<WeekdayIndex, string[]> {
+  return { 1: [], 2: [], 3: [], 4: [], 5: [] };
+}
+
+function emptyDayNotesMap(): Record<WeekdayIndex, string> {
+  return { 1: '', 2: '', 3: '', 4: '', 5: '' };
+}
+
+function hydrateDayItems(
+  raw?: Record<string, string[]>,
+): Record<WeekdayIndex, string[]> {
+  const base = emptyDayItemsMap();
+  if (!raw) return base;
+  for (const day of [1, 2, 3, 4, 5] as const) {
+    const entries = raw[String(day)];
+    if (Array.isArray(entries)) {
+      base[day] = Array.from(new Set(entries));
+    }
+  }
+  return base;
+}
+
+function hydrateDayNotes(
+  raw?: Record<string, string>,
+): Record<WeekdayIndex, string> {
+  const base = emptyDayNotesMap();
+  if (!raw) return base;
+  for (const day of [1, 2, 3, 4, 5] as const) {
+    const value = raw[String(day)];
+    if (typeof value === 'string') {
+      base[day] = value;
+    }
+  }
+  return base;
+}
+
+function getEffectivePublishedDays(log: WeeklyClassLog | null): number[] {
+  if (!log || log.status !== 'published') return [];
+  if (Array.isArray(log.published_days) && log.published_days.length > 0) {
+    return Array.from(new Set(log.published_days)).sort((a, b) => a - b);
+  }
+  return [1, 2, 3, 4, 5];
+}
 
 export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
   apiClient: injectedClient,
@@ -84,13 +144,18 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
     getCurrentMondayIsoDate(),
   );
 
-  // Tree & weekly log state
+  // Tree & weekly log state (supports full-week AND per-day marking/publishing)
   const [profileTree, setProfileTree] = useState<CurriculumProfileTree | null>(
     null,
   );
   const [weeklyLogs, setWeeklyLogs] = useState<WeeklyClassLog[]>([]);
-  const [selectedItemIds, setSelectedItemIds] = useState<string[]>([]);
+  const [activeScope, setActiveScope] = useState<PlanningScope>('week');
+  const [weekItemIds, setWeekItemIds] = useState<string[]>([]);
+  const [dayItemsByDay, setDayItemsByDay] =
+    useState<Record<WeekdayIndex, string[]>>(emptyDayItemsMap);
   const [teacherNotes, setTeacherNotes] = useState<string>('');
+  const [dayNotesByDay, setDayNotesByDay] =
+    useState<Record<WeekdayIndex, string>>(emptyDayNotesMap);
   const [isDirty, setIsDirty] = useState<boolean>(false);
 
   // Filters & accordion state
@@ -118,6 +183,8 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
   const [successNotice, setSuccessNotice] = useState<string | null>(null);
   const [isSavingDraft, setIsSavingDraft] = useState<boolean>(false);
   const [isPublishModalOpen, setIsPublishModalOpen] = useState<boolean>(false);
+  const [publishTargetScope, setPublishTargetScope] =
+    useState<PlanningScope>('week');
   const [isPublishing, setIsPublishing] = useState<boolean>(false);
   const [publishError, setPublishError] = useState<string | null>(null);
   const [isBandsDrawerOpen, setIsBandsDrawerOpen] = useState<boolean>(false);
@@ -216,11 +283,25 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
   // Sync editor selection & notes whenever active week or course log changes
   useEffect(() => {
     if (activeWeekLog) {
-      setSelectedItemIds([...activeWeekLog.curriculum_item_ids]);
+      const nextDayItems = hydrateDayItems(activeWeekLog.day_items);
+      const hasAnyDayItems = Object.values(nextDayItems).some(
+        (ids) => ids.length > 0,
+      );
+      const nextWeekIds =
+        activeWeekLog.week_item_ids !== undefined
+          ? [...activeWeekLog.week_item_ids]
+          : hasAnyDayItems
+            ? []
+            : [...activeWeekLog.curriculum_item_ids];
+      setWeekItemIds(nextWeekIds);
+      setDayItemsByDay(nextDayItems);
       setTeacherNotes(activeWeekLog.teacher_notes ?? '');
+      setDayNotesByDay(hydrateDayNotes(activeWeekLog.day_notes));
     } else {
-      setSelectedItemIds([]);
+      setWeekItemIds([]);
+      setDayItemsByDay(emptyDayItemsMap());
       setTeacherNotes('');
+      setDayNotesByDay(emptyDayNotesMap());
     }
     setIsDirty(false);
     setActionError(null);
@@ -233,10 +314,53 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
     [courseOptions, selectedCourseId],
   );
 
-  const selectedItemSet = useMemo(
-    () => new Set(selectedItemIds),
-    [selectedItemIds],
+  const publishedDays = useMemo(
+    () => getEffectivePublishedDays(activeWeekLog),
+    [activeWeekLog],
   );
+  const publishedDaysSet = useMemo(
+    () => new Set(publishedDays),
+    [publishedDays],
+  );
+  const isFullWeekPublished = publishedDays.length === 5;
+  const hasPartialPublish =
+    publishedDays.length > 0 && publishedDays.length < 5;
+
+  // All unique items across full-week + all specific weekdays
+  const allUniqueItemIds = useMemo(() => {
+    const ordered: string[] = [...weekItemIds];
+    for (const day of [1, 2, 3, 4, 5] as const) {
+      ordered.push(...dayItemsByDay[day]);
+    }
+    return Array.from(new Set(ordered));
+  }, [weekItemIds, dayItemsByDay]);
+
+  // Items currently editable by the checkboxes in the active scope
+  const activeScopeItemIds = useMemo(
+    () =>
+      activeScope === 'week' ? weekItemIds : dayItemsByDay[activeScope],
+    [activeScope, weekItemIds, dayItemsByDay],
+  );
+
+  const selectedItemSet = useMemo(
+    () => new Set(activeScopeItemIds),
+    [activeScopeItemIds],
+  );
+
+  const weekItemIdSet = useMemo(() => new Set(weekItemIds), [weekItemIds]);
+
+  // Map of itemId -> weekday short chips ("L", "M", "X", "J", "V") shown in tree
+  const itemDayTags = useMemo(() => {
+    const map = new Map<string, string[]>();
+    for (const meta of WEEKDAYS_META) {
+      for (const id of dayItemsByDay[meta.index]) {
+        const list = map.get(id) ?? [];
+        list.push(meta.short);
+        map.set(id, list);
+      }
+    }
+    return map;
+  }, [dayItemsByDay]);
 
   const allItemsById = useMemo(() => {
     const map = new Map<string, CurriculumItemTree>();
@@ -251,13 +375,56 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
     return map;
   }, [profileTree]);
 
+  const resolveEffectiveItemIdsForScope = useCallback(
+    (scope: PlanningScope): string[] => {
+      if (scope === 'week') {
+        return allUniqueItemIds;
+      }
+      if (scope === 5) {
+        return Array.from(
+          new Set([
+            ...dayItemsByDay[5],
+            ...weekItemIds,
+            ...dayItemsByDay[1],
+            ...dayItemsByDay[2],
+            ...dayItemsByDay[3],
+            ...dayItemsByDay[4],
+          ]),
+        );
+      }
+      return Array.from(new Set([...dayItemsByDay[scope], ...weekItemIds]));
+    },
+    [allUniqueItemIds, dayItemsByDay, weekItemIds],
+  );
+
   const selectedItemsDetailed = useMemo(
     () =>
-      selectedItemIds
+      activeScopeItemIds
         .map((id) => allItemsById.get(id))
         .filter((item): item is CurriculumItemTree => item !== undefined),
-    [allItemsById, selectedItemIds],
+    [allItemsById, activeScopeItemIds],
   );
+
+  const activeScopeEffectiveIds = useMemo(
+    () => resolveEffectiveItemIdsForScope(activeScope),
+    [activeScope, resolveEffectiveItemIdsForScope],
+  );
+
+  const publishModalItemsDetailed = useMemo(
+    () =>
+      resolveEffectiveItemIdsForScope(publishTargetScope)
+        .map((id) => allItemsById.get(id))
+        .filter((item): item is CurriculumItemTree => item !== undefined),
+    [allItemsById, publishTargetScope, resolveEffectiveItemIdsForScope],
+  );
+
+  const publishModalNotes = useMemo(() => {
+    if (publishTargetScope === 'week') return teacherNotes;
+    const daily = dayNotesByDay[publishTargetScope].trim();
+    const weekly = teacherNotes.trim();
+    if (weekly && daily) return `${weekly}\n\nFoco del día: ${daily}`;
+    return daily || weekly;
+  }, [dayNotesByDay, publishTargetScope, teacherNotes]);
 
   const unitTypeCounts = useMemo(
     () => countItemsByUnitType(profileTree?.units ?? [], termFilter),
@@ -287,10 +454,15 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
     const summaryIds = profileTree.units.flatMap((u) =>
       u.items.slice(0, u.unit_type === 'summer_review' ? u.items.length : 1).map((i) => i.id),
     );
-    setSelectedItemIds(Array.from(new Set(summaryIds)));
+    const unique = Array.from(new Set(summaryIds));
+    if (activeScope === 'week') {
+      setWeekItemIds(unique);
+    } else {
+      setDayItemsByDay((prev) => ({ ...prev, [activeScope]: unique }));
+    }
     setIsDirty(true);
     setSuccessNotice(
-      `Seleccionados ${summaryIds.length} contenidos clave de todo el año (T1+T2+T3+Summer).`,
+      `Seleccionados ${unique.length} contenidos clave de todo el año (T1+T2+T3+Summer).`,
     );
   };
 
@@ -299,8 +471,8 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
       return;
     }
     const itemsToUse =
-      selectedItemIds.length > 0
-        ? selectedItemIds
+      allUniqueItemIds.length > 0
+        ? allUniqueItemIds
         : filteredUnits.flatMap((u) => u.items.map((i) => i.id));
     if (itemsToUse.length === 0) {
       setActionError('Selecciona al menos un contenido para publicar esta actividad especial.');
@@ -345,22 +517,35 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
     }
   };
 
-  // Selection handlers
-  const handleToggleItem = useCallback((itemId: string) => {
-    setSelectedItemIds((prev) =>
-      prev.includes(itemId)
-        ? prev.filter((id) => id !== itemId)
-        : [...prev, itemId],
-    );
-    setIsDirty(true);
-    setActionError(null);
-    setSuccessNotice(null);
-  }, []);
+  // Selection handlers (scoped to full week or active weekday)
+  const handleToggleItem = useCallback(
+    (itemId: string) => {
+      if (activeScope === 'week') {
+        setWeekItemIds((prev) =>
+          prev.includes(itemId)
+            ? prev.filter((id) => id !== itemId)
+            : [...prev, itemId],
+        );
+      } else {
+        setDayItemsByDay((prev) => {
+          const current = prev[activeScope];
+          const next = current.includes(itemId)
+            ? current.filter((id) => id !== itemId)
+            : [...current, itemId];
+          return { ...prev, [activeScope]: next };
+        });
+      }
+      setIsDirty(true);
+      setActionError(null);
+      setSuccessNotice(null);
+    },
+    [activeScope],
+  );
 
   const handleToggleUnitItems = useCallback(
     (unit: CurriculumUnitTree, selectAll: boolean) => {
       const unitIds = unit.items.map((item) => item.id);
-      setSelectedItemIds((prev) => {
+      const applyToggle = (prev: string[]) => {
         if (selectAll) {
           const set = new Set(prev);
           for (const id of unitIds) {
@@ -370,12 +555,21 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
         }
         const removeSet = new Set(unitIds);
         return prev.filter((id) => !removeSet.has(id));
-      });
+      };
+
+      if (activeScope === 'week') {
+        setWeekItemIds(applyToggle);
+      } else {
+        setDayItemsByDay((prev) => ({
+          ...prev,
+          [activeScope]: applyToggle(prev[activeScope]),
+        }));
+      }
       setIsDirty(true);
       setActionError(null);
       setSuccessNotice(null);
     },
-    [],
+    [activeScope],
   );
 
   const handleToggleExpand = useCallback((unitId: string) => {
@@ -403,17 +597,37 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
     const normalizedNotes =
       teacherNotes.trim().length > 0 ? teacherNotes.trim() : null;
 
+    const serializedDayItems: Record<string, string[]> = {};
+    for (const day of [1, 2, 3, 4, 5] as const) {
+      if (dayItemsByDay[day].length > 0) {
+        serializedDayItems[String(day)] = dayItemsByDay[day];
+      }
+    }
+    const serializedDayNotes: Record<string, string> = {};
+    for (const day of [1, 2, 3, 4, 5] as const) {
+      const trimmed = dayNotesByDay[day].trim();
+      if (trimmed.length > 0) {
+        serializedDayNotes[String(day)] = trimmed;
+      }
+    }
+
     let saved: WeeklyClassLog;
     if (activeWeekLog) {
       saved = await apiClient.updateWeeklyLog(activeWeekLog.id, {
-        curriculum_item_ids: selectedItemIds,
+        curriculum_item_ids: weekItemIds,
+        week_item_ids: weekItemIds,
+        day_items: serializedDayItems,
+        day_notes: serializedDayNotes,
         teacher_notes: normalizedNotes,
       });
     } else {
       saved = await apiClient.createWeeklyLog({
         course_id: selectedCourseId,
         week_start_date: weekStartDate,
-        curriculum_item_ids: selectedItemIds,
+        curriculum_item_ids: weekItemIds,
+        week_item_ids: weekItemIds,
+        day_items: serializedDayItems,
+        day_notes: serializedDayNotes,
         teacher_notes: normalizedNotes,
       });
     }
@@ -432,9 +646,11 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
   }, [
     activeWeekLog,
     apiClient,
+    dayItemsByDay,
+    dayNotesByDay,
     selectedCourseId,
-    selectedItemIds,
     teacherNotes,
+    weekItemIds,
     weekStartDate,
   ]);
 
@@ -478,7 +694,12 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
     try {
       const currentLog =
         !activeWeekLog || isDirty ? await persistWeeklyLog() : activeWeekLog;
-      const published = await apiClient.publishWeeklyLog(currentLog.id);
+      const published =
+        publishTargetScope === 'week'
+          ? await apiClient.publishWeeklyLog(currentLog.id)
+          : await apiClient.publishWeeklyLog(currentLog.id, {
+              day_indices: [publishTargetScope],
+            });
 
       setWeeklyLogs((prev) =>
         prev.map((l) => (l.id === published.id ? published : l)),
@@ -486,7 +707,13 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
       setIsDirty(false);
       setIsPublishModalOpen(false);
 
-      const message = `Parte de la semana ${formatWeekRangeLabel(weekStartDate)} publicado (${published.curriculum_item_ids.length} ítems).`;
+      const targetDayMeta =
+        publishTargetScope === 'week'
+          ? null
+          : WEEKDAYS_META.find((d) => d.index === publishTargetScope);
+      const message = targetDayMeta
+        ? `${targetDayMeta.fullLabel} de la semana ${formatWeekRangeLabel(weekStartDate)} publicado correctamente.`
+        : `Parte de la semana ${formatWeekRangeLabel(weekStartDate)} publicado (${published.curriculum_item_ids.length} ítems).`;
       setSuccessNotice(message);
       showToast('success', 'Deberes publicados', message);
 
@@ -510,6 +737,14 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
   };
 
   const isPublishedWeek = activeWeekLog?.status === 'published';
+  const activeDayMeta =
+    activeScope === 'week'
+      ? null
+      : (WEEKDAYS_META.find((d) => d.index === activeScope) ?? null);
+  const publishTargetDayMeta =
+    publishTargetScope === 'week'
+      ? null
+      : (WEEKDAYS_META.find((d) => d.index === publishTargetScope) ?? null);
 
   return (
     <div className="space-y-6">
@@ -528,12 +763,18 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
                 {activeWeekLog ? (
                   <span
                     className={`text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${
-                      isPublishedWeek
+                      isFullWeekPublished
                         ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                        : 'bg-amber-50 text-amber-800 border-amber-200'
+                        : hasPartialPublish
+                          ? 'bg-sky-50 text-sky-800 border-sky-200'
+                          : 'bg-amber-50 text-amber-800 border-amber-200'
                     }`}
                   >
-                    {isPublishedWeek ? 'Publicado' : 'Borrador'}
+                    {isFullWeekPublished
+                      ? 'Semana publicada'
+                      : hasPartialPublish
+                        ? `Publicado (${publishedDays.length}/5 días)`
+                        : 'Borrador'}
                   </span>
                 ) : (
                   <span className="text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full border bg-slate-100 text-slate-600 border-slate-200">
@@ -542,7 +783,7 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
                 )}
               </div>
               <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-                Marca los contenidos trabajados en clase y publica el parte semanal en menos de 60 segundos.
+                Marca los contenidos vistos por día o para toda la semana y publica de forma flexible.
               </p>
             </div>
           </div>
@@ -784,7 +1025,125 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
           }}
         />
       ) : (
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+        <div className="space-y-4">
+          {/* Flexible Week / Day-by-Day Scope Bar */}
+          <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-card space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="text-xs font-bold text-slate-800">
+                ¿Qué vas a marcar y publicar?
+              </div>
+              <span className="text-[11px] text-slate-500">
+                Puedes trabajar por días sueltos o marcar toda la semana a la vez.
+              </span>
+            </div>
+            <div
+              role="tablist"
+              aria-label="Alcance semanal o por día"
+              className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2"
+            >
+              {/* Full week tab */}
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeScope === 'week'}
+                onClick={() => setActiveScope('week')}
+                className={`flex flex-col items-start gap-1 rounded-xl border px-3 py-2 text-left transition-all cursor-pointer ${
+                  activeScope === 'week'
+                    ? 'bg-[#0d3471] text-white border-[#0d3471] shadow-xs'
+                    : 'bg-slate-50/80 text-slate-700 border-slate-200 hover:bg-white hover:border-[#0d3471]/40'
+                }`}
+              >
+                <div className="w-full flex items-center justify-between gap-1">
+                  <span className="text-xs font-extrabold">Toda la semana</span>
+                  {isFullWeekPublished && (
+                    <CheckCircle2
+                      className={`w-3.5 h-3.5 flex-shrink-0 ${
+                        activeScope === 'week'
+                          ? 'text-emerald-300'
+                          : 'text-emerald-600'
+                      }`}
+                    />
+                  )}
+                </div>
+                <span
+                  className={`text-[10px] font-semibold ${
+                    activeScope === 'week' ? 'text-sky-100' : 'text-slate-500'
+                  }`}
+                >
+                  {allUniqueItemIds.length}{' '}
+                  {allUniqueItemIds.length === 1 ? 'ítem' : 'ítems'}
+                  {hasPartialPublish ? ` · ${publishedDays.length}/5 pub.` : ''}
+                </span>
+              </button>
+
+              {/* Mon-Fri individual day tabs */}
+              {WEEKDAYS_META.map((dayMeta) => {
+                const isSelectedDay = activeScope === dayMeta.index;
+                const isDayPub = publishedDaysSet.has(dayMeta.index);
+                const dayCount = dayItemsByDay[dayMeta.index].length;
+                return (
+                  <button
+                    key={dayMeta.index}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelectedDay}
+                    onClick={() => setActiveScope(dayMeta.index)}
+                    className={`flex flex-col items-start gap-1 rounded-xl border px-3 py-2 text-left transition-all cursor-pointer ${
+                      isSelectedDay
+                        ? 'bg-[#0d3471] text-white border-[#0d3471] shadow-xs'
+                        : isDayPub
+                          ? 'bg-emerald-50/70 text-emerald-900 border-emerald-200 hover:bg-emerald-50'
+                          : 'bg-slate-50/80 text-slate-700 border-slate-200 hover:bg-white hover:border-[#0d3471]/40'
+                    }`}
+                  >
+                    <div className="w-full flex items-center justify-between gap-1">
+                      <span className="text-xs font-extrabold">
+                        {dayMeta.label}
+                      </span>
+                      {isDayPub ? (
+                        <CheckCircle2
+                          className={`w-3.5 h-3.5 flex-shrink-0 ${
+                            isSelectedDay
+                              ? 'text-emerald-300'
+                              : 'text-emerald-600'
+                          }`}
+                        />
+                      ) : (
+                        <span
+                          className={`w-2 h-2 rounded-full ${
+                            dayCount > 0
+                              ? isSelectedDay
+                                ? 'bg-amber-300'
+                                : 'bg-amber-400'
+                              : 'bg-slate-300'
+                          }`}
+                        />
+                      )}
+                    </div>
+                    <span
+                      className={`text-[10px] font-semibold ${
+                        isSelectedDay
+                          ? 'text-sky-100'
+                          : isDayPub
+                            ? 'text-emerald-700'
+                            : 'text-slate-500'
+                      }`}
+                    >
+                      {dayCount > 0
+                        ? `${dayCount} ${dayCount === 1 ? 'ítem' : 'ítems'}`
+                        : dayMeta.index === 5
+                          ? 'Repaso semanal'
+                          : weekItemIds.length > 0
+                            ? 'Hereda semana'
+                            : 'Sin marcar'}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
           {/* Left column: Search, Tabs & Collapsible Curriculum Tree */}
           <div className="xl:col-span-8 space-y-4">
             {/* Filter & instant search bar */}
@@ -1087,6 +1446,12 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
                     onToggleUnitItems={handleToggleUnitItems}
                     activeWeekStartDate={weekStartDate}
                     disabled={isSavingDraft || isPublishing}
+                    itemDayTags={
+                      activeScope === 'week' ? itemDayTags : undefined
+                    }
+                    inheritedWeekItemIds={
+                      activeScope !== 'week' ? weekItemIdSet : undefined
+                    }
                   />
                 ))}
               </div>
@@ -1100,19 +1465,51 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
                 <div className="flex items-center gap-2">
                   <Sparkles className="w-4 h-4 text-[#0d3471]" />
                   <h2 className="text-sm font-bold text-slate-900">
-                    Resumen de la semana
+                    {activeDayMeta
+                      ? `Resumen · ${activeDayMeta.label}`
+                      : 'Resumen de la semana'}
                   </h2>
                 </div>
                 <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#0d3471]/10 text-[#0d3471]">
-                  {selectedItemIds.length}{' '}
-                  {selectedItemIds.length === 1 ? 'ítem' : 'ítems'}
+                  {activeScopeEffectiveIds.length}{' '}
+                  {activeScopeEffectiveIds.length === 1 ? 'ítem' : 'ítems'}
                 </span>
               </div>
+
+              {/* Context helper when editing a specific day */}
+              {activeDayMeta && (
+                <div className="rounded-xl bg-sky-50/70 border border-sky-200/80 px-3 py-2 text-[11px] text-sky-900 leading-relaxed">
+                  {activeDayMeta.index === 5 ? (
+                    <span>
+                      El <strong>Mini-Quiz del viernes</strong> combina
+                      automáticamente los{' '}
+                      <strong>{activeScopeEffectiveIds.length}</strong>{' '}
+                      contenidos marcados durante la semana. También puedes
+                      marcar ítems extra específicos para el viernes.
+                    </span>
+                  ) : (
+                    <span>
+                      Marca los temas vistos el{' '}
+                      <strong>{activeDayMeta.label}</strong>
+                      {weekItemIds.length > 0
+                        ? ` (+ ${weekItemIds.length} heredados de "Toda la semana")`
+                        : ''}
+                      .
+                    </span>
+                  )}
+                </div>
+              )}
 
               {/* Selected chips */}
               {selectedItemsDetailed.length === 0 ? (
                 <p className="text-xs text-slate-500 bg-slate-50 border border-dashed border-slate-200 rounded-xl p-3">
-                  Marca al menos un ítem del árbol curricular para preparar los deberes de esta semana.
+                  {activeDayMeta
+                    ? activeScopeEffectiveIds.length > 0
+                      ? `Este día ya cuenta con ${activeScopeEffectiveIds.length} contenido(s) heredados de la semana. Puedes añadir ítems específicos para ${activeDayMeta.label} o publicarlo directamente.`
+                      : `Marca al menos un ítem del árbol curricular para ${activeDayMeta.label}.`
+                    : allUniqueItemIds.length > 0
+                      ? `Tienes ${allUniqueItemIds.length} ítem(s) marcados por días concretos. Puedes añadir contenidos generales para toda la semana o publicar directamente.`
+                      : 'Marca al menos un ítem del árbol curricular para preparar los deberes de esta semana.'}
                 </p>
               ) : (
                 <div className="space-y-2">
@@ -1136,45 +1533,113 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
                       </span>
                     ))}
                   </div>
-                  {!isPublishedWeek && (
+                  {!isFullWeekPublished && (
                     <button
                       type="button"
                       onClick={() => {
-                        setSelectedItemIds([]);
+                        if (activeScope === 'week') {
+                          setWeekItemIds([]);
+                        } else {
+                          setDayItemsByDay((prev) => ({
+                            ...prev,
+                            [activeScope]: [],
+                          }));
+                        }
                         setIsDirty(true);
                       }}
                       className="text-[11px] font-medium text-slate-500 hover:text-[#c81414] cursor-pointer"
                     >
-                      Limpiar selección
+                      {activeDayMeta
+                        ? `Limpiar selección de ${activeDayMeta.label}`
+                        : 'Limpiar selección'}
                     </button>
                   )}
                 </div>
               )}
 
-              {/* Teacher notes */}
+              {/* Compact per-day overview when viewing Full Week */}
+              {activeScope === 'week' &&
+                (Object.values(dayItemsByDay).some((ids) => ids.length > 0) ||
+                  publishedDays.length > 0) && (
+                  <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 space-y-1.5">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                      Estado por día (L–V)
+                    </div>
+                    <div className="grid grid-cols-5 gap-1">
+                      {WEEKDAYS_META.map((meta) => {
+                        const isPub = publishedDaysSet.has(meta.index);
+                        const cnt = dayItemsByDay[meta.index].length;
+                        return (
+                          <button
+                            key={meta.index}
+                            type="button"
+                            onClick={() => setActiveScope(meta.index)}
+                            className={`rounded-lg px-1.5 py-1 text-center text-[10px] font-bold border cursor-pointer transition-colors ${
+                              isPub
+                                ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                                : cnt > 0
+                                  ? 'bg-amber-50 text-amber-800 border-amber-200'
+                                  : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300'
+                            }`}
+                            title={`${meta.fullLabel}: ${isPub ? 'Publicado' : 'Pendiente'}${cnt > 0 ? ` (${cnt} ítems propios)` : ''}`}
+                          >
+                            <div>{meta.short}</div>
+                            <div className="text-[9px] font-semibold">
+                              {isPub ? '✓' : cnt > 0 ? `${cnt}` : '—'}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+              {/* Teacher notes (weekly or per-day) */}
               <div>
                 <div className="flex items-center justify-between mb-1.5">
                   <label
                     htmlFor="homework-teacher-notes"
                     className="text-xs font-semibold text-slate-700"
                   >
-                    Foco o error frecuente de esta semana
+                    {activeDayMeta
+                      ? `Foco o nota para ${activeDayMeta.label}`
+                      : 'Foco o error frecuente de esta semana'}
                   </label>
                   <span className="text-[11px] text-slate-400">
-                    {teacherNotes.length}/{MAX_TEACHER_NOTES_LENGTH}
+                    {(activeScope === 'week'
+                      ? teacherNotes
+                      : dayNotesByDay[activeScope]
+                    ).length}
+                    /{MAX_TEACHER_NOTES_LENGTH}
                   </span>
                 </div>
                 <textarea
                   id="homework-teacher-notes"
                   rows={4}
                   maxLength={MAX_TEACHER_NOTES_LENGTH}
-                  value={teacherNotes}
+                  value={
+                    activeScope === 'week'
+                      ? teacherNotes
+                      : dayNotesByDay[activeScope]
+                  }
                   onChange={(e) => {
-                    setTeacherNotes(e.target.value);
+                    const val = e.target.value;
+                    if (activeScope === 'week') {
+                      setTeacherNotes(val);
+                    } else {
+                      setDayNotesByDay((prev) => ({
+                        ...prev,
+                        [activeScope]: val,
+                      }));
+                    }
                     setIsDirty(true);
                     setSuccessNotice(null);
                   }}
-                  placeholder="Opcional: ej. Insistir en la diferencia entre mustn't y don't have to..."
+                  placeholder={
+                    activeDayMeta
+                      ? `Opcional: foco o error frecuente trabajado el ${activeDayMeta.label}...`
+                      : "Opcional: ej. Insistir en la diferencia entre mustn't y don't have to..."
+                  }
                   className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0d3471] resize-y"
                 />
               </div>
@@ -1196,7 +1661,65 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
                   {isPublishedWeek ? 'Guardar cambios' : 'Guardar borrador'}
                 </Button>
 
-                {isPublishedWeek ? (
+                {activeDayMeta ? (
+                  <>
+                    {publishedDaysSet.has(activeDayMeta.index) ? (
+                      <div className="rounded-xl border border-emerald-200 bg-emerald-50/80 px-3.5 py-2.5 text-xs text-emerald-800 flex items-center gap-2">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+                        <span>
+                          <strong>{activeDayMeta.label}</strong> ya está
+                          publicado para los alumnos.
+                        </span>
+                      </div>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="primary"
+                        size="md"
+                        className="w-full"
+                        icon={<Send className="w-4 h-4" />}
+                        disabled={
+                          !selectedCourseId ||
+                          activeScopeEffectiveIds.length === 0 ||
+                          isSavingDraft ||
+                          isPublishing
+                        }
+                        onClick={() => {
+                          setPublishError(null);
+                          setPublishTargetScope(activeDayMeta.index);
+                          setIsPublishModalOpen(true);
+                        }}
+                      >
+                        Publicar {activeDayMeta.label}
+                      </Button>
+                    )}
+
+                    {!isFullWeekPublished && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="w-full"
+                        icon={<Send className="w-3.5 h-3.5" />}
+                        disabled={
+                          !selectedCourseId ||
+                          allUniqueItemIds.length === 0 ||
+                          isSavingDraft ||
+                          isPublishing
+                        }
+                        onClick={() => {
+                          setPublishError(null);
+                          setPublishTargetScope('week');
+                          setIsPublishModalOpen(true);
+                        }}
+                      >
+                        {hasPartialPublish
+                          ? `Publicar resto de la semana (${5 - publishedDays.length} días)`
+                          : 'Publicar semana completa'}
+                      </Button>
+                    )}
+                  </>
+                ) : isFullWeekPublished ? (
                   <div className="rounded-xl border border-emerald-200 bg-emerald-50/80 px-3.5 py-2.5 text-xs text-emerald-800 flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
                     <span>
@@ -1224,21 +1747,25 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
                     icon={<Send className="w-4 h-4" />}
                     disabled={
                       !selectedCourseId ||
-                      selectedItemIds.length === 0 ||
+                      allUniqueItemIds.length === 0 ||
                       isSavingDraft ||
                       isPublishing
                     }
                     onClick={() => {
                       setPublishError(null);
+                      setPublishTargetScope('week');
                       setIsPublishModalOpen(true);
                     }}
                   >
-                    Publicar deberes de la semana
+                    {hasPartialPublish
+                      ? `Publicar resto de la semana (${5 - publishedDays.length} días)`
+                      : 'Publicar deberes de la semana'}
                   </Button>
                 )}
               </div>
             </div>
           </aside>
+        </div>
         </div>
       )}
 
@@ -1253,10 +1780,18 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
             : 'Curso seleccionado'
         }
         weekStartDate={weekStartDate}
-        selectedItems={selectedItemsDetailed}
-        teacherNotes={teacherNotes}
+        selectedItems={publishModalItemsDetailed}
+        teacherNotes={publishModalNotes}
         isSubmitting={isPublishing}
         errorMessage={publishError}
+        targetScopeLabel={publishTargetDayMeta?.fullLabel ?? null}
+        confirmLabel={
+          publishTargetDayMeta
+            ? `Publicar ${publishTargetDayMeta.label}`
+            : hasPartialPublish
+              ? `Publicar resto de la semana (${5 - publishedDays.length} días)`
+              : 'Publicar deberes de la semana'
+        }
       />
 
       {/* Private learning bands slide-over drawer */}

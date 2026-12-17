@@ -10,7 +10,16 @@ export type CurriculumDocumentRole =
   | 'syllabus'
   | 'other';
 
-export type CurriculumUnitType = 'book' | 'bridging' | 'phonics';
+export type CurriculumUnitType =
+  | 'book'
+  | 'bridging'
+  | 'phonics'
+  | 'festivity'
+  | 'summer_review';
+
+export type CurriculumSeasonTag = 'christmas' | 'easter' | 'summer';
+
+export type CurriculumHintLanguage = 'es' | 'en' | 'bilingual';
 
 export type CurriculumItemType =
   | 'vocabulary'
@@ -46,6 +55,7 @@ export interface CurriculumProfileSeed {
   age_min: number;
   age_max: number;
   cefr_level: string;
+  hint_language?: CurriculumHintLanguage;
   session_minutes_target: number;
   exercises_per_daily_pack: number;
   exercises_per_friday_quiz: number;
@@ -71,6 +81,7 @@ export interface CurriculumUnitSeed {
   title: string;
   unit_type: CurriculumUnitType;
   term: number;
+  season_tag?: CurriculumSeasonTag | null;
   sort_order: number;
   paired_unit_code: string | null;
   items: CurriculumItemSeed[];
@@ -203,6 +214,27 @@ export interface CurriculumJsonImportResponse {
   validation_errors: string[];
   profile_id?: string | null;
   assigned_course_id?: string | null;
+}
+
+export interface CurriculumProfileEditorResponse {
+  profile_id: string;
+  seed_json: CurriculumSeed;
+  existing_unit_codes: string[];
+  existing_item_codes: string[];
+  protected_unit_codes: string[];
+  protected_item_codes: string[];
+  updated_at: string;
+}
+
+export interface CurriculumProfileManualUpdateResponse {
+  profile_id: string;
+  load_report: SeedLoadReport;
+  deleted_unit_codes: string[];
+  deleted_item_codes: string[];
+  protected_unit_codes: string[];
+  protected_item_codes: string[];
+  seed_json: CurriculumSeed;
+  updated_at: string;
 }
 
 export const ALL_ARCHETYPES: { id: AllowedArchetype; label: string }[] = [

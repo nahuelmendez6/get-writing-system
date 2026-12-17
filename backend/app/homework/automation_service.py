@@ -147,6 +147,8 @@ class HomeworkAutomationService:
         for log in logs:
             if log.course is None:
                 continue
+            if day_index not in log.published_days:
+                continue
             enrollments = await CourseHomeworkRepository.list_active_enrollments(
                 db, course_id=log.course_id
             )

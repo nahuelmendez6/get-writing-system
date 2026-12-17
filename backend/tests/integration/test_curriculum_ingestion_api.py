@@ -219,57 +219,77 @@ async def rbac_users(db_session: AsyncSession) -> dict[str, User]:
 
 
 @pytest.mark.asyncio
-async def test_curriculum_ingestion_rbac_strictly_admin_only(
+async def test_curriculum_ingestion_rbac_allows_admin_and_teacher_blocks_student(
     async_client: AsyncClient,
     rbac_users: dict[str, User],
 ) -> None:
     fake_id = uuid.uuid4()
-    for role_key in ("teacher", "student"):
-        headers = _auth_header(rbac_users[role_key])
-        assert (
-            await async_client.get(
-                "/api/v1/homework/curriculum/ingest", headers=headers
-            )
-        ).status_code == 403
-        assert (
-            await async_client.get(
-                f"/api/v1/homework/curriculum/ingest/{fake_id}", headers=headers
-            )
-        ).status_code == 403
-        assert (
-            await async_client.patch(
-                f"/api/v1/homework/curriculum/ingest/{fake_id}",
-                headers=headers,
-                json={"draft_json": {}},
-            )
-        ).status_code == 403
-        assert (
-            await async_client.post(
-                f"/api/v1/homework/curriculum/ingest/{fake_id}/publish",
-                headers=headers,
-            )
-        ).status_code == 403
-        assert (
-            await async_client.post(
-                "/api/v1/homework/curriculum/import-json",
-                headers=headers,
-                json={"seed_json": {}, "dry_run": True},
-            )
-        ).status_code == 403
-        assert (
-            await async_client.get(
-                f"/api/v1/homework/curriculum/profiles/{fake_id}/export-json",
-                headers=headers,
-            )
-        ).status_code == 403
-        assert (
-            await async_client.post(
-                "/api/v1/homework/curriculum/ingest",
-                headers=headers,
-                files={"files": ("u1.txt", b"Unit 1", "text/plain")},
-                data={"profile_metadata": json.dumps(_profile_meta_dict())},
-            )
-        ).status_code == 403
+    student_headers = _auth_header(rbac_users["student"])
+    assert (
+        await async_client.get(
+            "/api/v1/homework/curriculum/ingest", headers=student_headers
+        )
+    ).status_code == 403
+    assert (
+        await async_client.get(
+            f"/api/v1/homework/curriculum/ingest/{fake_id}", headers=student_headers
+        )
+    ).status_code == 403
+    assert (
+        await async_client.patch(
+            f"/api/v1/homework/curriculum/ingest/{fake_id}",
+            headers=student_headers,
+            json={"draft_json": {}},
+        )
+    ).status_code == 403
+    assert (
+        await async_client.post(
+            f"/api/v1/homework/curriculum/ingest/{fake_id}/publish",
+            headers=student_headers,
+        )
+    ).status_code == 403
+    assert (
+        await async_client.post(
+            "/api/v1/homework/curriculum/import-json",
+            headers=student_headers,
+            json={"seed_json": {}, "dry_run": True},
+        )
+    ).status_code == 403
+    assert (
+        await async_client.get(
+            f"/api/v1/homework/curriculum/profiles/{fake_id}/export-json",
+            headers=student_headers,
+        )
+    ).status_code == 403
+    assert (
+        await async_client.get(
+            f"/api/v1/homework/curriculum/profiles/{fake_id}/editor",
+            headers=student_headers,
+        )
+    ).status_code == 403
+    assert (
+        await async_client.put(
+            f"/api/v1/homework/curriculum/profiles/{fake_id}",
+            headers=student_headers,
+            json={"seed_json": {}, "delete_removed": True},
+        )
+    ).status_code == 403
+    assert (
+        await async_client.post(
+            "/api/v1/homework/curriculum/ingest",
+            headers=student_headers,
+            files={"files": ("u1.txt", b"Unit 1", "text/plain")},
+            data={"profile_metadata": json.dumps(_profile_meta_dict())},
+        )
+    ).status_code == 403
+
+    # TEACHER is allowed to access curriculum ingestion catalog endpoints
+    teacher_headers = _auth_header(rbac_users["teacher"])
+    assert (
+        await async_client.get(
+            "/api/v1/homework/curriculum/ingest", headers=teacher_headers
+        )
+    ).status_code == 200
 
 
 @pytest.mark.asyncio
@@ -775,3 +795,204 @@ async def test_course_json_import_auto_links_profile(
     assert detail_resp.status_code == 200
     assert detail_resp.json()["curriculum_profile_id"] == imp["profile_id"]
     assert detail_resp.json()["curriculum_profile_code"] == "GET_JSON_COURSE"
+
+
+@pytest.mark.asyncio
+async def test_teacher_curriculum_upload_and_manual_edit_of_published_profile(
+    async_client: AsyncClient,
+    db_session: AsyncSession,
+    rbac_users: dict[str, User],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Teachers can ingest/publish curricula for assigned courses and edit them manually."""
+    from app.core.config import settings
+    from app.models.academic import Course, CourseTeacher
+
+    monkeypatch.setattr(settings, "CELERY_TASK_ALWAYS_EAGER", True)
+    monkeypatch.setattr(
+        "app.homework.ingestion_service.HomeworkAIServiceClient",
+        FakeCurriculumIngestAIClient,
+    )
+
+    teacher = rbac_users["teacher"]
+    admin_headers = _auth_header(rbac_users["admin"])
+    teacher_headers = _auth_header(teacher)
+
+    # Create assigned course and unassigned course
+    assigned_course = Course(
+        code="T-GET5-MON",
+        name="GET 5 Lunes Docente",
+        level="A2+",
+        academic_period="2026-2027",
+        curriculum_profile_id=None,
+    )
+    other_course = Course(
+        code="T-GET5-OTHER",
+        name="GET 5 Otro Docente",
+        level="A2+",
+        academic_period="2026-2027",
+        curriculum_profile_id=None,
+    )
+    db_session.add_all([assigned_course, other_course])
+    await db_session.flush()
+    db_session.add(CourseTeacher(course_id=assigned_course.id, teacher_id=teacher.id))
+    await db_session.commit()
+
+    # Teacher CANNOT target an unassigned course
+    forbidden_upload = await async_client.post(
+        "/api/v1/homework/curriculum/ingest",
+        headers=teacher_headers,
+        files={"files": ("booklet.txt", b"Unit 1", "text/plain")},
+        data={
+            "profile_metadata": json.dumps(_profile_meta_dict("GET_5_TEACH")),
+            "course_id": str(other_course.id),
+        },
+    )
+    assert forbidden_upload.status_code == 403
+
+    # Teacher CAN upload, review, and publish for their assigned course
+    upload_resp = await async_client.post(
+        "/api/v1/homework/curriculum/ingest",
+        headers=teacher_headers,
+        files={"files": ("booklet.txt", b"Unit 1 Animals", "text/plain")},
+        data={
+            "profile_metadata": json.dumps(_profile_meta_dict("GET_5_TEACH")),
+            "course_id": str(assigned_course.id),
+        },
+    )
+    assert upload_resp.status_code == 202, upload_resp.text
+    job_id = upload_resp.json()["job_id"]
+
+    pub_resp = await async_client.post(
+        f"/api/v1/homework/curriculum/ingest/{job_id}/publish",
+        headers=teacher_headers,
+    )
+    assert pub_resp.status_code == 200, pub_resp.text
+    profile_id = pub_resp.json()["profile_id"]
+    assert profile_id is not None
+    assert pub_resp.json()["assigned_course_id"] == str(assigned_course.id)
+
+    # Load published curriculum for manual editing
+    editor_resp = await async_client.get(
+        f"/api/v1/homework/curriculum/profiles/{profile_id}/editor",
+        headers=teacher_headers,
+    )
+    assert editor_resp.status_code == 200, editor_resp.text
+    editor_payload = editor_resp.json()
+    assert editor_payload["protected_item_codes"] == []
+    seed = editor_payload["seed_json"]
+
+    # Manually edit profile metadata, edit existing item, and add a second item
+    seed["profile"]["name"] = "GET 5 Editado a Mano"
+    seed["profile"]["hint_language"] = "bilingual"
+    seed["units"][0]["items"][0]["title"] = "Core Vocabulary (Manual Edit)"
+    seed["units"][0]["items"].append(
+        {
+            "code": f"{seed['units'][0]['code']}-MANUAL-2",
+            "title": "Extra Grammar Added Manually",
+            "item_type": "grammar",
+            "target_content": {"structures": ["used to"]},
+            "common_traps": ["didn't use to"],
+            "scaffolding_rules": {
+                "support": "Choices",
+                "core": "Fill blank",
+                "plus": "Short production",
+            },
+            "few_shot_examples": [],
+            "recycles_item_codes": [],
+            "sort_order": 2,
+        }
+    )
+
+    put_resp = await async_client.put(
+        f"/api/v1/homework/curriculum/profiles/{profile_id}",
+        headers=teacher_headers,
+        json={"seed_json": seed, "delete_removed": True},
+    )
+    assert put_resp.status_code == 200, put_resp.text
+    put_data = put_resp.json()
+    assert put_data["load_report"]["profile_action"] == "updated"
+    assert put_data["load_report"]["items_updated"] == 1
+    assert put_data["load_report"]["items_created"] == 1
+    assert put_data["seed_json"]["profile"]["name"] == "GET 5 Editado a Mano"
+    assert put_data["seed_json"]["profile"]["hint_language"] == "bilingual"
+
+    # Log the first item in a weekly log so it becomes protected against deletion
+    tree_resp = await async_client.get(
+        f"/api/v1/homework/curriculum/profiles/{profile_id}/tree",
+        headers=teacher_headers,
+    )
+    assert tree_resp.status_code == 200
+    items_in_tree = tree_resp.json()["units"][0]["items"]
+    protected_item = items_in_tree[0]
+    removable_item = items_in_tree[1]
+
+    log_resp = await async_client.post(
+        "/api/v1/homework/weekly-logs",
+        headers=teacher_headers,
+        json={
+            "course_id": str(assigned_course.id),
+            "week_start_date": "2026-11-09",
+            "curriculum_item_ids": [protected_item["id"]],
+        },
+    )
+    assert log_resp.status_code == 201
+
+    # Re-fetch editor -> first item is protected
+    editor_after = await async_client.get(
+        f"/api/v1/homework/curriculum/profiles/{profile_id}/editor",
+        headers=teacher_headers,
+    )
+    assert protected_item["code"] in editor_after.json()["protected_item_codes"]
+
+    # Deleting the UNUSED second item succeeds
+    seed_remove_unused = editor_after.json()["seed_json"]
+    seed_remove_unused["units"][0]["items"] = [
+        it
+        for it in seed_remove_unused["units"][0]["items"]
+        if it["code"] != removable_item["code"]
+    ]
+    del_ok = await async_client.put(
+        f"/api/v1/homework/curriculum/profiles/{profile_id}",
+        headers=teacher_headers,
+        json={"seed_json": seed_remove_unused, "delete_removed": True},
+    )
+    assert del_ok.status_code == 200
+    assert removable_item["code"] in del_ok.json()["deleted_item_codes"]
+
+    # Attempting to delete the PROTECTED item fails cleanly with 409 CURRICULUM_ITEM_IN_USE
+    seed_remove_protected = del_ok.json()["seed_json"]
+    seed_remove_protected["units"][0]["items"] = [
+        {
+            "code": f"{seed_remove_protected['units'][0]['code']}-NEW-9",
+            "title": "Replacement Item",
+            "item_type": "vocabulary",
+            "target_content": {},
+            "common_traps": [],
+            "scaffolding_rules": {},
+            "few_shot_examples": [],
+            "recycles_item_codes": [],
+            "sort_order": 1,
+        }
+    ]
+    del_blocked = await async_client.put(
+        f"/api/v1/homework/curriculum/profiles/{profile_id}",
+        headers=admin_headers,
+        json={"seed_json": seed_remove_protected, "delete_removed": True},
+    )
+    assert del_blocked.status_code == 409
+    assert del_blocked.json()["detail"]["error_code"] == "CURRICULUM_ITEM_IN_USE"
+
+    # Teacher can also assign/unlink curriculum profile on their assigned course (not unassigned)
+    link_ok = await async_client.patch(
+        f"/api/v1/homework/courses/{assigned_course.id}/curriculum-profile",
+        headers=teacher_headers,
+        json={"curriculum_profile_id": profile_id},
+    )
+    assert link_ok.status_code == 200
+    link_forbidden = await async_client.patch(
+        f"/api/v1/homework/courses/{other_course.id}/curriculum-profile",
+        headers=teacher_headers,
+        json={"curriculum_profile_id": profile_id},
+    )
+    assert link_forbidden.status_code == 403

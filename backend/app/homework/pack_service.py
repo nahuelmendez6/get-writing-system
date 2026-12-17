@@ -105,6 +105,65 @@ def compute_day_index_for_date(
     return delta_days + 1
 
 
+def resolve_items_for_day(
+    weekly_log: WeeklyClassLog,
+    day_index: int,
+) -> list[CurriculumItem]:
+    """Resolve ordered deduplicated CurriculumItems applicable to ``day_index`` (1..5).
+
+    - Day 5 (Friday Mini-Quiz): union of all items logged across the week
+      (day-5 items + week-level items + Mon-Thu items) so the quiz assesses
+      everything covered during the week.
+    - Days 1..4: day-specific items + week-level items (``day_index is None``).
+      If no day-specific items exist, uses week-level items, falling back to
+      all items logged in the week if only other days have items.
+    """
+    week_level: list[CurriculumItem] = []
+    day_specific: list[CurriculumItem] = []
+    all_items: list[CurriculumItem] = []
+
+    for link in weekly_log.log_items:
+        item = link.curriculum_item
+        if item is None:
+            continue
+        all_items.append(item)
+        if link.day_index is None:
+            week_level.append(item)
+        elif link.day_index == day_index:
+            day_specific.append(item)
+
+    def _dedup(items: list[CurriculumItem]) -> list[CurriculumItem]:
+        seen: set[uuid.UUID] = set()
+        out: list[CurriculumItem] = []
+        for item in items:
+            if item.id not in seen:
+                seen.add(item.id)
+                out.append(item)
+        return out
+
+    if day_index == 5:
+        return _dedup([*day_specific, *week_level, *all_items])
+    if day_specific:
+        return _dedup([*day_specific, *week_level])
+    if week_level:
+        return _dedup(week_level)
+    return _dedup(all_items)
+
+
+def resolve_teacher_notes_for_day(
+    weekly_log: WeeklyClassLog,
+    day_index: int,
+) -> str | None:
+    """Combine optional weekly teacher_notes with optional per-day focus note."""
+    weekly_note = (weekly_log.teacher_notes or "").strip()
+    daily_note = (weekly_log.day_notes.get(day_index) or "").strip()
+    if weekly_note and daily_note:
+        return f"{weekly_note}\n\nFoco del día: {daily_note}"
+    if daily_note:
+        return daily_note
+    return weekly_note or None
+
+
 def _infer_provider_from_model(model_name: str) -> str:
     normalized = model_name.strip().lower()
     if "mock" in normalized:
@@ -474,14 +533,16 @@ class HomeworkPackGenerationService:
         db: AsyncSession,
         weekly_log_id: uuid.UUID,
         *,
+        day_indices: list[int] | None = None,
         ai_client: HomeworkAIClientProtocol | None = None,
         srs_items_by_student: dict[uuid.UUID, list[CurriculumItem]] | None = None,
     ) -> WeeklyPackBatchResult:
-        """Idempotently issue weekly tokens and Day 1 packs for all active students.
+        """Idempotently issue weekly tokens and packs for Day 1 (or requested days).
 
-        Reuses one AI call per ``(learning_band, srs_signature)`` when students have
-        no differentiated SRS items (~60% AI cost reduction), and creates a personalized
-        pack whenever student-specific SRS review items are provided.
+        Reuses one AI call per ``(day_index, learning_band, srs_signature)`` when
+        students have no differentiated SRS items (~60% AI cost reduction), and
+        creates a personalized pack whenever student-specific SRS review items
+        are provided.
         """
         result = WeeklyPackBatchResult(
             weekly_log_id=str(weekly_log_id),
@@ -508,12 +569,12 @@ class HomeworkPackGenerationService:
             )
             return result
 
-        weekly_items = [
+        all_log_items = [
             link.curriculum_item
             for link in log.log_items
             if link.curriculum_item is not None
         ]
-        if not weekly_items:
+        if not all_log_items:
             result.status = "skipped_empty_items"
             return result
 
@@ -524,18 +585,18 @@ class HomeworkPackGenerationService:
         if not active_enrollments:
             return result
 
-        weekly_item_ids = [item.id for item in weekly_items]
+        target_days = (
+            sorted({d for d in day_indices if 1 <= d <= 5})
+            if day_indices is not None
+            else [1]
+        )
+        if not target_days:
+            target_days = [1]
+
         client: HomeworkAIClientProtocol = ai_client or HomeworkAIServiceClient()
 
-        # Band-level output cache keyed by (band, sorted_srs_codes)
-        band_cache: dict[tuple[str, tuple[str, ...]], HomeworkPackOutput] = {}
-        day_index = 1
-        target_date = log.week_start_date
-        srs_reference_time = datetime.combine(
-            target_date, time(23, 59, 59), tzinfo=UTC
-        )
-
-        for enrollment, student in active_enrollments:
+        # Ensure WeeklyAccessToken once per active student
+        for _enrollment, student in active_enrollments:
             _, raw_token = await cls.ensure_weekly_access_token(
                 db,
                 weekly_log_id=log.id,
@@ -548,85 +609,110 @@ class HomeworkPackGenerationService:
             else:
                 result.tokens_reused += 1
 
-            existing_pack = await HomeworkPackRepository.get_by_key(
-                db,
-                weekly_log_id=log.id,
-                student_id=student.id,
-                day_index=day_index,
-            )
-            if (
-                existing_pack is not None
-                and existing_pack.status in READY_OR_DONE_STATUSES
-            ):
-                result.packs_skipped_existing += 1
+        # Band-level output cache keyed by (day_index, band, sorted_srs_codes)
+        band_cache: dict[tuple[int, str, tuple[str, ...]], HomeworkPackOutput] = {}
+
+        for day_index in target_days:
+            day_items = resolve_items_for_day(log, day_index)
+            if not day_items:
                 continue
+            day_item_ids = [item.id for item in day_items]
+            day_teacher_notes = resolve_teacher_notes_for_day(log, day_index)
+            pack_kind = (
+                HomeworkPackKind.FRIDAY_QUIZ
+                if day_index == 5
+                else HomeworkPackKind.DAILY
+            )
+            pack_type_literal: HomeworkPackType = (
+                "friday_quiz" if day_index == 5 else "daily"
+            )
+            target_date = log.week_start_date + timedelta(days=day_index - 1)
+            srs_reference_time = datetime.combine(
+                target_date, time(23, 59, 59), tzinfo=UTC
+            )
 
-            if srs_items_by_student and student.id in srs_items_by_student:
-                student_srs = srs_items_by_student[student.id]
-            else:
-                student_srs = await SRSSelectorService.get_review_items(
+            for enrollment, student in active_enrollments:
+                existing_pack = await HomeworkPackRepository.get_by_key(
                     db,
+                    weekly_log_id=log.id,
                     student_id=student.id,
-                    weekly_item_ids=weekly_item_ids,
-                    limit=3,
-                    reference_time=srs_reference_time,
+                    day_index=day_index,
                 )
-            srs_signature = tuple(sorted({item.code for item in student_srs}))
-            cache_key = (enrollment.learning_band.value, srs_signature)
-
-            pack_output = band_cache.get(cache_key)
-            if pack_output is not None:
-                result.ai_calls_reused += 1
-            else:
-                gen_request = build_generation_request(
-                    profile=profile,
-                    weekly_items=weekly_items,
-                    srs_review_items=student_srs,
-                    difficulty_band=enrollment.learning_band,
-                    pack_type="daily",
-                    teacher_notes=log.teacher_notes,
-                )
-                try:
-                    pack_output = await client.generate_pack(gen_request)
-                except HomeworkAIServiceError as exc:
-                    result.packs_failed += 1
-                    await cls._upsert_placeholder_pack(
-                        db,
-                        existing=existing_pack,
-                        weekly_log_id=log.id,
-                        student_id=student.id,
-                        day_index=day_index,
-                        target_date=target_date,
-                        pack_type=HomeworkPackKind.DAILY,
-                        band_snapshot=enrollment.learning_band,
-                        status=HomeworkPackStatus.FAILED,
-                        error_message=exc.message,
-                    )
+                if (
+                    existing_pack is not None
+                    and existing_pack.status in READY_OR_DONE_STATUSES
+                ):
+                    result.packs_skipped_existing += 1
                     continue
 
-                band_cache[cache_key] = pack_output
-                result.ai_calls_made += 1
-                await cls._record_be14_usage(
-                    db,
-                    output=pack_output,
-                    weekly_log_id=log.id,
-                    band=enrollment.learning_band,
-                    day_index=day_index,
-                    pack_type="daily",
-                )
+                if pack_type_literal == "friday_quiz":
+                    student_srs: list[CurriculumItem] = []
+                elif srs_items_by_student and student.id in srs_items_by_student:
+                    student_srs = srs_items_by_student[student.id]
+                else:
+                    student_srs = await SRSSelectorService.get_review_items(
+                        db,
+                        student_id=student.id,
+                        weekly_item_ids=day_item_ids,
+                        limit=3,
+                        reference_time=srs_reference_time,
+                    )
+                srs_signature = tuple(sorted({item.code for item in student_srs}))
+                cache_key = (day_index, enrollment.learning_band.value, srs_signature)
 
-            await cls._upsert_pack_from_output(
-                db,
-                existing=existing_pack,
-                weekly_log_id=log.id,
-                student_id=student.id,
-                day_index=day_index,
-                target_date=target_date,
-                pack_type=HomeworkPackKind.DAILY,
-                band_snapshot=enrollment.learning_band,
-                output=pack_output,
-            )
-            result.packs_created += 1
+                pack_output = band_cache.get(cache_key)
+                if pack_output is not None:
+                    result.ai_calls_reused += 1
+                else:
+                    gen_request = build_generation_request(
+                        profile=profile,
+                        weekly_items=day_items,
+                        srs_review_items=student_srs,
+                        difficulty_band=enrollment.learning_band,
+                        pack_type=pack_type_literal,
+                        teacher_notes=day_teacher_notes,
+                    )
+                    try:
+                        pack_output = await client.generate_pack(gen_request)
+                    except HomeworkAIServiceError as exc:
+                        result.packs_failed += 1
+                        await cls._upsert_placeholder_pack(
+                            db,
+                            existing=existing_pack,
+                            weekly_log_id=log.id,
+                            student_id=student.id,
+                            day_index=day_index,
+                            target_date=target_date,
+                            pack_type=pack_kind,
+                            band_snapshot=enrollment.learning_band,
+                            status=HomeworkPackStatus.FAILED,
+                            error_message=exc.message,
+                        )
+                        continue
+
+                    band_cache[cache_key] = pack_output
+                    result.ai_calls_made += 1
+                    await cls._record_be14_usage(
+                        db,
+                        output=pack_output,
+                        weekly_log_id=log.id,
+                        band=enrollment.learning_band,
+                        day_index=day_index,
+                        pack_type=pack_type_literal,
+                    )
+
+                await cls._upsert_pack_from_output(
+                    db,
+                    existing=existing_pack,
+                    weekly_log_id=log.id,
+                    student_id=student.id,
+                    day_index=day_index,
+                    target_date=target_date,
+                    pack_type=pack_kind,
+                    band_snapshot=enrollment.learning_band,
+                    output=pack_output,
+                )
+                result.packs_created += 1
 
         await db.commit()
         if result.packs_failed > 0 and result.packs_created == 0:
@@ -673,13 +759,10 @@ class HomeworkPackGenerationService:
         if profile is None:
             return existing
 
-        weekly_items = [
-            link.curriculum_item
-            for link in weekly_log.log_items
-            if link.curriculum_item is not None
-        ]
+        weekly_items = resolve_items_for_day(weekly_log, clamped_day)
         if not weekly_items:
             return existing
+        day_teacher_notes = resolve_teacher_notes_for_day(weekly_log, clamped_day)
 
         pack_kind = (
             HomeworkPackKind.FRIDAY_QUIZ
@@ -725,7 +808,7 @@ class HomeworkPackGenerationService:
             srs_review_items=srs_items,
             difficulty_band=learning_band,
             pack_type=pack_type_literal,
-            teacher_notes=weekly_log.teacher_notes,
+            teacher_notes=day_teacher_notes,
             previous_prompts_to_avoid=previous_prompts[:30],
         )
 

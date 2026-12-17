@@ -7,6 +7,7 @@ import {
   Download,
   FileJson,
   FolderKanban,
+  Pencil,
   RefreshCw,
   Sparkles,
   Upload,
@@ -18,10 +19,12 @@ import { CurriculumDraftEditor } from '../components/CurriculumDraftEditor';
 import { CurriculumJsonImportModal } from '../components/CurriculumJsonImportModal';
 import { CurriculumUploadModal } from '../components/CurriculumUploadModal';
 import { IngestionProgressBanner } from '../components/IngestionProgressBanner';
+import { PublishedCurriculumEditor } from '../components/PublishedCurriculumEditor';
 import type {
   CurriculumIngestionJobDetail,
   CurriculumIngestionJobSummary,
   CurriculumIngestionStatus,
+  CurriculumProfileEditorResponse,
 } from '../types/curriculumIngest';
 
 interface ProfileCardData {
@@ -61,6 +64,9 @@ export const CurriculumManagementPage: React.FC = () => {
   const [jobs, setJobs] = useState<CurriculumIngestionJobSummary[]>([]);
   const [activeJob, setActiveJob] =
     useState<CurriculumIngestionJobDetail | null>(null);
+  const [editingProfile, setEditingProfile] =
+    useState<CurriculumProfileEditorResponse | null>(null);
+  const [loadingEditId, setLoadingEditId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -137,6 +143,23 @@ export const CurriculumManagementPage: React.FC = () => {
     }
   };
 
+  const handleOpenManualEdit = async (profile: CurriculumProfileSummary) => {
+    setLoadingEditId(profile.id);
+    setError(null);
+    try {
+      const editorData = await curriculumAdminApi.getProfileForEdit(profile.id);
+      setEditingProfile(editorData);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'No se pudo abrir el editor manual del currículo.',
+      );
+    } finally {
+      setLoadingEditId(null);
+    }
+  };
+
   const handleOpenJob = async (jobId: string) => {
     setError(null);
     try {
@@ -177,6 +200,38 @@ export const CurriculumManagementPage: React.FC = () => {
     },
     [],
   );
+
+  // Manual Published Curriculum Editor view
+  if (editingProfile) {
+    return (
+      <div className="max-w-6xl mx-auto space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => {
+              setEditingProfile(null);
+              void loadAll();
+            }}
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0d3471] hover:underline cursor-pointer"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Volver a Currículos y Booklets
+          </button>
+          <div className="text-xs text-slate-500">
+            Edición manual de currículo publicado ·{' '}
+            <span className="font-mono font-semibold text-slate-700">
+              {editingProfile.seed_json.profile.code}
+            </span>
+          </div>
+        </div>
+
+        <PublishedCurriculumEditor
+          editorData={editingProfile}
+          onSaved={() => void loadAll()}
+        />
+      </div>
+    );
+  }
 
   // Active Draft / Progress view
   if (activeJob) {
@@ -231,7 +286,7 @@ export const CurriculumManagementPage: React.FC = () => {
         <div>
           <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-white/10 text-sky-200 text-[11px] font-bold mb-2">
             <FolderKanban className="w-3.5 h-3.5" />
-            Dirección · Catálogo Curricular Multi-Nivel
+            Catálogo Curricular Multi-Nivel
           </div>
           <h1 className="text-xl font-extrabold tracking-tight">
             Currículos y Booklets
@@ -358,14 +413,14 @@ export const CurriculumManagementPage: React.FC = () => {
                     <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2">
                       <button
                         type="button"
-                        disabled={exportingId === profile.id}
-                        onClick={() => void handleExportProfile(profile)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border border-slate-300 text-slate-700 hover:bg-slate-50 cursor-pointer"
+                        disabled={loadingEditId === profile.id}
+                        onClick={() => void handleOpenManualEdit(profile)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-[#0d3471] text-white hover:bg-[#092754] cursor-pointer"
                       >
-                        <Download className="w-3.5 h-3.5" />
-                        {exportingId === profile.id
-                          ? 'Exportando...'
-                          : 'Exportar JSON'}
+                        <Pencil className="w-3.5 h-3.5" />
+                        {loadingEditId === profile.id
+                          ? 'Abriendo...'
+                          : 'Editar a mano'}
                       </button>
                       <button
                         type="button"
@@ -376,7 +431,18 @@ export const CurriculumManagementPage: React.FC = () => {
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-[#0d3471]/10 text-[#0d3471] hover:bg-[#0d3471]/15 cursor-pointer"
                       >
                         <Upload className="w-3.5 h-3.5" />
-                        Actualizar con nuevos materiales
+                        Actualizar con archivos (IA)
+                      </button>
+                      <button
+                        type="button"
+                        disabled={exportingId === profile.id}
+                        onClick={() => void handleExportProfile(profile)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border border-slate-300 text-slate-700 hover:bg-slate-50 cursor-pointer"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        {exportingId === profile.id
+                          ? 'Exportando...'
+                          : 'Exportar JSON'}
                       </button>
                     </div>
                   </div>

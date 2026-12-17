@@ -238,7 +238,12 @@ class WeeklyClassLogRepository:
         coverage: dict[uuid.UUID, list[tuple[uuid.UUID, date, WeeklyLogStatus]]] = (
             defaultdict(list)
         )
+        seen_pairs: set[tuple[uuid.UUID, uuid.UUID]] = set()
         for item_id, log_id, week_date, log_status in result.all():
+            pair = (item_id, log_id)
+            if pair in seen_pairs:
+                continue
+            seen_pairs.add(pair)
             coverage[item_id].append((log_id, week_date, log_status))
         return dict(coverage)
 
@@ -251,13 +256,17 @@ class WeeklyClassLogRepository:
         week_start_date: date,
         curriculum_item_ids: list[uuid.UUID],
         teacher_notes: str | None = None,
+        day_items: dict[int, list[uuid.UUID]] | None = None,
+        day_notes_json: dict[str, str] | None = None,
     ) -> WeeklyClassLog:
-        """Create a draft WeeklyClassLog and link selected curriculum items."""
+        """Create a draft WeeklyClassLog and link selected week/day curriculum items."""
         log = WeeklyClassLog(
             course_id=course_id,
             teacher_id=teacher_id,
             week_start_date=week_start_date,
             teacher_notes=teacher_notes,
+            published_days_json=[],
+            day_notes_json=dict(day_notes_json or {}),
         )
         db.add(log)
         await db.flush()
@@ -267,8 +276,18 @@ class WeeklyClassLogRepository:
                 WeeklyLogItem(
                     weekly_log_id=log.id,
                     curriculum_item_id=item_id,
+                    day_index=None,
                 )
             )
+        for day_idx, day_item_ids in sorted((day_items or {}).items()):
+            for item_id in day_item_ids:
+                db.add(
+                    WeeklyLogItem(
+                        weekly_log_id=log.id,
+                        curriculum_item_id=item_id,
+                        day_index=day_idx,
+                    )
+                )
         await db.flush()
         await db.refresh(log, attribute_names=["log_items"])
         return log
@@ -331,8 +350,9 @@ class WeeklyClassLogRepository:
         db: AsyncSession,
         log: WeeklyClassLog,
         curriculum_item_ids: list[uuid.UUID],
+        day_items: dict[int, list[uuid.UUID]] | None = None,
     ) -> None:
-        """Replace linked curriculum items on a WeeklyClassLog cleanly."""
+        """Replace linked week-level and per-day curriculum items on a WeeklyClassLog."""
         log.log_items.clear()
         await db.flush()
         for item_id in curriculum_item_ids:
@@ -340,8 +360,18 @@ class WeeklyClassLogRepository:
                 WeeklyLogItem(
                     weekly_log_id=log.id,
                     curriculum_item_id=item_id,
+                    day_index=None,
                 )
             )
+        for day_idx, day_item_ids in sorted((day_items or {}).items()):
+            for item_id in day_item_ids:
+                log.log_items.append(
+                    WeeklyLogItem(
+                        weekly_log_id=log.id,
+                        curriculum_item_id=item_id,
+                        day_index=day_idx,
+                    )
+                )
         await db.flush()
 
 

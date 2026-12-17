@@ -138,13 +138,17 @@ const WeeklyProgressStrip: React.FC<{
         const fullName =
           WEEKDAY_FULL_LABELS[day.day_index - 1] ?? `Día ${day.day_index}`;
         const isCompleted = day.status === 'completed';
+        const isUnpublished = day.status === 'not_published';
         const isActive = day.day_index === activeDayIndex;
         const isToday = day.day_index === todayDayIndex;
         const isPast = day.day_index < todayDayIndex;
         const isFuture = day.day_index > todayDayIndex;
         const isFriday = day.day_index === 5;
         const isSelectable =
-          allowPreviousDays && !isFuture && Boolean(onSelectDay);
+          allowPreviousDays &&
+          !isFuture &&
+          !isUnpublished &&
+          Boolean(onSelectDay);
 
         let pillClasses = 'bg-slate-100 border-slate-200 text-slate-400';
         if (isCompleted && isActive) {
@@ -392,7 +396,9 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
     () =>
       (session?.weekly_progress ?? []).filter(
         (day) =>
-          day.day_index < todayDayIndex && day.status !== 'completed',
+          day.day_index < todayDayIndex &&
+          day.status !== 'completed' &&
+          day.status !== 'not_published',
       ).length,
     [session?.weekly_progress, todayDayIndex],
   );
