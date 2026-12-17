@@ -12,6 +12,7 @@ from typing import Any
 
 import httpx
 
+from app.core.anthropic_client import call_anthropic_messages
 from app.core.config import settings
 from app.core.llm_client import _strip_markdown_json
 from app.core.logging import logger
@@ -201,6 +202,30 @@ async def call_homework_llm(
                     or TokenCounter.count_tokens(raw_content)
                 )
                 return parsed, model, in_tokens, out_tokens
+
+        if provider == "anthropic":
+            model = settings.LLM_MODEL_NAME
+            raw_content, in_tokens, out_tokens = await call_anthropic_messages(
+                model=model,
+                system_prompt=(
+                    f"{system_prompt}\n\n"
+                    "Respond ONLY with a single valid JSON object. "
+                    "Do not wrap it in markdown or add commentary."
+                ),
+                user_content=user_prompt,
+                max_tokens=8192,
+                timeout=timeout,
+                temperature=settings.LLM_TEMPERATURE,
+            )
+            parsed = json.loads(_strip_markdown_json(raw_content))
+            if not isinstance(parsed, dict):
+                raise ValueError("Anthropic output was not a JSON object.")
+            return (
+                parsed,
+                model,
+                in_tokens or TokenCounter.count_tokens(f"{system_prompt}\n{user_prompt}"),
+                out_tokens or TokenCounter.count_tokens(raw_content),
+            )
 
         raise ValueError(f"Unsupported LLM provider for homework generation: {provider}")
 

@@ -5,6 +5,7 @@ from typing import Any
 
 import httpx
 
+from app.core.anthropic_client import call_anthropic_messages
 from app.core.config import settings
 from app.core.logging import logger
 from app.core.sanitizer import PIISanitizer
@@ -212,6 +213,32 @@ async def call_family_summary_llm(
                     )
                 )
                 return parsed, settings.LLM_MODEL_NAME, in_tok, out_tok
+
+        if provider == "anthropic":
+            model_name = settings.LLM_MODEL_NAME
+            raw_text, in_tok, out_tok = await call_anthropic_messages(
+                model=model_name,
+                system_prompt=(
+                    f"{system_prompt}\n\n"
+                    "Respond ONLY with a single valid JSON object. "
+                    "Do not wrap it in markdown or add commentary."
+                ),
+                user_content=user_prompt,
+                max_tokens=2048,
+                timeout=timeout,
+                temperature=settings.LLM_TEMPERATURE,
+            )
+            parsed = json.loads(_strip_json_fences(raw_text))
+            if not isinstance(parsed, dict):
+                raise ValueError(
+                    "Anthropic family summary output was not a JSON object."
+                )
+            return (
+                parsed,
+                model_name,
+                in_tok or TokenCounter.count_tokens(f"{system_prompt}\n{user_prompt}"),
+                out_tok or TokenCounter.count_tokens(raw_text),
+            )
 
         raise ValueError(f"Unsupported LLM_PROVIDER for family_summary: {provider}")
 

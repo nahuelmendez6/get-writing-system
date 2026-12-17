@@ -10,6 +10,7 @@ from typing import Any
 
 import httpx
 
+from app.core.anthropic_client import call_anthropic_messages
 from app.core.config import settings
 from app.core.logging import logger
 
@@ -67,6 +68,8 @@ class LLMClient:
             return await self._transcribe_gemini(b64_str, mime_type, system_prompt)
         elif self.provider == "openai":
             return await self._transcribe_openai(b64_str, mime_type, system_prompt)
+        elif self.provider == "anthropic":
+            return await self._transcribe_anthropic(b64_str, mime_type, system_prompt)
         else:
             raise ValueError(f"Unsupported LLM provider for vision OCR: {self.provider}")
 
@@ -187,6 +190,35 @@ class LLMClient:
             data = resp.json()
             return str(data["choices"][0]["message"]["content"]).strip()
 
+    async def _transcribe_anthropic(
+        self,
+        b64_str: str,
+        mime_type: str,
+        system_prompt: str,
+    ) -> str:
+        raw_text, _, _ = await call_anthropic_messages(
+            model=settings.LLM_MODEL_NAME,
+            system_prompt=system_prompt,
+            user_content=[
+                {
+                    "type": "image",
+                    "source": {
+                        "type": "base64",
+                        "media_type": mime_type,
+                        "data": b64_str,
+                    },
+                },
+                {
+                    "type": "text",
+                    "text": "Transcribe the handwritten text from this image literally verbatim.",
+                },
+            ],
+            max_tokens=4096,
+            timeout=self.timeout,
+            temperature=0.0,
+        )
+        return raw_text.strip()
+
     async def generate_json(
         self,
         prompt: str,
@@ -204,6 +236,8 @@ class LLMClient:
             return await self._generate_json_gemini(prompt, system_prompt, temp)
         elif self.provider == "openai":
             return await self._generate_json_openai(prompt, system_prompt, temp)
+        elif self.provider == "anthropic":
+            return await self._generate_json_anthropic(prompt, system_prompt, temp)
         else:
             raise ValueError(f"Unsupported LLM provider for JSON generation: {self.provider}")
 
@@ -317,6 +351,36 @@ class LLMClient:
                 return result
             return {"result": result}
 
+    async def _generate_json_anthropic(
+        self,
+        prompt: str,
+        system_prompt: str | None,
+        temperature: float,
+    ) -> dict[str, Any]:
+        strict_system = (
+            f"{system_prompt}\n\n"
+            "Respond ONLY with a single valid JSON object. "
+            "Do not wrap it in markdown or add commentary."
+            if system_prompt
+            else (
+                "Respond ONLY with a single valid JSON object. "
+                "Do not wrap it in markdown or add commentary."
+            )
+        )
+        raw_content, _, _ = await call_anthropic_messages(
+            model=settings.LLM_MODEL_NAME,
+            system_prompt=strict_system,
+            user_content=prompt,
+            max_tokens=8192,
+            timeout=self.timeout,
+            temperature=temperature,
+        )
+        cleaned = _strip_markdown_json(raw_content)
+        result = json.loads(cleaned)
+        if isinstance(result, dict):
+            return result
+        return {"result": result}
+
     async def generate_text(
         self,
         prompt: str,
@@ -395,6 +459,16 @@ class LLMClient:
                 resp.raise_for_status()
                 data = resp.json()
                 return str(data["choices"][0]["message"]["content"]).strip()
+        elif self.provider == "anthropic":
+            raw_text, _, _ = await call_anthropic_messages(
+                model=settings.LLM_MODEL_NAME,
+                system_prompt=system_prompt or "",
+                user_content=prompt,
+                max_tokens=4096,
+                timeout=self.timeout,
+                temperature=temp,
+            )
+            return raw_text.strip()
         else:
             raise ValueError(f"Unsupported LLM provider: {self.provider}")
 

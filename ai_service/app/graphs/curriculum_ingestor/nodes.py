@@ -15,6 +15,7 @@ from typing import Any, Final
 
 import httpx
 
+from app.core.anthropic_client import call_anthropic_messages
 from app.core.config import settings
 from app.core.document_extractor import (
     DocumentExtractor,
@@ -300,6 +301,32 @@ async def _invoke_ingest_llm_json(
                     )
                 )
                 return parsed, model_name, in_tok, out_tok
+
+        if provider == "anthropic":
+            model_name = settings.INGEST_LLM_MODEL_NAME or settings.LLM_MODEL_NAME
+            raw_text, in_tok, out_tok = await call_anthropic_messages(
+                model=model_name,
+                system_prompt=(
+                    f"{system_prompt}\n\n"
+                    "Respond ONLY with a single valid JSON object. "
+                    "Do not wrap it in markdown or add commentary."
+                ),
+                user_content=user_prompt,
+                max_tokens=16000,
+                timeout=timeout,
+                temperature=settings.LLM_TEMPERATURE,
+            )
+            parsed = json.loads(_strip_json_fences(raw_text))
+            if not isinstance(parsed, dict):
+                raise ValueError(
+                    "Anthropic curriculum ingest output was not a JSON object."
+                )
+            return (
+                parsed,
+                model_name,
+                in_tok or TokenCounter.count_tokens(f"{system_prompt}\n{user_prompt}"),
+                out_tok or TokenCounter.count_tokens(raw_text),
+            )
 
         raise ValueError(f"Unsupported LLM_PROVIDER for curriculum ingest: {provider}")
 
