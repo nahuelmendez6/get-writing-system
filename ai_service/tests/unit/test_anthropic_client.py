@@ -223,3 +223,79 @@ async def test_graphs_and_llm_client_support_anthropic(
     assert ocr_out == "Transcribed line 1"
     txt_out = await client.generate_text(prompt="hello", system_prompt="sys")
     assert txt_out == "Transcribed line 1"
+
+
+@pytest.mark.asyncio
+async def test_call_anthropic_messages_retries_without_temperature_when_deprecated(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Models rejecting `temperature` with HTTP 400 auto-retry without it and cache that fact."""
+    anthropic_client._MODELS_WITHOUT_TEMPERATURE.clear()
+    monkeypatch.setattr(settings, "ANTHROPIC_API_KEY", "sk-ant-test-key")
+
+    seen_payloads: list[dict[str, Any]] = []
+
+    class _TempRejectingClient:
+        def __init__(self, timeout: float = 120.0) -> None:
+            self.timeout = timeout
+
+        async def __aenter__(self) -> _TempRejectingClient:
+            return self
+
+        async def __aexit__(self, *_args: object) -> None:
+            return None
+
+        async def post(
+            self,
+            url: str,
+            *,
+            headers: dict[str, str],
+            json: dict[str, Any],
+        ) -> httpx.Response:
+            seen_payloads.append(dict(json))
+            if "temperature" in json:
+                return httpx.Response(
+                    400,
+                    json={
+                        "type": "error",
+                        "error": {
+                            "type": "invalid_request_error",
+                            "message": "`temperature` is deprecated for this model.",
+                        },
+                    },
+                )
+            return httpx.Response(
+                200,
+                json={
+                    "content": [{"type": "text", "text": '{"ok": true}'}],
+                    "stop_reason": "end_turn",
+                    "usage": {"input_tokens": 15, "output_tokens": 8},
+                },
+            )
+
+    monkeypatch.setattr(httpx, "AsyncClient", _TempRejectingClient)
+
+    # First call hits 400, immediately retries without temperature, and succeeds
+    raw1, in1, out1 = await anthropic_client.call_anthropic_messages(
+        model="claude-sonnet-5-5",
+        system_prompt="sys",
+        user_content="hi",
+        temperature=0.2,
+    )
+    assert raw1 == '{"ok": true}'
+    assert (in1, out1) == (15, 8)
+    assert len(seen_payloads) == 2
+    assert "temperature" in seen_payloads[0]
+    assert "temperature" not in seen_payloads[1]
+
+    # Second call omits temperature upfront (1 request only)
+    raw2, _, _ = await anthropic_client.call_anthropic_messages(
+        model="claude-sonnet-5-5",
+        system_prompt="sys",
+        user_content="hi again",
+        temperature=0.2,
+    )
+    assert raw2 == '{"ok": true}'
+    assert len(seen_payloads) == 3
+    assert "temperature" not in seen_payloads[2]
+    anthropic_client._MODELS_WITHOUT_TEMPERATURE.clear()

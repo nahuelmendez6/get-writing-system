@@ -546,9 +546,10 @@ async def validate_contract_node(
     validated, errors = validate_curriculum_contract(draft_seed, request)
     if errors or validated is None:
         logger.warning(
-            "Curriculum contract validation failed (attempt=%d, error_count=%d)",
+            "Curriculum contract validation failed (attempt=%d, error_count=%d): %s",
             retry_count + 1,
             len(errors),
+            "; ".join(errors[:5]),
         )
         return {
             "validation_passed": False,

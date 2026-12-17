@@ -12,6 +12,9 @@ from app.core.zdr import ZDRClientManager
 ANTHROPIC_MESSAGES_URL = "https://api.anthropic.com/v1/messages"
 ANTHROPIC_API_VERSION = "2023-06-01"
 
+# Models detected at runtime as rejecting `temperature` (e.g. Claude 5.x series).
+_MODELS_WITHOUT_TEMPERATURE: set[str] = set()
+
 
 async def call_anthropic_messages(
     *,
@@ -34,7 +37,7 @@ async def call_anthropic_messages(
     }
     if system_prompt:
         base_payload["system"] = system_prompt
-    if temperature is not None:
+    if temperature is not None and model not in _MODELS_WITHOUT_TEMPERATURE:
         base_payload["temperature"] = min(max(float(temperature), 0.0), 1.0)
 
     payload = ZDRClientManager.build_request_payload("anthropic", base_payload)
@@ -70,6 +73,18 @@ async def call_anthropic_messages(
             headers=wire_headers,
             json=wire_payload,
         )
+        if (
+            resp.status_code == 400
+            and "temperature" in wire_payload
+            and "temperature" in resp.text.lower()
+        ):
+            _MODELS_WITHOUT_TEMPERATURE.add(model)
+            retry_payload = {k: v for k, v in wire_payload.items() if k != "temperature"}
+            resp = await client.post(
+                ANTHROPIC_MESSAGES_URL,
+                headers=wire_headers,
+                json=retry_payload,
+            )
 
     if resp.status_code != 200:
         raise RuntimeError(
