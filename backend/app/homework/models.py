@@ -41,10 +41,24 @@ class UnitType(StrEnum):
 
 
 class SeasonalPeriodType(StrEnum):
-    """Special seasonal activity periods alongside academic terms."""
+    """Canonical seasonal festivity & vacation slugs (custom lowercase slugs also supported)."""
 
+    HALLOWEEN = "halloween"
+    BONFIRE_NIGHT = "bonfire_night"
+    THANKSGIVING = "thanksgiving"
     CHRISTMAS = "christmas"
+    NEW_YEAR = "new_year"
+    CHINESE_NEW_YEAR = "chinese_new_year"
+    VALENTINES = "valentines"
+    CARNIVAL = "carnival"
+    ST_PATRICKS = "st_patricks"
     EASTER = "easter"
+    APRIL_FOOLS = "april_fools"
+    WORLD_BOOK_DAY = "world_book_day"
+    EARTH_DAY = "earth_day"
+    MOTHERS_DAY = "mothers_day"
+    FATHERS_DAY = "fathers_day"
+    END_OF_YEAR = "end_of_year"
     SUMMER = "summer"
 
 
@@ -215,7 +229,7 @@ class CurriculumUnit(BaseModel):
             name="ck_curriculum_units_term_range",
         ),
         CheckConstraint(
-            "season_tag IS NULL OR season_tag IN ('christmas', 'easter', 'summer')",
+            "season_tag IS NULL OR (length(trim(season_tag)) >= 2 AND season_tag = lower(season_tag))",
             name="ck_curriculum_units_season_tag_valid",
         ),
         Index(
@@ -248,7 +262,7 @@ class CurriculumUnit(BaseModel):
         index=True,
     )
     term: Mapped[int] = mapped_column(Integer, nullable=False)
-    season_tag: Mapped[str | None] = mapped_column(String(20), nullable=True, index=True)
+    season_tag: Mapped[str | None] = mapped_column(String(40), nullable=True, index=True)
     sort_order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     paired_unit_code: Mapped[str | None] = mapped_column(String(50), nullable=True)
 
@@ -1237,12 +1251,12 @@ class CurriculumIngestionJob(BaseModel):
 
 
 class SeasonalHomeworkPlan(BaseModel):
-    """Published festivity (Christmas/Easter) or Summer Review homework plan."""
+    """Published festivity (Halloween/Christmas/Easter/dynamic) or Summer Review homework plan."""
 
     __tablename__ = "seasonal_homework_plans"
     __table_args__ = (
         CheckConstraint(
-            "period_type IN ('christmas', 'easter', 'summer')",
+            "length(trim(period_type)) >= 2 AND period_type = lower(period_type)",
             name="ck_seasonal_homework_plans_period_valid",
         ),
         CheckConstraint(
@@ -1269,14 +1283,8 @@ class SeasonalHomeworkPlan(BaseModel):
         nullable=False,
         index=True,
     )
-    period_type: Mapped[SeasonalPeriodType] = mapped_column(
-        Enum(
-            SeasonalPeriodType,
-            native_enum=False,
-            length=20,
-            values_callable=_enum_values,
-            validate_strings=True,
-        ),
+    period_type: Mapped[str] = mapped_column(
+        String(40),
         nullable=False,
         index=True,
     )

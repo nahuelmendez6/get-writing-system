@@ -29,8 +29,11 @@ from app.homework.pack_service import (
     HomeworkPackGenerationService,
     build_generation_request,
 )
-from app.homework.reinforcement_service import _build_local_fallback_reinforcement_output
+from app.homework.reinforcement_service import (
+    _build_local_fallback_reinforcement_output,
+)
 from app.homework.repositories import CurriculumRepository
+from app.homework.seasonal_taxonomy import SEASON_TAG_REGEX, normalize_season_slug
 from app.homework.services import HomeworkCurriculumService
 from app.homework.srs_service import SRSSelectorService
 from app.models.academic import (
@@ -43,13 +46,18 @@ from app.models.academic import (
 
 
 class SeasonalPlanUpsertRequest(BaseModel):
-    """Create or update a published Christmas, Easter, or Summer Review plan."""
+    """Create or update a published festivity (Halloween/Christmas/Easter/dynamic) or Summer Review plan."""
 
     model_config = ConfigDict(extra="forbid")
 
     course_id: uuid.UUID | None = None
     curriculum_profile_id: uuid.UUID
-    period_type: SeasonalPeriodType
+    period_type: str = Field(
+        ...,
+        min_length=2,
+        max_length=40,
+        pattern=SEASON_TAG_REGEX,
+    )
     title: str = Field(..., min_length=2, max_length=200)
     description: str = Field(default="", max_length=2000)
     curriculum_item_ids: list[uuid.UUID] = Field(..., min_length=1, max_length=60)
@@ -58,6 +66,17 @@ class SeasonalPlanUpsertRequest(BaseModel):
     open_for_pre_enrolled: bool = True
     available_from: date | None = None
     available_until: date | None = None
+
+    @field_validator("period_type", mode="before")
+    @classmethod
+    def _normalize_period_type(cls, value: object) -> str:
+        raw = value.value if isinstance(value, SeasonalPeriodType) else str(value or "")
+        normalized = normalize_season_slug(raw)
+        if not normalized:
+            raise ValueError(
+                "El tipo de periodo estacional (period_type) debe ser un identificador válido."
+            )
+        return normalized
 
     @field_validator("title")
     @classmethod
@@ -69,12 +88,12 @@ class SeasonalPlanUpsertRequest(BaseModel):
 
 
 class SeasonalPlanSchema(BaseModel):
-    """Serialized seasonal homework plan (Christmas / Easter / Summer)."""
+    """Serialized seasonal homework plan (any festivity slug or summer)."""
 
     id: uuid.UUID
     course_id: uuid.UUID | None = None
     curriculum_profile_id: uuid.UUID
-    period_type: SeasonalPeriodType
+    period_type: str
     title: str
     description: str
     curriculum_item_ids: list[uuid.UUID]
@@ -194,7 +213,7 @@ class SeasonalHomeworkService:
         current_user: User,
         course_id: uuid.UUID | None = None,
         curriculum_profile_id: uuid.UUID | None = None,
-        period_type: SeasonalPeriodType | None = None,
+        period_type: str | None = None,
     ) -> list[SeasonalPlanSchema]:
         """List seasonal plans visible to ADMIN/TEACHER."""
         if course_id is not None:
@@ -217,7 +236,15 @@ class SeasonalHomeworkService:
                 SeasonalHomeworkPlan.curriculum_profile_id == curriculum_profile_id
             )
         if period_type is not None:
-            stmt = stmt.where(SeasonalHomeworkPlan.period_type == period_type)
+            normalized_period = normalize_season_slug(
+                period_type.value
+                if isinstance(period_type, SeasonalPeriodType)
+                else period_type
+            )
+            if normalized_period:
+                stmt = stmt.where(
+                    SeasonalHomeworkPlan.period_type == normalized_period
+                )
 
         rows = list((await db.execute(stmt)).scalars().all())
         return [_serialize_plan(r) for r in rows]
@@ -274,7 +301,7 @@ class SeasonalHomeworkService:
         plan_filters = [SeasonalHomeworkPlan.course_id.in_(course_ids)]
         if summer_profile_ids:
             plan_filters.append(
-                (SeasonalHomeworkPlan.period_type == SeasonalPeriodType.SUMMER)
+                (SeasonalHomeworkPlan.period_type == SeasonalPeriodType.SUMMER.value)
                 & (SeasonalHomeworkPlan.curriculum_profile_id.in_(summer_profile_ids))
             )
 
@@ -331,7 +358,7 @@ class SeasonalHomeworkService:
             target_course_id = plan.course_id or enrollments[0].course_id
             band = band_by_course.get(target_course_id, LearningBand.CORE)
             profile = plan.curriculum_profile
-            is_summer = plan.period_type == SeasonalPeriodType.SUMMER
+            is_summer = plan.period_type == SeasonalPeriodType.SUMMER.value
             pack_kind = (
                 HomeworkPackKind.SUMMER_REVIEW
                 if is_summer

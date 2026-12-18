@@ -345,3 +345,52 @@ async def test_internal_curriculum_ingest_endpoint_http() -> None:
     assert body["seed_json"]["profile"]["code"] == "GET_2"
     assert body["model_used"] == "mock"
     assert body["extraction_summary"]["total_files"] == 1
+
+
+@pytest.mark.asyncio
+async def test_ingestor_detects_and_normalizes_festivities_and_vacations() -> None:
+    """Uploaded docs mentioning Halloween, Carnival, Easter, and Summer Review produce dedicated seasonal units."""
+    req = CurriculumIngestRequest(
+        profile=_sample_profile("GET_4"),
+        documents=[
+            CurriculumDocumentInput(
+                filename="GET4_syllabus.md",
+                content_base64=base64.b64encode(
+
+                        b"# Unit 1: Everyday Life\nroutines, hobbies\n"
+                        b"# Halloween Special\nspooky, pumpkin, costume\n"
+                        b"# Carnival Workshop\nmask, parade, pancakes\n"
+                        b"# Easter Egg Hunt\nbunny, spring, basket\n"
+                        b"# Summer Holidays Review\nbeach, swimming pool, suncream\n"
+
+                ).decode("ascii"),
+                doc_role="syllabus",
+            )
+        ],
+        use_mock=True,
+    )
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        resp = await client.post(
+            "/internal/homework/curriculum/ingest",
+            json=req.model_dump(mode="json"),
+        )
+    assert resp.status_code == 200, resp.text
+    units = resp.json()["seed_json"]["units"]
+    by_tag = {u["season_tag"]: u for u in units if u.get("season_tag")}
+
+    assert "halloween" in by_tag
+    assert by_tag["halloween"]["unit_type"] == "festivity"
+    assert by_tag["halloween"]["term"] == 1
+
+    assert "carnival" in by_tag
+    assert by_tag["carnival"]["unit_type"] == "festivity"
+    assert by_tag["carnival"]["term"] == 2
+
+    assert "easter" in by_tag
+    assert by_tag["easter"]["unit_type"] == "festivity"
+    assert by_tag["easter"]["term"] == 2
+
+    assert "summer" in by_tag
+    assert by_tag["summer"]["unit_type"] == "summer_review"
+    assert by_tag["summer"]["term"] == 4

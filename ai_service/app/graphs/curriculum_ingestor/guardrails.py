@@ -8,6 +8,9 @@ from typing import Any
 from pydantic import ValidationError
 
 from app.core.sanitizer import PIISanitizer
+from app.graphs.curriculum_ingestor.seasonal_taxonomy import (
+    normalize_seed_dict_seasonal_units,
+)
 from app.graphs.homework_generator.guardrails import AMERICANISM_PATTERNS
 from app.schemas.curriculum_ingest import (
     CurriculumIngestRequest,
@@ -36,6 +39,10 @@ def validate_curriculum_contract(
         prof["code"] = request.profile.code
         prof.setdefault("hint_language", request.profile.hint_language)
         normalized["profile"] = prof
+
+    # Deterministically classify & normalize all festivity/vacation units and items
+    # so every festivity lands in its dedicated nested tab with exact season_tag & term.
+    normalized = normalize_seed_dict_seasonal_units(normalized)
 
     try:
         seed = CurriculumSeedSchema.model_validate(normalized)

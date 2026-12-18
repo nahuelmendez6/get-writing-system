@@ -17,6 +17,11 @@ import {
   X,
 } from 'lucide-react';
 import { curriculumAdminApi } from '../api/curriculumAdminApi';
+import {
+  getSeasonMeta,
+  normalizeSeasonTag,
+  SEASONAL_CATALOG,
+} from '../../homework/utils/seasonalUtils';
 import type {
   CurriculumIngestionJobDetail,
   CurriculumItemSeed,
@@ -30,6 +35,16 @@ const UNIT_TYPE_OPTIONS: { value: CurriculumUnitType; label: string }[] = [
   { value: 'book', label: 'Booklet' },
   { value: 'bridging', label: 'Bridging' },
   { value: 'phonics', label: 'Phonics' },
+  { value: 'festivity', label: 'Festividad' },
+  { value: 'summer_review', label: 'Summer Review' },
+];
+
+const SEASON_TAG_OPTIONS: { value: string; label: string }[] = [
+  { value: '', label: 'Ninguna (contenido regular)' },
+  ...SEASONAL_CATALOG.map((entry) => ({
+    value: entry.tag,
+    label: `${entry.emoji} ${entry.label} (${entry.defaultTerm === 4 ? 'Summer' : `T${entry.defaultTerm}`})`,
+  })),
 ];
 
 const ITEM_TYPE_OPTIONS: { value: CurriculumItemType; label: string }[] = [
@@ -635,11 +650,34 @@ export const CurriculumDraftEditor: React.FC<CurriculumDraftEditorProps> = ({
                           <select
                             disabled={isReadOnly}
                             value={unit.unit_type}
-                            onChange={(e) =>
-                              updateUnit(uIdx, {
-                                unit_type: e.target.value as CurriculumUnitType,
-                              })
-                            }
+                            onChange={(e) => {
+                              const nextType = e.target.value as CurriculumUnitType;
+                              if (nextType === 'summer_review') {
+                                updateUnit(uIdx, {
+                                  unit_type: nextType,
+                                  term: 4,
+                                  season_tag: 'summer',
+                                });
+                              } else if (nextType === 'festivity') {
+                                const nextTag =
+                                  unit.season_tag && unit.season_tag !== 'summer'
+                                    ? unit.season_tag
+                                    : 'christmas';
+                                const meta = getSeasonMeta(nextTag);
+                                updateUnit(uIdx, {
+                                  unit_type: nextType,
+                                  term:
+                                    unit.term === 4 ? meta.defaultTerm : unit.term,
+                                  season_tag: nextTag,
+                                });
+                              } else {
+                                updateUnit(uIdx, {
+                                  unit_type: nextType,
+                                  term: unit.term === 4 ? 3 : unit.term,
+                                  season_tag: null,
+                                });
+                              }
+                            }}
                             className="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs bg-white"
                           >
                             {UNIT_TYPE_OPTIONS.map((opt) => (
@@ -661,10 +699,93 @@ export const CurriculumDraftEditor: React.FC<CurriculumDraftEditorProps> = ({
                             }
                             className="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs bg-white"
                           >
-                            <option value={1}>1</option>
-                            <option value={2}>2</option>
-                            <option value={3}>3</option>
+                            <option value={1}>T1</option>
+                            <option value={2}>T2</option>
+                            <option value={3}>T3</option>
+                            <option value={4}>T4 (Summer)</option>
                           </select>
+                        </div>
+                      </div>
+                      <div className="sm:col-span-2">
+                        <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                          Festividad / Vacación (tab anidada)
+                        </label>
+                        <div className="flex gap-1.5">
+                          <select
+                            disabled={isReadOnly}
+                            value={
+                              unit.season_tag &&
+                              !SEASON_TAG_OPTIONS.some(
+                                (opt) => opt.value === unit.season_tag,
+                              )
+                                ? '__custom__'
+                                : (unit.season_tag ?? '')
+                            }
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              if (val === '__custom__') {
+                                const custom =
+                                  normalizeSeasonTag(unit.title) ?? 'festivity';
+                                updateUnit(uIdx, {
+                                  unit_type: 'festivity',
+                                  term: unit.term === 4 ? 1 : unit.term,
+                                  season_tag: custom,
+                                });
+                                return;
+                              }
+                              if (!val) {
+                                updateUnit(uIdx, {
+                                  season_tag: null,
+                                  unit_type:
+                                    unit.unit_type === 'festivity' ||
+                                    unit.unit_type === 'summer_review'
+                                      ? 'book'
+                                      : unit.unit_type,
+                                  term: unit.term === 4 ? 3 : unit.term,
+                                });
+                                return;
+                              }
+                              const meta = getSeasonMeta(val);
+                              updateUnit(uIdx, {
+                                season_tag: meta.tag,
+                                unit_type:
+                                  meta.tag === 'summer'
+                                    ? 'summer_review'
+                                    : 'festivity',
+                                term: meta.defaultTerm,
+                              });
+                            }}
+                            className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white"
+                          >
+                            {SEASON_TAG_OPTIONS.map((opt) => (
+                              <option key={opt.value} value={opt.value}>
+                                {opt.label}
+                              </option>
+                            ))}
+                            <option value="__custom__">
+                              🎉 Otra festividad (personalizada)...
+                            </option>
+                          </select>
+                          {unit.season_tag &&
+                            !SEASON_TAG_OPTIONS.some(
+                              (opt) => opt.value === unit.season_tag,
+                            ) && (
+                              <input
+                                type="text"
+                                disabled={isReadOnly}
+                                value={unit.season_tag}
+                                placeholder="ej. diwali"
+                                onChange={(e) =>
+                                  updateUnit(uIdx, {
+                                    unit_type: 'festivity',
+                                    season_tag:
+                                      normalizeSeasonTag(e.target.value) ??
+                                      e.target.value.toLowerCase(),
+                                  })
+                                }
+                                className="w-36 rounded-lg border border-slate-300 px-2 py-1.5 text-xs font-mono"
+                              />
+                            )}
                         </div>
                       </div>
                       <div className="sm:col-span-2">

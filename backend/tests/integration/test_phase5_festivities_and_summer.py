@@ -164,3 +164,241 @@ async def test_festivities_and_summer_review_for_active_and_new_pre_enrolled_stu
     )
     assert ans.status_code == 200, ans.text
     assert ans.json()["is_correct"] is True
+
+
+def test_seasonal_taxonomy_unifies_festivities_and_vacations() -> None:
+    """Verify every festivity/vacation unit or misplaced item routes to its exact nested tab."""
+    from app.homework.seasonal_taxonomy import normalize_seed_dict_seasonal_units
+    from app.homework.seeds.schema import CurriculumSeedSchema
+
+    raw_seed = {
+        "schema_version": "1.0",
+        "profile": {
+            "code": "GET_4",
+            "name": "GET 4 Demo",
+            "age_min": 9,
+            "age_max": 10,
+            "cefr_level": "A2 Flyers",
+            "hint_language": "es",
+            "session_minutes_target": 10,
+            "exercises_per_daily_pack": 7,
+            "exercises_per_friday_quiz": 10,
+            "allowed_archetypes": ["multiple_choice"],
+            "band_defaults": {},
+            "tone_guidelines": "British English",
+        },
+        "units": [
+            {
+                "code": "GET4-U2-TRAVEL",
+                "title": "Unit 2: Travel & Past Experiences",
+                "unit_type": "book",
+                "term": 1,
+                "season_tag": None,
+                "sort_order": 1,
+                "paired_unit_code": None,
+                "items": [
+                    {
+                        "code": "GET4-U2-VOC-TRAVEL",
+                        "title": "Holidays & Transport",
+                        "item_type": "vocabulary",
+                        "target_content": {},
+                        "common_traps": [],
+                        "scaffolding_rules": {},
+                        "few_shot_examples": [],
+                        "recycles_item_codes": [],
+                        "sort_order": 1,
+                    },
+                    {
+                        "code": "GET4-U2-CARNIVAL-ACT",
+                        "title": "Carnival Masks & Costumes Special",
+                        "item_type": "vocabulary",
+                        "target_content": {},
+                        "common_traps": [],
+                        "scaffolding_rules": {},
+                        "few_shot_examples": [],
+                        "recycles_item_codes": [],
+                        "sort_order": 2,
+                    },
+                ],
+            },
+            {
+                "code": "GET4-FEST-HALLOWEEN",
+                "title": "Halloween Special",
+                "unit_type": "festivity",
+                "term": 1,
+                # Deliberately wrong tag as seen in earlier LLM output
+                "season_tag": "christmas",
+                "sort_order": 2,
+                "paired_unit_code": None,
+                "items": [
+                    {
+                        "code": "GET4-HAL-VOC",
+                        "title": "Spooky Vocabulary",
+                        "item_type": "vocabulary",
+                        "target_content": {},
+                        "common_traps": [],
+                        "scaffolding_rules": {},
+                        "few_shot_examples": [],
+                        "recycles_item_codes": [],
+                        "sort_order": 1,
+                    }
+                ],
+            },
+            {
+                "code": "GET4-FEST-XMAS",
+                "title": "Christmas Special",
+                "unit_type": "festivity",
+                # Deliberately wrong term
+                "term": 2,
+                "season_tag": "christmas",
+                "sort_order": 3,
+                "paired_unit_code": None,
+                "items": [
+                    {
+                        "code": "GET4-XMAS-VOC",
+                        "title": "Christmas Traditions",
+                        "item_type": "vocabulary",
+                        "target_content": {},
+                        "common_traps": [],
+                        "scaffolding_rules": {},
+                        "few_shot_examples": [],
+                        "recycles_item_codes": [],
+                        "sort_order": 1,
+                    }
+                ],
+            },
+            {
+                "code": "GET4-U7-MEDIA",
+                "title": "Unit 7: Media & Literature",
+                "unit_type": "book",
+                # Regular book unit wrongly placed in Term 4 (Summer)
+                "term": 4,
+                "season_tag": None,
+                "sort_order": 4,
+                "paired_unit_code": None,
+                "items": [
+                    {
+                        "code": "GET4-U7-VOC",
+                        "title": "Book Genres & Media",
+                        "item_type": "vocabulary",
+                        "target_content": {},
+                        "common_traps": [],
+                        "scaffolding_rules": {},
+                        "few_shot_examples": [],
+                        "recycles_item_codes": [],
+                        "sort_order": 1,
+                    }
+                ],
+            },
+            {
+                "code": "GET4-FEST-DIWALI",
+                "title": "Diwali Festival of Lights",
+                "unit_type": "festivity",
+                "term": 1,
+                "season_tag": None,
+                "sort_order": 5,
+                "paired_unit_code": None,
+                "items": [
+                    {
+                        "code": "GET4-DIWALI-VOC",
+                        "title": "Diwali Lamps & Wishes",
+                        "item_type": "vocabulary",
+                        "target_content": {},
+                        "common_traps": [],
+                        "scaffolding_rules": {},
+                        "few_shot_examples": [],
+                        "recycles_item_codes": [],
+                        "sort_order": 1,
+                    }
+                ],
+            },
+        ],
+    }
+
+    normalized = normalize_seed_dict_seasonal_units(raw_seed)
+    validated = CurriculumSeedSchema.model_validate(normalized)
+    by_code = {u.code: u for u in validated.units}
+
+    # Regular travel unit stays book/T1 with ONLY the non-festivity item
+    assert by_code["GET4-U2-TRAVEL"].unit_type == UnitType.BOOK
+    assert by_code["GET4-U2-TRAVEL"].term == 1
+    assert by_code["GET4-U2-TRAVEL"].season_tag is None
+    assert [i.code for i in by_code["GET4-U2-TRAVEL"].items] == ["GET4-U2-VOC-TRAVEL"]
+
+    # Carnival item was automatically extracted into a dedicated T2 carnival festivity unit
+    carnival_units = [u for u in validated.units if u.season_tag == "carnival"]
+    assert len(carnival_units) == 1
+    assert carnival_units[0].unit_type == UnitType.FESTIVITY
+    assert carnival_units[0].term == 2
+    assert [i.code for i in carnival_units[0].items] == ["GET4-U2-CARNIVAL-ACT"]
+
+    # Halloween fixed from wrong 'christmas' tag -> 'halloween' in T1
+    assert by_code["GET4-FEST-HALLOWEEN"].season_tag == "halloween"
+    assert by_code["GET4-FEST-HALLOWEEN"].term == 1
+
+    # Christmas fixed from wrong T2 -> T1
+    assert by_code["GET4-FEST-XMAS"].season_tag == "christmas"
+    assert by_code["GET4-FEST-XMAS"].term == 1
+
+    # Regular book unit clamped out of Term 4 (Summer) into Term 3
+    assert by_code["GET4-U7-MEDIA"].unit_type == UnitType.BOOK
+    assert by_code["GET4-U7-MEDIA"].term == 3
+    assert by_code["GET4-U7-MEDIA"].season_tag is None
+
+    # Dynamic festivity received a clean derived slug
+    assert by_code["GET4-FEST-DIWALI"].unit_type == UnitType.FESTIVITY
+    assert by_code["GET4-FEST-DIWALI"].season_tag == "diwali_festival_of_lights"
+
+
+@pytest.mark.asyncio
+async def test_dynamic_festivity_seasonal_plan_halloween(
+    async_client: AsyncClient,
+    db_session: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Teachers can publish & list seasonal plans for Halloween and any dynamic festivity slug."""
+    monkeypatch.setattr(
+        HomeworkAIServiceClient, "generate_pack", _offline_ai_generate_pack
+    )
+    student_login_rate_limiter.reset()
+    await seed_demo_data(db_session)
+    await db_session.commit()
+
+    teacher_token = await _login_email(async_client, "laura@getidiomas.com", "20000002")
+    course = (
+        await db_session.execute(select(Course).where(Course.code == DEMO_COURSE_CODE))
+    ).scalar_one()
+    xmas_item = (
+        await db_session.execute(
+            select(CurriculumItem).where(CurriculumItem.code == "GET3-FEST-XMAS-VOCAB")
+        )
+    ).scalar_one()
+
+    create_resp = await async_client.post(
+        "/api/v1/homework/seasonal-plans",
+        json={
+            "course_id": str(course.id),
+            "curriculum_profile_id": str(course.curriculum_profile_id),
+            "period_type": "halloween",
+            "title": "Especial Halloween (T1)",
+            "description": "Actividades temáticas de Halloween.",
+            "curriculum_item_ids": [str(xmas_item.id)],
+            "total_sessions": 2,
+            "is_published": True,
+            "open_for_pre_enrolled": False,
+        },
+        headers={"Authorization": f"Bearer {teacher_token}"},
+    )
+    assert create_resp.status_code == 200, create_resp.text
+    assert create_resp.json()["period_type"] == "halloween"
+
+    list_resp = await async_client.get(
+        "/api/v1/homework/seasonal-plans",
+        params={"course_id": str(course.id), "period_type": "halloween"},
+        headers={"Authorization": f"Bearer {teacher_token}"},
+    )
+    assert list_resp.status_code == 200, list_resp.text
+    plans = list_resp.json()
+    assert len(plans) == 1
+    assert plans[0]["period_type"] == "halloween"
+    assert plans[0]["title"] == "Especial Halloween (T1)"

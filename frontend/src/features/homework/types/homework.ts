@@ -10,7 +10,8 @@ export type UnitType =
   | 'festivity'
   | 'summer_review';
 
-export type SeasonalPeriodType = 'christmas' | 'easter' | 'summer';
+/** Any normalized lowercase festivity/vacation slug (e.g. 'halloween', 'christmas', 'easter', 'summer', or dynamic). */
+export type SeasonalPeriodType = string;
 
 export type CurriculumItemType =
   | 'vocabulary'
@@ -218,4 +219,4 @@ export interface SeasonalPlan {
 
 export type UnitTypeFilter = 'all' | UnitType;
 export type TermFilter = 'all' | 1 | 2 | 3 | 4;
-export type SeasonSubFilter = 'all' | 'regular' | 'christmas' | 'easter';
+export type SeasonSubFilter = 'all' | 'regular' | (string & {});

@@ -34,18 +34,12 @@ from app.homework.models import (
     CurriculumIngestionMode,
     CurriculumProfile,
     FamilySummaryStatus,
-    SeasonalPeriodType,
     WeeklyClassLog,
 )
 from app.homework.reinforcement_service import (
     HomeworkReinforcementService,
     ReinforcementCreateRequest,
     ReinforcementPackSummarySchema,
-)
-from app.homework.seasonal_service import (
-    SeasonalHomeworkService,
-    SeasonalPlanSchema,
-    SeasonalPlanUpsertRequest,
 )
 from app.homework.schemas import (
     CourseEnrollmentTeacherSchema,
@@ -74,6 +68,11 @@ from app.homework.schemas import (
     WeeklyFamilySummarySendResponse,
     WeeklyFamilySummaryTeacherSchema,
     WeeklyFamilySummaryUpdateRequest,
+)
+from app.homework.seasonal_service import (
+    SeasonalHomeworkService,
+    SeasonalPlanSchema,
+    SeasonalPlanUpsertRequest,
 )
 from app.homework.seeds.schema import (
     CurriculumProfileSeedSchema,
@@ -686,14 +685,14 @@ async def list_student_reinforcements(
     "/seasonal-plans",
     response_model=SeasonalPlanSchema,
     status_code=status.HTTP_200_OK,
-    summary="Create or publish a Christmas, Easter, or Summer Review homework plan",
+    summary="Create or publish a festivity (Halloween, Christmas, Easter, etc.) or Summer Review homework plan",
 )
 async def upsert_seasonal_plan(
     payload: SeasonalPlanUpsertRequest,
     db: Annotated[AsyncSession, Depends(get_db_session)],
     current_user: Annotated[User, Depends(require_teacher_or_admin)],
 ) -> SeasonalPlanSchema:
-    """Create or update a festivity (Christmas/Easter) or Summer Review plan."""
+    """Create or update a festivity or Summer Review plan."""
     return await SeasonalHomeworkService.upsert_plan(
         db, payload=payload, current_user=current_user
     )
@@ -703,14 +702,14 @@ async def upsert_seasonal_plan(
     "/seasonal-plans",
     response_model=list[SeasonalPlanSchema],
     status_code=status.HTTP_200_OK,
-    summary="List seasonal (Christmas, Easter, Summer) homework plans",
+    summary="List seasonal (festivities & Summer) homework plans",
 )
 async def list_seasonal_plans(
     db: Annotated[AsyncSession, Depends(get_db_session)],
     current_user: Annotated[User, Depends(require_teacher_or_admin)],
     course_id: Annotated[uuid.UUID | None, Query()] = None,
     curriculum_profile_id: Annotated[uuid.UUID | None, Query()] = None,
-    period_type: Annotated[SeasonalPeriodType | None, Query()] = None,
+    period_type: Annotated[str | None, Query()] = None,
 ) -> list[SeasonalPlanSchema]:
     """List seasonal plans for a course or curriculum profile."""
     return await SeasonalHomeworkService.list_plans(

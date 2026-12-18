@@ -17,6 +17,11 @@ import {
   X,
 } from 'lucide-react';
 import { curriculumAdminApi } from '../api/curriculumAdminApi';
+import {
+  getSeasonMeta,
+  normalizeSeasonTag,
+  SEASONAL_CATALOG,
+} from '../../homework/utils/seasonalUtils';
 import type {
   AllowedArchetype,
   CurriculumHintLanguage,
@@ -38,11 +43,12 @@ const UNIT_TYPE_OPTIONS: { value: CurriculumUnitType; label: string }[] = [
   { value: 'summer_review', label: 'Summer Review' },
 ];
 
-const SEASON_TAG_OPTIONS: { value: '' | CurriculumSeasonTag; label: string }[] = [
-  { value: '', label: 'Ninguna (regular)' },
-  { value: 'christmas', label: 'Christmas' },
-  { value: 'easter', label: 'Easter' },
-  { value: 'summer', label: 'Summer' },
+const SEASON_TAG_OPTIONS: { value: string; label: string }[] = [
+  { value: '', label: 'Ninguna (contenido regular)' },
+  ...SEASONAL_CATALOG.map((entry) => ({
+    value: entry.tag,
+    label: `${entry.emoji} ${entry.label} (${entry.defaultTerm === 4 ? 'Summer' : `T${entry.defaultTerm}`})`,
+  })),
 ];
 
 const ITEM_TYPE_OPTIONS: { value: CurriculumItemType; label: string }[] = [
@@ -947,12 +953,39 @@ export const PublishedCurriculumEditor: React.FC<
                           </label>
                           <select
                             value={unit.unit_type}
-                            onChange={(e) =>
-                              updateUnit(uIdx, (u) => ({
-                                ...u,
-                                unit_type: e.target.value as CurriculumUnitType,
-                              }))
-                            }
+                            onChange={(e) => {
+                              const nextType = e.target.value as CurriculumUnitType;
+                              updateUnit(uIdx, (u) => {
+                                if (nextType === 'summer_review') {
+                                  return {
+                                    ...u,
+                                    unit_type: nextType,
+                                    term: 4,
+                                    season_tag: 'summer',
+                                  };
+                                }
+                                if (nextType === 'festivity') {
+                                  const nextTag =
+                                    u.season_tag && u.season_tag !== 'summer'
+                                      ? u.season_tag
+                                      : 'christmas';
+                                  const meta = getSeasonMeta(nextTag);
+                                  return {
+                                    ...u,
+                                    unit_type: nextType,
+                                    term:
+                                      u.term === 4 ? meta.defaultTerm : u.term,
+                                    season_tag: nextTag,
+                                  };
+                                }
+                                return {
+                                  ...u,
+                                  unit_type: nextType,
+                                  term: u.term === 4 ? 3 : u.term,
+                                  season_tag: null,
+                                };
+                              });
+                            }}
                             className="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs bg-white"
                           >
                             {UNIT_TYPE_OPTIONS.map((opt) => (
@@ -987,25 +1020,87 @@ export const PublishedCurriculumEditor: React.FC<
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                         <div>
                           <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                            Etiqueta estacional (opcional)
+                            Festividad / Vacación (tab anidada)
                           </label>
-                          <select
-                            value={unit.season_tag ?? ''}
-                            onChange={(e) =>
-                              updateUnit(uIdx, (u) => ({
-                                ...u,
-                                season_tag:
-                                  (e.target.value as CurriculumSeasonTag) || null,
-                              }))
-                            }
-                            className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white"
-                          >
-                            {SEASON_TAG_OPTIONS.map((opt) => (
-                              <option key={opt.value} value={opt.value}>
-                                {opt.label}
+                          <div className="flex gap-1.5">
+                            <select
+                              value={
+                                unit.season_tag &&
+                                !SEASON_TAG_OPTIONS.some(
+                                  (opt) => opt.value === unit.season_tag,
+                                )
+                                  ? '__custom__'
+                                  : (unit.season_tag ?? '')
+                              }
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                if (val === '__custom__') {
+                                  const custom =
+                                    normalizeSeasonTag(unit.title) ?? 'festivity';
+                                  updateUnit(uIdx, (u) => ({
+                                    ...u,
+                                    unit_type: 'festivity',
+                                    term: u.term === 4 ? 1 : u.term,
+                                    season_tag: custom,
+                                  }));
+                                  return;
+                                }
+                                if (!val) {
+                                  updateUnit(uIdx, (u) => ({
+                                    ...u,
+                                    season_tag: null,
+                                    unit_type:
+                                      u.unit_type === 'festivity' ||
+                                      u.unit_type === 'summer_review'
+                                        ? 'book'
+                                        : u.unit_type,
+                                    term: u.term === 4 ? 3 : u.term,
+                                  }));
+                                  return;
+                                }
+                                const meta = getSeasonMeta(val);
+                                updateUnit(uIdx, (u) => ({
+                                  ...u,
+                                  season_tag: meta.tag,
+                                  unit_type:
+                                    meta.tag === 'summer'
+                                      ? 'summer_review'
+                                      : 'festivity',
+                                  term: meta.defaultTerm,
+                                }));
+                              }}
+                              className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white"
+                            >
+                              {SEASON_TAG_OPTIONS.map((opt) => (
+                                <option key={opt.value} value={opt.value}>
+                                  {opt.label}
+                                </option>
+                              ))}
+                              <option value="__custom__">
+                                🎉 Otra festividad (personalizada)...
                               </option>
-                            ))}
-                          </select>
+                            </select>
+                            {unit.season_tag &&
+                              !SEASON_TAG_OPTIONS.some(
+                                (opt) => opt.value === unit.season_tag,
+                              ) && (
+                                <input
+                                  type="text"
+                                  value={unit.season_tag}
+                                  placeholder="ej. diwali"
+                                  onChange={(e) =>
+                                    updateUnit(uIdx, (u) => ({
+                                      ...u,
+                                      unit_type: 'festivity',
+                                      season_tag:
+                                        normalizeSeasonTag(e.target.value) ??
+                                        e.target.value.toLowerCase(),
+                                    }))
+                                  }
+                                  className="w-36 rounded-lg border border-slate-300 px-2 py-1.5 text-xs font-mono"
+                                />
+                              )}
+                          </div>
                         </div>
                         <div>
                           <label className="block text-[11px] font-bold text-slate-600 mb-1">

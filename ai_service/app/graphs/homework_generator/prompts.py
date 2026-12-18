@@ -35,7 +35,9 @@ def _compute_mix_instructions(request: HomeworkGenerationRequest) -> str:
     if request.pack_type == "festivity":
         return (
             f"PACK TYPE: FESTIVITY ACTIVITY PACK ({count} exercises).\n"
-            "- Contextualize prompts around the festivity theme (e.g. Christmas or Easter) "
+            "- Contextualize prompts around the specific festivity theme indicated by "
+            "`teacher_notes` and the curriculum items (e.g. Halloween, Christmas, Carnival, "
+            "Valentine's Day, Easter, or any other seasonal celebration) "
             "while staying 100% faithful to the listed curriculum items and British English."
         )
 

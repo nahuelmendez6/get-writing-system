@@ -16,6 +16,13 @@ from pydantic import (
     model_validator,
 )
 
+from app.graphs.curriculum_ingestor.seasonal_taxonomy import (
+    CATALOG_BY_SLUG,
+    SEASON_TAG_REGEX,
+    derive_dynamic_festivity_slug,
+    match_catalog_festivity,
+    normalize_season_slug,
+)
 from app.schemas.homework import HomeworkArchetype, HomeworkTokenUsage
 
 CODE_REGEX = r"^[A-Z0-9][A-Z0-9_-]+$"
@@ -158,9 +165,15 @@ class CurriculumUnitSeedSchema(BaseModel):
         le=4,
         description="Academic term (1, 2, 3, or 4 for Summer Review)",
     )
-    season_tag: Literal["christmas", "easter", "summer"] | None = Field(
+    season_tag: str | None = Field(
         default=None,
-        description="Optional seasonal period tag (christmas | easter | summer)",
+        min_length=2,
+        max_length=40,
+        pattern=SEASON_TAG_REGEX,
+        description=(
+            "Normalized lowercase seasonal/festivity slug "
+            "(e.g. halloween, christmas, carnival, easter, summer, or dynamic festivity slug)"
+        ),
     )
     sort_order: int = Field(
         ...,
@@ -180,12 +193,59 @@ class CurriculumUnitSeedSchema(BaseModel):
         description="Ordered curriculum items belonging to this unit",
     )
 
+    @field_validator("season_tag", mode="before")
+    @classmethod
+    def normalize_season_tag_field(cls, value: Any) -> str | None:
+        if value is None:
+            return None
+        if isinstance(value, str):
+            stripped = value.strip()
+            if not stripped:
+                return None
+            normalized = normalize_season_slug(stripped)
+            if normalized is None:
+                raise ValueError(
+                    f"Invalid season_tag '{value}'. Must be a lowercase slug (e.g. halloween, christmas, easter, summer)."
+                )
+            return normalized
+        return value
+
     @model_validator(mode="after")
-    def validate_no_self_pairing(self) -> Self:
+    def validate_no_self_pairing_and_seasonal_consistency(self) -> Self:
         if self.paired_unit_code is not None and self.paired_unit_code == self.code:
             raise ValueError(
                 f"Curriculum unit '{self.code}' cannot set paired_unit_code to itself."
             )
+        if self.unit_type == "summer_review" or self.season_tag == "summer":
+            self.unit_type = "summer_review"
+            self.term = 4
+            self.season_tag = "summer"
+        elif self.unit_type == "festivity":
+            matched = match_catalog_festivity(
+                f"{self.title} {self.code.replace('_', ' ').replace('-', ' ')}"
+            )
+            if matched is not None and matched.is_summer:
+                self.unit_type = "summer_review"
+                self.term = 4
+                self.season_tag = "summer"
+            else:
+                if not self.season_tag:
+                    self.season_tag = (
+                        matched.slug
+                        if matched is not None
+                        else derive_dynamic_festivity_slug(self.title, self.code)
+                    )
+                elif matched is not None and self.season_tag != matched.slug:
+                    self.season_tag = matched.slug
+                spec = CATALOG_BY_SLUG.get(self.season_tag)
+                if spec is not None and not spec.is_summer:
+                    self.term = spec.default_term
+                elif self.term == 4:
+                    self.term = 1
+        else:
+            self.season_tag = None
+            if self.term == 4:
+                self.term = 3
         return self
 
 

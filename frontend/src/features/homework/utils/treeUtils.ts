@@ -9,6 +9,7 @@ import type {
   UnitType,
   UnitTypeFilter,
 } from '../types/homework';
+import { isSeasonalUnit, resolveUnitSeasonTag } from './seasonalUtils';
 import { formatShortWeekBadge } from './weekUtils';
 
 export interface UnitTypeCounts {
@@ -84,18 +85,25 @@ export function filterCurriculumTree(
   const filtered: CurriculumUnitTree[] = [];
 
   for (const unit of units) {
+    const resolvedTag = resolveUnitSeasonTag(unit);
+    const effectiveTerm =
+      unit.unit_type === 'summer_review' || resolvedTag === 'summer'
+        ? 4
+        : unit.term;
+
     if (options.unitType !== 'all' && unit.unit_type !== options.unitType) {
       continue;
     }
-    if (options.term !== 'all' && unit.term !== options.term) {
+    if (options.term !== 'all' && effectiveTerm !== options.term) {
       continue;
     }
-    if (seasonSub === 'regular' && unit.unit_type === 'festivity') {
+    if (seasonSub === 'regular' && isSeasonalUnit(unit)) {
       continue;
     }
     if (
-      (seasonSub === 'christmas' || seasonSub === 'easter') &&
-      unit.season_tag !== seasonSub
+      seasonSub !== 'all' &&
+      seasonSub !== 'regular' &&
+      resolvedTag !== seasonSub
     ) {
       continue;
     }
@@ -120,6 +128,7 @@ export function filterCurriculumTree(
 export function countItemsByUnitType(
   units: CurriculumUnitTree[],
   term: TermFilter = 'all',
+  seasonSubFilter: SeasonSubFilter = 'all',
 ): UnitTypeCounts {
   const counts: UnitTypeCounts = {
     all: 0,
@@ -130,7 +139,22 @@ export function countItemsByUnitType(
     summer_review: 0,
   };
   for (const unit of units) {
-    if (term !== 'all' && unit.term !== term) {
+    const resolvedTag = resolveUnitSeasonTag(unit);
+    const effectiveTerm =
+      unit.unit_type === 'summer_review' || resolvedTag === 'summer'
+        ? 4
+        : unit.term;
+    if (term !== 'all' && effectiveTerm !== term) {
+      continue;
+    }
+    if (seasonSubFilter === 'regular' && isSeasonalUnit(unit)) {
+      continue;
+    }
+    if (
+      seasonSubFilter !== 'all' &&
+      seasonSubFilter !== 'regular' &&
+      resolvedTag !== seasonSubFilter
+    ) {
       continue;
     }
     const itemCount = unit.items.length;

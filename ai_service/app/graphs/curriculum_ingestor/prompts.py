@@ -7,7 +7,7 @@ from typing import Any, Final
 
 from app.schemas.curriculum_ingest import CurriculumIngestRequest
 
-PROMPT_VERSION: Final[str] = "curr_ingest_v1.0"
+PROMPT_VERSION: Final[str] = "curr_ingest_v1.1"
 
 
 def build_chunk_map_system_prompt() -> str:
@@ -16,15 +16,21 @@ def build_chunk_map_system_prompt() -> str:
         "You are an expert British English ELT curriculum analyst for Get Idiomas.\n"
         "You will receive one chunk of a longer course booklet, bridging module, or teacher guide.\n"
         "Extract a dense, lossless structured outline in JSON with key 'sections', where each item has:\n"
-        "- unit_hint (e.g. 'Unit 1', 'Bridging Module 2', 'Phonics', 'Term 1')\n"
-        "- unit_type ('book' | 'bridging' | 'phonics')\n"
-        "- term_hint (1, 2, or 3)\n"
+        "- unit_hint (e.g. 'Unit 1', 'Bridging Module 2', 'Phonics', 'Halloween Special', 'Christmas', 'Easter', 'Summer Review')\n"
+        "- unit_type ('book' | 'bridging' | 'phonics' | 'festivity' | 'summer_review')\n"
+        "- term_hint (1, 2, 3, or 4 ONLY for summer_review)\n"
+        "- season_tag (null for regular units; lowercase slug for festivities/vacations such as "
+        "'halloween', 'bonfire_night', 'thanksgiving', 'christmas', 'new_year', 'chinese_new_year', "
+        "'valentines', 'carnival', 'st_patricks', 'easter', 'world_book_day', 'earth_day', "
+        "'mothers_day', 'fathers_day', 'end_of_year', 'summer', or a clean lowercase slug for any other festivity)\n"
         "- page_range (string)\n"
         "- topics (list of titles)\n"
         "- vocabulary (list of exact British English words/phrases found)\n"
         "- grammar_structures (list of structures found)\n"
         "- common_traps (Spanish-speaker pitfalls or exam notes)\n"
         "- differentiation_notes (any support/core/plus notes)\n"
+        "IMPORTANT: Always separate festivity/holiday/vacation activities into their own section with unit_type='festivity' "
+        "(or 'summer_review') and the exact season_tag.\n"
         "NEVER include real student names or personal data. Output strictly valid JSON."
     )
 
@@ -40,9 +46,23 @@ def build_curriculum_system_prompt() -> str:
         "1. Top-level keys MUST be ONLY: 'schema_version' ('1.0'), 'profile', 'units'.\n"
         "2. Use the EXACT 'profile' metadata provided by the coordinator.\n"
         "3. Every unit MUST have ONLY keys: code, title, unit_type ('book'|'bridging'|'phonics'|'festivity'|'summer_review'), "
-        "term (1|2|3|4), season_tag (optional null|'christmas'|'easter'|'summer'), sort_order (int >= 0), "
+        "term (1|2|3|4), season_tag (null for regular units, or a specific lowercase slug matching ^[a-z][a-z0-9_-]{1,39}$ "
+        "for festivities/vacations), sort_order (int >= 0), "
         "paired_unit_code (null or valid unit code in this seed), items (non-empty list).\n"
-        "4. Every item MUST have ONLY keys: code, title, item_type "
+        "4. FESTIVITIES & VACATIONS CLASSIFICATION (CRITICAL):\n"
+        "   - EVERY activity, worksheet, lesson, or section in the source files related to a calendar festivity, "
+        "cultural holiday, or school vacation MUST be placed in its OWN dedicated unit (NEVER mixed inside a regular "
+        "'book'/'bridging'/'phonics' unit).\n"
+        "   - Use unit_type='festivity' for T1-T3 festivities and unit_type='summer_review' for Summer vacation/review.\n"
+        "   - ALWAYS assign the EXACT lowercase 'season_tag' for THAT specific festivity/vacation:\n"
+        "     * Term 1 (Sept-Dec): 'halloween', 'bonfire_night', 'thanksgiving', 'christmas' (incl. winter holidays/Navidad)\n"
+        "     * Term 2 (Jan-Apr): 'new_year', 'chinese_new_year', 'valentines', 'carnival' (incl. Pancake Day), 'st_patricks', 'easter' (incl. Semana Santa/spring holidays)\n"
+        "     * Term 3 (Apr-Jun): 'april_fools', 'world_book_day', 'earth_day', 'mothers_day', 'fathers_day', 'end_of_year'\n"
+        "     * Term 4 (EXCLUSIVELY Summer): 'summer' (Summer holidays / Summer vacation / Summer review)\n"
+        "     * Any OTHER festivity/holiday in the files: assign its own clean lowercase snake_case slug (e.g. 'diwali', 'may_day') and place it in its calendar term (1, 2, or 3).\n"
+        "   - NEVER tag Halloween as 'christmas' and NEVER leave 'season_tag' null on a festivity or summer_review unit.\n"
+        "   - Regular academic units ('book', 'bridging', 'phonics') MUST ALWAYS have term in {1, 2, 3} (NEVER term 4) and season_tag=null.\n"
+        "5. Every item MUST have ONLY keys: code, title, item_type "
         "('vocabulary'|'grammar'|'phonics'|'bridging'|'reading_writing'|'listening'), "
         "target_content (dict with vocabulary/structures/pages/skills), "
         "common_traps (list of Spanish-speaker pitfalls), "
@@ -50,12 +70,12 @@ def build_curriculum_system_prompt() -> str:
         "few_shot_examples (list with at least 1 concrete closed-archetype example), "
         "recycles_item_codes (list of OTHER valid item codes in this seed, never self), "
         "sort_order (int >= 0).\n"
-        "5. All 'code' fields MUST match regex ^[A-Z0-9][A-Z0-9_-]+$ (uppercase ASCII, digits, '-', '_'), "
+        "6. All 'code' fields MUST match regex ^[A-Z0-9][A-Z0-9_-]+$ (uppercase ASCII, digits, '-', '_'), "
         "and MUST be globally unique across units and items respectively.\n"
-        "6. BRITISH ENGLISH ONLY: colour, maths, rubber, rubbish, biscuits, sweets, favourite, "
+        "7. BRITISH ENGLISH ONLY: colour, maths, rubber, rubbish, biscuits, sweets, favourite, "
         "football, holiday, trainers, flat, lift, pavement, mum. NEVER Americanisms.\n"
-        "7. ZERO PII: NEVER include real student names, teacher names, emails, phone numbers, or IDs.\n"
-        "8. Output ONLY raw JSON (no markdown fences, no commentary)."
+        "8. ZERO PII: NEVER include real student names, teacher names, emails, phone numbers, or IDs.\n"
+        "9. Output ONLY raw JSON (no markdown fences, no commentary)."
     )
 
 

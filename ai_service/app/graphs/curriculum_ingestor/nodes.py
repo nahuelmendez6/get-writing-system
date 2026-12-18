@@ -43,7 +43,7 @@ CHUNK_TARGET_CHARS: Final[int] = 16_000
 INGEST_HTTP_TIMEOUT_SECONDS: Final[float] = 120.0
 
 _UNIT_BOUNDARY_RE = re.compile(
-    r"(?m)(?=^(?:--- Page \d+ ---|#{1,4}\s*(?:Unit|Unidad|Bridging|Module|Phonics|Term)\b|(?:Unit|Unidad|Bridging Module)\s+\d+))"
+    r"(?m)(?=^(?:--- Page \d+ ---|#{1,4}\s*(?:Unit|Unidad|Bridging|Module|Phonics|Term|Festivity|Halloween|Christmas|Easter|Carnival|Valentine|Summer)\b|(?:Unit|Unidad|Bridging Module)\s+\d+))"
 )
 
 
@@ -148,7 +148,10 @@ def _deterministic_compact_index(
                 or bool(
                     re.search(
                         r"\b(?:unit|module|bridging|phonics|vocabulary|grammar|term|"
-                        r"lesson|objective|words|reading|writing|listening|review)\b",
+                        r"lesson|objective|words|reading|writing|listening|review|"
+                        r"festivity|festival|halloween|christmas|xmas|navidad|easter|"
+                        r"pascua|carnival|carnaval|valentine|thanksgiving|bonfire|"
+                        r"patrick|summer|holiday|vacation|vacaciones)\b",
                         stripped,
                         re.IGNORECASE,
                     )

@@ -75,6 +75,10 @@ import {
   type HomeworkPackOutput,
 } from '../src/features/homework/types/exercises';
 import {
+  getTermNestedFestivities,
+  resolveUnitSeasonTag,
+} from '../src/features/homework/utils/seasonalUtils';
+import {
   applyOptimisticBand,
   countBandDistribution,
   countItemsByUnitType,
@@ -308,6 +312,121 @@ test('filterCurriculumTree filters by unitType, term, seasonSubFilter, and insta
   });
   assert.equal(summerOnly.length, 1);
   assert.equal(summerOnly[0].code, 'GET3-SUMMER-REVIEW');
+
+  // Dynamic nested festivity tabs (Halloween + Christmas in T1, Carnival + Easter in T2, custom Diwali in T3)
+  const multiFestivityUnits: CurriculumUnitTree[] = [
+    ...seasonalUnits,
+    {
+      id: 'u-halloween',
+      profile_id: 'p-1',
+      code: 'GET4-FEST-HALLOWEEN',
+      title: 'Halloween Special',
+      unit_type: 'festivity',
+      term: 1,
+      season_tag: null, // Intentionally missing to verify automatic inference
+      sort_order: 8,
+      paired_unit_code: null,
+      created_at: '2026-09-01T00:00:00Z',
+      updated_at: '2026-09-01T00:00:00Z',
+      items: [
+        {
+          ...SAMPLE_UNITS[0].items[0],
+          id: 'i-hal',
+          unit_id: 'u-halloween',
+          code: 'GET4-HAL-VOC',
+          title: 'Spooky Halloween Vocabulary',
+        },
+      ],
+    },
+    {
+      id: 'u-carnival',
+      profile_id: 'p-1',
+      code: 'GET4-FEST-CARNIVAL',
+      title: 'Carnival Masks & Costumes',
+      unit_type: 'festivity',
+      term: 2,
+      season_tag: 'carnival',
+      sort_order: 12,
+      paired_unit_code: null,
+      created_at: '2026-09-01T00:00:00Z',
+      updated_at: '2026-09-01T00:00:00Z',
+      items: [
+        {
+          ...SAMPLE_UNITS[0].items[0],
+          id: 'i-carn',
+          unit_id: 'u-carnival',
+          code: 'GET4-CARN-VOC',
+          title: 'Carnival costumes',
+        },
+      ],
+    },
+    {
+      id: 'u-diwali',
+      profile_id: 'p-1',
+      code: 'GET4-FEST-DIWALI',
+      title: 'Diwali Festival of Lights',
+      unit_type: 'festivity',
+      term: 3,
+      season_tag: 'diwali',
+      sort_order: 15,
+      paired_unit_code: null,
+      created_at: '2026-09-01T00:00:00Z',
+      updated_at: '2026-09-01T00:00:00Z',
+      items: [
+        {
+          ...SAMPLE_UNITS[0].items[0],
+          id: 'i-diwali',
+          unit_id: 'u-diwali',
+          code: 'GET4-DIWALI-VOC',
+          title: 'Diwali lamps & traditions',
+        },
+      ],
+    },
+  ];
+
+  assert.equal(resolveUnitSeasonTag(multiFestivityUnits[4]), 'halloween');
+
+  const t1Tabs = getTermNestedFestivities(multiFestivityUnits, 1);
+  assert.deepEqual(
+    t1Tabs.map((t) => [t.tag, t.count]),
+    [
+      ['halloween', 1],
+      ['christmas', 1],
+    ],
+  );
+
+  const t2Tabs = getTermNestedFestivities(multiFestivityUnits, 2);
+  assert.deepEqual(
+    t2Tabs.map((t) => [t.tag, t.count]),
+    [
+      ['carnival', 1],
+      ['easter', 0],
+    ],
+  );
+
+  const t3Tabs = getTermNestedFestivities(multiFestivityUnits, 3);
+  assert.deepEqual(
+    t3Tabs.map((t) => [t.tag, t.count]),
+    [['diwali', 1]],
+  );
+
+  const t1Halloween = filterCurriculumTree(multiFestivityUnits, {
+    unitType: 'all',
+    term: 1,
+    seasonSubFilter: 'halloween',
+    searchQuery: '',
+  });
+  assert.equal(t1Halloween.length, 1);
+  assert.equal(t1Halloween[0].code, 'GET4-FEST-HALLOWEEN');
+
+  const t3Diwali = filterCurriculumTree(multiFestivityUnits, {
+    unitType: 'all',
+    term: 3,
+    seasonSubFilter: 'diwali',
+    searchQuery: '',
+  });
+  assert.equal(t3Diwali.length, 1);
+  assert.equal(t3Diwali[0].code, 'GET4-FEST-DIWALI');
 });
 
 test('optimistic band update and rollback helpers preserve immutability', () => {

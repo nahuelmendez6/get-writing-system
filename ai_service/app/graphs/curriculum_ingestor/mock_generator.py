@@ -10,6 +10,9 @@ import copy
 import re
 from typing import Any
 
+from app.graphs.curriculum_ingestor.seasonal_taxonomy import (
+    find_all_catalog_festivities,
+)
 from app.schemas.curriculum_ingest import CurriculumIngestRequest
 
 _UNIT_HEADER_RE = re.compile(
@@ -297,6 +300,46 @@ def generate_mock_curriculum_seed(
                         ],
                     }
                 )
+
+            # Detect any calendar festivities or vacations mentioned in this document
+            for spec in find_all_catalog_festivities(f"{filename}\n{text}"):
+                slug_code = re.sub(r"[^A-Z0-9]+", "_", spec.slug.upper()).strip("_")[:18]
+                fest_unit_code = (
+                    f"{prefix}-SUMMER-REVIEW"
+                    if spec.is_summer
+                    else f"{prefix}-FEST-{slug_code}"
+                )
+                if fest_unit_code in seen_unit_codes:
+                    continue
+                seen_unit_codes.add(fest_unit_code)
+                fest_item_code = f"{fest_unit_code}-V1"
+                units.append(
+                    {
+                        "code": fest_unit_code,
+                        "title": (
+                            f"Summer: {spec.label} Review"
+                            if spec.is_summer
+                            else f"Festivity T{spec.default_term}: {spec.label}"
+                        ),
+                        "unit_type": "summer_review" if spec.is_summer else "festivity",
+                        "term": spec.default_term,
+                        "season_tag": spec.slug,
+                        "sort_order": 90 + len(units),
+                        "paired_unit_code": None,
+                        "items": [
+                            _build_mock_item(
+                                code=fest_item_code,
+                                title=f"{spec.label} Vocabulary & Activities",
+                                item_type="vocabulary",
+                                vocab=vocab,
+                                sort_order=1,
+                                recycles=[first_item_code] if first_item_code else [],
+                            )
+                        ],
+                    }
+                )
+                if first_item_code is None:
+                    first_item_code = fest_item_code
 
     if not units:
         combined_text = "\n".join(

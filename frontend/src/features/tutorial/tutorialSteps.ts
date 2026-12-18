@@ -129,9 +129,9 @@ const STAFF_HOMEWORK_FLOW_STEPS: TutorialStep[] = [
           'Filtra en tiempo real por título, código (ej. BM1), vocabulario o gramática (ej. mustn\'t).',
       },
       {
-        label: 'T1 / T2 / T3 / Summer',
+        label: 'T1 / T2 / T3 / Summer y tabs anidadas de festividades',
         detail:
-          'En T1 y T2 aparecen subpestañas para publicar actividades especiales de Christmas o Easter. En Summer puedes seleccionar un resumen anual y habilitarlo incluso para alumnos pre-matriculados.',
+          'Cada trimestre agrupa automáticamente sus festividades en subpestañas anidadas específicas (ej. Halloween y Christmas en T1, Carnival y Easter en T2, o cualquier otra festividad detectada en tus archivos). En Summer puedes seleccionar un resumen anual y habilitarlo incluso para alumnos pre-matriculados.',
       },
       {
         label: 'Libro / Bridging / Phonics / Expandir-Colapsar',

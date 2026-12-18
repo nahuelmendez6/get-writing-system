@@ -46,6 +46,10 @@ import type {
   WeeklyClassLog,
 } from '../types/homework';
 import {
+  getSeasonMeta,
+  getTermNestedFestivities,
+} from '../utils/seasonalUtils';
+import {
   countItemsByUnitType,
   filterCurriculumTree,
 } from '../utils/treeUtils';
@@ -426,28 +430,71 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
     return daily || weekly;
   }, [dayNotesByDay, publishTargetScope, teacherNotes]);
 
-  const unitTypeCounts = useMemo(
-    () => countItemsByUnitType(profileTree?.units ?? [], termFilter),
+  const termNestedFestivities = useMemo(
+    () =>
+      termFilter === 'all'
+        ? []
+        : getTermNestedFestivities(profileTree?.units ?? [], termFilter),
     [profileTree, termFilter],
+  );
+
+  const isSpecificFestivityTab =
+    seasonSubFilter !== 'all' && seasonSubFilter !== 'regular';
+
+  const unitTypeCounts = useMemo(
+    () =>
+      countItemsByUnitType(
+        profileTree?.units ?? [],
+        termFilter,
+        seasonSubFilter,
+      ),
+    [profileTree, termFilter, seasonSubFilter],
   );
 
   const filteredUnits = useMemo(
     () =>
       filterCurriculumTree(profileTree?.units ?? [], {
-        unitType: unitTypeFilter,
+        unitType: isSpecificFestivityTab || termFilter === 4 ? 'all' : unitTypeFilter,
         term: termFilter,
         seasonSubFilter,
         searchQuery,
       }),
-    [profileTree, unitTypeFilter, termFilter, seasonSubFilter, searchQuery],
+    [
+      profileTree,
+      unitTypeFilter,
+      termFilter,
+      seasonSubFilter,
+      searchQuery,
+      isSpecificFestivityTab,
+    ],
   );
 
   const activeSeasonalPeriod: SeasonalPeriodType | null = useMemo(() => {
-    if (termFilter === 4) return 'summer';
-    if (termFilter === 1 && seasonSubFilter === 'christmas') return 'christmas';
-    if (termFilter === 2 && seasonSubFilter === 'easter') return 'easter';
+    if (termFilter === 4) {
+      return isSpecificFestivityTab ? seasonSubFilter : 'summer';
+    }
+    if (isSpecificFestivityTab) {
+      return seasonSubFilter;
+    }
     return null;
-  }, [termFilter, seasonSubFilter]);
+  }, [termFilter, seasonSubFilter, isSpecificFestivityTab]);
+
+  const activeSeasonMeta = useMemo(
+    () => (activeSeasonalPeriod ? getSeasonMeta(activeSeasonalPeriod) : null),
+    [activeSeasonalPeriod],
+  );
+
+  // Reset nested festivity filter if profile changes and current tag is no longer present
+  useEffect(() => {
+    if (
+      termFilter !== 'all' &&
+      seasonSubFilter !== 'all' &&
+      seasonSubFilter !== 'regular' &&
+      !termNestedFestivities.some((f) => f.tag === seasonSubFilter)
+    ) {
+      setSeasonSubFilter(termFilter === 4 ? 'summer' : 'all');
+    }
+  }, [termFilter, seasonSubFilter, termNestedFestivities]);
 
   const handleSelectAnnualSummaryItems = () => {
     if (!profileTree) return;
@@ -482,25 +529,27 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
     setActionError(null);
     setSuccessNotice(null);
     try {
-      const periodTitles: Record<SeasonalPeriodType, string> = {
-        christmas: 'Especial Christmas (T1)',
-        easter: 'Especial Easter (T2)',
-        summer: `Summer · Resumen Anual (${profileTree?.code ?? 'Nivel'})`,
-      };
+      const meta = activeSeasonMeta ?? getSeasonMeta(activeSeasonalPeriod);
+      const isSummerPlan = activeSeasonalPeriod === 'summer';
+      const termSuffix =
+        termFilter === 1 || termFilter === 2 || termFilter === 3
+          ? ` (T${termFilter})`
+          : '';
+      const planTitle = isSummerPlan
+        ? `Summer · Resumen Anual (${profileTree?.code ?? 'Nivel'})`
+        : `Especial ${meta.label}${termSuffix}`;
       const published = await apiClient.upsertSeasonalPlan({
-        course_id: activeSeasonalPeriod === 'summer' ? null : (selectedCourseId || null),
+        course_id: isSummerPlan ? null : (selectedCourseId || null),
         curriculum_profile_id: selectedProfileId,
         period_type: activeSeasonalPeriod,
-        title: periodTitles[activeSeasonalPeriod],
-        description:
-          activeSeasonalPeriod === 'summer'
-            ? 'Actividades de repaso integral de todo lo visto en el año (también disponible para alumnos nuevos pre-matriculados).'
-            : `Actividades temáticas de ${activeSeasonalPeriod === 'christmas' ? 'Christmas' : 'Easter'}.`,
+        title: planTitle,
+        description: isSummerPlan
+          ? 'Actividades de repaso integral de todo lo visto en el año (también disponible para alumnos nuevos pre-matriculados).'
+          : `Actividades temáticas de ${meta.label}.`,
         curriculum_item_ids: itemsToUse,
-        total_sessions: activeSeasonalPeriod === 'summer' ? summerSessions : 2,
+        total_sessions: isSummerPlan ? summerSessions : 2,
         is_published: true,
-        open_for_pre_enrolled:
-          activeSeasonalPeriod === 'summer' ? summerOpenPreEnrolled : false,
+        open_for_pre_enrolled: isSummerPlan ? summerOpenPreEnrolled : false,
       });
       const msg = `Plan "${published.title}" publicado correctamente (${published.curriculum_item_ids.length} contenidos).`;
       setSuccessNotice(msg);
@@ -1192,7 +1241,10 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
                       type="button"
                       onClick={() => {
                         setTermFilter(term);
-                        setSeasonSubFilter('all');
+                        setSeasonSubFilter(term === 4 ? 'summer' : 'all');
+                        if (term === 4) {
+                          setUnitTypeFilter('all');
+                        }
                       }}
                       className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                         termFilter === term
@@ -1217,41 +1269,109 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
                 </div>
               </div>
 
-              {/* Nested Festivity Sub-Tabs for T1 (Christmas) and T2 (Easter) */}
-              {(termFilter === 1 || termFilter === 2) && (
-                <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-100">
+              {/* Dynamic Nested Festivity & Vacation Sub-Tabs inside T1 / T2 / T3 / Summer */}
+              {termFilter !== 'all' && termNestedFestivities.length > 0 && (
+                <div
+                  role="tablist"
+                  aria-label="Pestañas anidadas de festividades y vacaciones"
+                  className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-100"
+                >
                   <span className="text-[11px] font-bold text-slate-400 uppercase mr-1">
-                    {termFilter === 1 ? 'Trimestre 1:' : 'Trimestre 2:'}
+                    {termFilter === 4
+                      ? 'Vacaciones:'
+                      : `Trimestre ${termFilter}:`}
                   </span>
-                  {(
-                    [
-                      { key: 'all', label: `Todo T${termFilter}` },
-                      { key: 'regular', label: 'Contenidos regulares' },
-                      termFilter === 1
-                        ? { key: 'christmas', label: '🎄 Christmas' }
-                        : { key: 'easter', label: '🐣 Easter' },
-                    ] satisfies Array<{ key: SeasonSubFilter; label: string }>
-                  ).map((sub) => (
-                    <button
-                      key={sub.key}
-                      type="button"
-                      onClick={() => setSeasonSubFilter(sub.key)}
-                      className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-                        seasonSubFilter === sub.key
-                          ? sub.key === 'christmas' || sub.key === 'easter'
-                            ? 'bg-rose-600 text-white shadow-2xs'
-                            : 'bg-[#0d3471] text-white shadow-2xs'
-                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                      }`}
-                    >
-                      {sub.label}
-                    </button>
-                  ))}
+                  {termFilter !== 4 ? (
+                    <>
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={seasonSubFilter === 'all'}
+                        onClick={() => setSeasonSubFilter('all')}
+                        className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                          seasonSubFilter === 'all'
+                            ? 'bg-[#0d3471] text-white shadow-2xs'
+                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                        }`}
+                      >
+                        Todo T{termFilter}
+                      </button>
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={seasonSubFilter === 'regular'}
+                        onClick={() => setSeasonSubFilter('regular')}
+                        className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                          seasonSubFilter === 'regular'
+                            ? 'bg-[#0d3471] text-white shadow-2xs'
+                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                        }`}
+                      >
+                        Contenidos regulares
+                      </button>
+                    </>
+                  ) : (
+                    termNestedFestivities.length > 1 && (
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={seasonSubFilter === 'all'}
+                        onClick={() => {
+                          setSeasonSubFilter('all');
+                          setUnitTypeFilter('all');
+                        }}
+                        className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                          seasonSubFilter === 'all'
+                            ? 'bg-orange-500 text-white shadow-2xs'
+                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                        }`}
+                      >
+                        Todo Summer
+                      </button>
+                    )
+                  )}
+
+                  {termNestedFestivities.map((fest) => {
+                    const isSelected = seasonSubFilter === fest.tag;
+                    const isSummerTag = fest.tag === 'summer';
+                    return (
+                      <button
+                        key={fest.tag}
+                        type="button"
+                        role="tab"
+                        aria-selected={isSelected}
+                        onClick={() => {
+                          setSeasonSubFilter(fest.tag);
+                          setUnitTypeFilter('all');
+                        }}
+                        className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                          isSelected
+                            ? isSummerTag
+                              ? 'bg-orange-500 text-white shadow-2xs'
+                              : 'bg-rose-600 text-white shadow-2xs'
+                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                        }`}
+                      >
+                        <span>
+                          {fest.emoji} {fest.label}
+                        </span>
+                        <span
+                          className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
+                            isSelected
+                              ? 'bg-white/25 text-white'
+                              : 'bg-white text-slate-600'
+                          }`}
+                        >
+                          {fest.count}
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
               )}
 
-              {/* Special Seasonal Plan Publisher Card (Christmas / Easter / Summer Vacation) */}
-              {activeSeasonalPeriod && (
+              {/* Special Seasonal Plan Publisher Card (Any Festivity or Summer Vacation) */}
+              {activeSeasonalPeriod && activeSeasonMeta && (
                 <div
                   className={`rounded-2xl border p-4 space-y-3 ${
                     activeSeasonalPeriod === 'summer'
@@ -1267,16 +1387,18 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
                             <Sun className="w-4 h-4 text-orange-600" />
                             Plan Especial de Summer (Resumen Anual)
                           </>
-                        ) : activeSeasonalPeriod === 'christmas' ? (
-                          '🎄 Actividades Especiales de Christmas (T1)'
                         ) : (
-                          '🐣 Actividades Especiales de Easter (T2)'
+                          `${activeSeasonMeta.emoji} Actividades Especiales de ${activeSeasonMeta.label}${
+                            termFilter === 1 || termFilter === 2 || termFilter === 3
+                              ? ` (T${termFilter})`
+                              : ''
+                          }`
                         )}
                       </h3>
                       <p className="text-xs text-slate-600">
                         {activeSeasonalPeriod === 'summer'
                           ? 'Resumen integrador de todo lo visto en el año. También accesible para alumnos nuevos pre-matriculados antes del inicio del curso.'
-                          : 'Publica un pack temático de festividad disponible para todo el grupo.'}
+                          : `Publica un pack temático de ${activeSeasonMeta.label} disponible para todo el grupo.`}
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -1300,9 +1422,7 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
                       >
                         {activeSeasonalPeriod === 'summer'
                           ? 'Publicar Plan de Summer'
-                          : activeSeasonalPeriod === 'christmas'
-                            ? 'Publicar Christmas'
-                            : 'Publicar Easter'}
+                          : `Publicar ${activeSeasonMeta.label}`}
                       </Button>
                     </div>
                   </div>
@@ -1339,71 +1459,81 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
                 </div>
               )}
 
-              {/* Category tabs (Booklet / Bridging / Phonics) + Expand/Collapse */}
+              {/* Category tabs (Booklet / Bridging / Phonics only; Festivities & Summer live in nested term tabs) + Expand/Collapse */}
               <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100">
-                <div
-                  role="tablist"
-                  aria-label="Filtrar por tipo de unidad"
-                  className="flex flex-wrap items-center gap-1.5"
-                >
-                  {(
-                    [
-                      { key: 'all', label: 'Todos', count: unitTypeCounts.all },
-                      {
-                        key: 'book',
-                        label: 'Libro / Booklet',
-                        count: unitTypeCounts.book,
-                      },
-                      {
-                        key: 'bridging',
-                        label: 'Bridging',
-                        count: unitTypeCounts.bridging,
-                      },
-                      {
-                        key: 'phonics',
-                        label: 'Phonics',
-                        count: unitTypeCounts.phonics,
-                      },
-                      {
-                        key: 'festivity',
-                        label: 'Festividades',
-                        count: unitTypeCounts.festivity,
-                      },
-                      {
-                        key: 'summer_review',
-                        label: 'Summer',
-                        count: unitTypeCounts.summer_review,
-                      },
-                    ] as const
-                  ).map((tab) => {
-                    const isActive = unitTypeFilter === tab.key;
-                    return (
-                      <button
-                        key={tab.key}
-                        type="button"
-                        role="tab"
-                        aria-selected={isActive}
-                        onClick={() => setUnitTypeFilter(tab.key)}
-                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                          isActive
-                            ? 'bg-[#0d3471] text-white shadow-2xs'
-                            : 'bg-slate-100/80 text-slate-600 hover:bg-slate-200/80 hover:text-slate-900'
-                        }`}
-                      >
-                        <span>{tab.label}</span>
-                        <span
-                          className={`px-1.5 py-0.2 rounded-full text-[11px] ${
+                {activeSeasonalPeriod && activeSeasonMeta ? (
+                  <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600">
+                    <span
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border ${
+                        activeSeasonalPeriod === 'summer'
+                          ? 'bg-orange-50 text-orange-800 border-orange-200'
+                          : 'bg-rose-50 text-rose-800 border-rose-200'
+                      }`}
+                    >
+                      <span>{activeSeasonMeta.emoji}</span>
+                      <span>{activeSeasonMeta.label}</span>
+                    </span>
+                    <span className="text-slate-400">·</span>
+                    <span>
+                      {filteredUnits.reduce((acc, u) => acc + u.items.length, 0)}{' '}
+                      actividades
+                    </span>
+                  </div>
+                ) : (
+                  <div
+                    role="tablist"
+                    aria-label="Filtrar por tipo de unidad"
+                    className="flex flex-wrap items-center gap-1.5"
+                  >
+                    {(
+                      [
+                        { key: 'all', label: 'Todos', count: unitTypeCounts.all },
+                        {
+                          key: 'book',
+                          label: 'Libro / Booklet',
+                          count: unitTypeCounts.book,
+                        },
+                        {
+                          key: 'bridging',
+                          label: 'Bridging',
+                          count: unitTypeCounts.bridging,
+                        },
+                        {
+                          key: 'phonics',
+                          label: 'Phonics',
+                          count: unitTypeCounts.phonics,
+                        },
+                      ] as const
+                    ).map((tab) => {
+                      const isActive = unitTypeFilter === tab.key;
+                      return (
+                        <button
+                          key={tab.key}
+                          type="button"
+                          role="tab"
+                          aria-selected={isActive}
+                          onClick={() => setUnitTypeFilter(tab.key)}
+                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                             isActive
-                              ? 'bg-white/20 text-white'
-                              : 'bg-white text-slate-600'
+                              ? 'bg-[#0d3471] text-white shadow-2xs'
+                              : 'bg-slate-100/80 text-slate-600 hover:bg-slate-200/80 hover:text-slate-900'
                           }`}
                         >
-                          {tab.count}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
+                          <span>{tab.label}</span>
+                          <span
+                            className={`px-1.5 py-0.2 rounded-full text-[11px] ${
+                              isActive
+                                ? 'bg-white/20 text-white'
+                                : 'bg-white text-slate-600'
+                            }`}
+                          >
+                            {tab.count}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
 
                 <div className="flex items-center gap-2 text-xs">
                   <button
@@ -1439,6 +1569,7 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
                 onAction={() => {
                   setUnitTypeFilter('all');
                   setTermFilter('all');
+                  setSeasonSubFilter('all');
                   setSearchQuery('');
                 }}
               />

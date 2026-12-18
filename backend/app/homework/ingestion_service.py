@@ -57,6 +57,10 @@ from app.homework.models import (
     TeacherAlert,
     WeeklyLogItem,
 )
+from app.homework.seasonal_taxonomy import (
+    normalize_season_slug,
+    normalize_seed_dict_seasonal_units,
+)
 from app.homework.seeds.loader import (
     ActionType,
     SeedLoadReport,
@@ -226,11 +230,7 @@ class CurriculumIngestionService:
                 )
                 for item in sorted_items
             ]
-            season_tag_val: Any = (
-                unit.season_tag
-                if unit.season_tag in ("christmas", "easter", "summer")
-                else None
-            )
+            season_tag_val: str | None = normalize_season_slug(unit.season_tag)
             unit_schemas.append(
                 CurriculumUnitSeedSchema(
                     code=unit.code,
@@ -666,10 +666,13 @@ class CurriculumIngestionService:
                     extra={"job_id": str(job.id), "error_type": type(exc).__name__},
                 )
 
-            draft_dict = ai_response.seed_json.model_dump(mode="json")
+            draft_dict = normalize_seed_dict_seasonal_units(
+                ai_response.seed_json.model_dump(mode="json")
+            )
             validation_errors: list[str] = []
             try:
-                CurriculumSeedSchema.model_validate(draft_dict)
+                validated_seed = CurriculumSeedSchema.model_validate(draft_dict)
+                draft_dict = validated_seed.model_dump(mode="json")
             except ValidationError as exc:
                 validation_errors = _format_validation_errors(exc)
 
@@ -1041,7 +1044,8 @@ class CurriculumIngestionService:
                 )
 
         try:
-            seed = CurriculumSeedSchema.model_validate(raw_json)
+            normalized_raw = normalize_seed_dict_seasonal_units(raw_json)
+            seed = CurriculumSeedSchema.model_validate(normalized_raw)
         except ValidationError as exc:
             return CurriculumJsonImportResponse(
                 valid=False,

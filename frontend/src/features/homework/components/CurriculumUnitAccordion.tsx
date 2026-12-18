@@ -12,6 +12,7 @@ import {
   Volume2,
 } from 'lucide-react';
 import type { CurriculumUnitTree, UnitType } from '../types/homework';
+import { getSeasonMeta, resolveUnitSeasonTag } from '../utils/seasonalUtils';
 import {
   formatPreviouslyCoveredLabel,
   getItemTypeLabel,
@@ -81,6 +82,8 @@ export const CurriculumUnitAccordion: React.FC<CurriculumUnitAccordionProps> = (
 
   const typeMeta = UNIT_TYPE_STYLES[unit.unit_type];
   const TypeIcon = typeMeta.icon;
+  const resolvedSeasonTag = resolveUnitSeasonTag(unit);
+  const seasonMeta = resolvedSeasonTag ? getSeasonMeta(resolvedSeasonTag) : null;
 
   return (
     <section
@@ -111,11 +114,20 @@ export const CurriculumUnitAccordion: React.FC<CurriculumUnitAccordionProps> = (
               <span
                 className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border ${typeMeta.badge}`}
               >
-                <TypeIcon className="w-3 h-3" />
-                {getUnitTypeLabel(unit.unit_type)}
+                {unit.unit_type === 'festivity' && seasonMeta ? (
+                  <>
+                    <span aria-hidden="true">{seasonMeta.emoji}</span>
+                    {seasonMeta.label}
+                  </>
+                ) : (
+                  <>
+                    <TypeIcon className="w-3 h-3" />
+                    {getUnitTypeLabel(unit.unit_type)}
+                  </>
+                )}
               </span>
               <span className="text-[11px] font-medium text-slate-500 bg-white border border-slate-200 px-2 py-0.5 rounded-full">
-                Trimestre {unit.term}
+                {unit.term === 4 ? 'Summer' : `Trimestre ${unit.term}`}
               </span>
               {unit.paired_unit_code && (
                 <span

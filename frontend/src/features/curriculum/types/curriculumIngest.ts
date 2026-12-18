@@ -17,7 +17,7 @@ export type CurriculumUnitType =
   | 'festivity'
   | 'summer_review';
 
-export type CurriculumSeasonTag = 'christmas' | 'easter' | 'summer';
+export type CurriculumSeasonTag = string;
 
 export type CurriculumHintLanguage = 'es' | 'en' | 'bilingual';
 
