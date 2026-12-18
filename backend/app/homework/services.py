@@ -32,11 +32,11 @@ from app.models.academic import Course, CourseEnrollment, LearningBand, User, Us
 
 
 DAY_LABELS_ES: dict[int, str] = {
-    1: "Lunes",
-    2: "Martes",
-    3: "Miércoles",
-    4: "Jueves",
-    5: "Viernes",
+    1: "Monday",
+    2: "Tuesday",
+    3: "Wednesday",
+    4: "Thursday",
+    5: "Friday",
 }
 
 
@@ -157,7 +157,7 @@ class HomeworkCurriculumService:
         course = await CourseHomeworkRepository.get_course_by_id(db, course_id)
         if course is None:
             raise NotFoundError(
-                message=f"Curso con ID '{course_id}' no encontrado.",
+                message=f"Course with ID '{course_id}' not found.",
                 details={"course_id": str(course_id)},
             )
 
@@ -172,7 +172,7 @@ class HomeworkCurriculumService:
                 return course
 
         raise AuthorizationError(
-            message="No tienes permiso para gestionar este curso.",
+            message="You do not have permission to manage this course.",
             details={"course_id": str(course_id)},
         )
 
@@ -194,7 +194,7 @@ class HomeworkCurriculumService:
         ]
         if missing_ids:
             raise NotFoundError(
-                message="Uno o más ítems curriculares no existen.",
+                message="One or more curriculum items do not exist.",
                 details={"missing_item_ids": missing_ids},
             )
 
@@ -207,8 +207,8 @@ class HomeworkCurriculumService:
             if mismatched_ids:
                 raise BadRequestError(
                     message=(
-                        "Algunos ítems curriculares no pertenecen al perfil "
-                        "asignado a este curso."
+                        "Some curriculum items do not belong to the profile "
+                        "assigned to this course."
                     ),
                     error_code="CURRICULUM_PROFILE_MISMATCH",
                     details={"mismatched_item_ids": mismatched_ids},
@@ -259,7 +259,7 @@ class HomeworkCurriculumService:
         profile = await CurriculumRepository.get_profile_by_id(db, profile_id)
         if profile is None:
             raise NotFoundError(
-                message=f"Perfil curricular con ID '{profile_id}' no encontrado.",
+                message=f"Curriculum profile with ID '{profile_id}' not found.",
                 details={"profile_id": str(profile_id)},
             )
 
@@ -341,7 +341,7 @@ class HomeworkCurriculumService:
             )
             if profile is None:
                 raise NotFoundError(
-                    message="Perfil curricular no encontrado.",
+                    message="Curriculum profile not found.",
                     details={"curriculum_profile_id": str(curriculum_profile_id)},
                 )
         course.curriculum_profile_id = curriculum_profile_id
@@ -399,7 +399,7 @@ class HomeworkCurriculumService:
         )
         if enrollment is None:
             raise NotFoundError(
-                message="Matrícula no encontrada para este alumno en el curso.",
+                message="Enrolment not found for this student in the course.",
                 details={
                     "course_id": str(course_id),
                     "student_id": str(student_id),
@@ -453,7 +453,7 @@ class HomeworkCurriculumService:
         if existing is not None:
             raise ConflictError(
                 message=(
-                    "Ya existe un parte semanal para este curso en la semana indicada."
+                    "A weekly class log already exists for this course for the specified week."
                 ),
                 error_code="WEEKLY_LOG_ALREADY_EXISTS",
                 details={
@@ -501,7 +501,7 @@ class HomeworkCurriculumService:
             await db.rollback()
             raise ConflictError(
                 message=(
-                    "Ya existe un parte semanal para este curso en la semana indicada."
+                    "A weekly class log already exists for this course for the specified week."
                 ),
                 error_code="WEEKLY_LOG_ALREADY_EXISTS",
                 details={
@@ -535,7 +535,7 @@ class HomeworkCurriculumService:
         log = await WeeklyClassLogRepository.get_by_id(db, log_id=log_id)
         if log is None:
             raise NotFoundError(
-                message=f"Parte semanal con ID '{log_id}' no encontrado.",
+                message=f"Weekly class log with ID '{log_id}' not found.",
                 details={"log_id": str(log_id)},
             )
         await HomeworkCurriculumService.assert_course_access(
@@ -554,7 +554,7 @@ class HomeworkCurriculumService:
         log = await WeeklyClassLogRepository.get_by_id(db, log_id=log_id)
         if log is None:
             raise NotFoundError(
-                message=f"Parte semanal con ID '{log_id}' no encontrado.",
+                message=f"Weekly class log with ID '{log_id}' not found.",
                 details={"log_id": str(log_id)},
             )
         course = await HomeworkCurriculumService.assert_course_access(
@@ -603,8 +603,8 @@ class HomeworkCurriculumService:
             if log.status == WeeklyLogStatus.PUBLISHED and total_unique == 0:
                 raise ConflictError(
                     message=(
-                        "Un parte semanal publicado debe conservar al menos "
-                        "un ítem curricular."
+                        "A published weekly class log must keep at least "
+                        "one curriculum item."
                     ),
                     error_code="PUBLISHED_LOG_REQUIRES_ITEMS",
                     details={"log_id": str(log.id)},
@@ -635,7 +635,7 @@ class HomeworkCurriculumService:
         log = await WeeklyClassLogRepository.get_by_id(db, log_id=log_id)
         if log is None:
             raise NotFoundError(
-                message=f"Parte semanal con ID '{log_id}' no encontrado.",
+                message=f"Weekly class log with ID '{log_id}' not found.",
                 details={"log_id": str(log_id)},
             )
         await HomeworkCurriculumService.assert_course_access(
@@ -653,9 +653,9 @@ class HomeworkCurriculumService:
         if not newly_published:
             raise ConflictError(
                 message=(
-                    "El parte semanal ya se encuentra publicado."
+                    "This weekly class log is already published."
                     if day_indices is None
-                    else "Los días seleccionados ya se encuentran publicados."
+                    else "The selected days are already published."
                 ),
                 error_code="WEEKLY_LOG_ALREADY_PUBLISHED",
                 details={
@@ -668,8 +668,8 @@ class HomeworkCurriculumService:
         if item_count < 1:
             raise ConflictError(
                 message=(
-                    "Debe seleccionar al menos un ítem curricular antes de "
-                    "publicar el parte semanal."
+                    "You must select at least one curriculum item before "
+                    "publishing the weekly class log."
                 ),
                 error_code="WEEKLY_LOG_EMPTY_ITEMS",
                 details={"log_id": str(log.id)},
@@ -691,8 +691,8 @@ class HomeworkCurriculumService:
                 labels = ", ".join(DAY_LABELS_ES[d] for d in empty_days)
                 raise ConflictError(
                     message=(
-                        f"Debes marcar al menos un contenido para {labels} "
-                        "(o para toda la semana) antes de publicar."
+                        f"You must select at least one curriculum item for {labels} "
+                        "(or for the whole week) before publishing."
                     ),
                     error_code="WEEKLY_LOG_DAY_EMPTY_ITEMS",
                     details={"log_id": str(log.id), "empty_days": empty_days},

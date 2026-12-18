@@ -8,24 +8,24 @@ class HealthCheckResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     status: str = Field(
-        ..., description="Estado general del servicio ('healthy', 'degraded')"
+        ..., description="Overall service status ('healthy', 'degraded')"
     )
     environment: str = Field(
         ...,
-        description="Entorno ('development', 'staging', 'production')",
+        description="Environment ('development', 'staging', 'production')",
     )
-    version: str = Field(..., description="Versión del backend")
-    database: str = Field(..., description="Estado BD ('connected', 'disconnected')")
+    version: str = Field(..., description="Backend version")
+    database: str = Field(..., description="Database status ('connected', 'disconnected')")
     timestamp: datetime = Field(
-        ..., description="Marca temporal UTC de la verificación"
+        ..., description="UTC timestamp of the health check"
     )
 
 
 class ErrorDetail(BaseModel):
-    error_code: str = Field(..., description="Código de error canónico")
-    message: str = Field(..., description="Mensaje explicativo para el cliente")
+    error_code: str = Field(..., description="Canonical error code")
+    message: str = Field(..., description="Explanatory message for the client")
     details: dict[str, Any] = Field(
-        default_factory=dict, description="Metadatos adicionales del fallo"
+        default_factory=dict, description="Additional failure metadata"
     )
 
 

@@ -51,7 +51,7 @@ export const ParentDashboardPage: React.FC = () => {
       setError(
         err instanceof HomeworkApiError
           ? err.message
-          : 'No se pudo cargar la información familiar.',
+          : 'Could not load family information.',
       );
     } finally {
       setLoading(false);
@@ -105,11 +105,11 @@ export const ParentDashboardPage: React.FC = () => {
           </span>
           <div>
             <h1 className="text-xl sm:text-2xl font-bold text-slate-900">
-              Área de Familias
+              Families Area
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-              Acompaña la práctica diaria de tus hijos, consulta sus resúmenes y
-              comunícate con sus profesores.
+              Follow your children&apos;s daily practice, view their weekly
+              summaries, and message their teachers.
             </p>
           </div>
         </div>
@@ -120,14 +120,14 @@ export const ParentDashboardPage: React.FC = () => {
           icon={<RefreshCw className="w-4 h-4" />}
           onClick={() => void loadChildren()}
         >
-          Actualizar
+          Refresh
         </Button>
       </div>
 
       {loading && (
         <div className="bg-white rounded-2xl border border-slate-200 p-12 flex flex-col items-center gap-3 text-slate-500">
           <LoadingSpinner size="md" />
-          <p className="text-xs font-medium">Cargando perfiles de tus hijos...</p>
+          <p className="text-xs font-medium">Loading your children&apos;s profiles...</p>
         </div>
       )}
 
@@ -144,18 +144,18 @@ export const ParentDashboardPage: React.FC = () => {
         <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-2">
           <GraduationCap className="w-10 h-10 text-slate-300 mx-auto" />
           <h2 className="text-base font-bold text-slate-800">
-            Aún no hay estudiantes vinculados a tu cuenta
+            No students are linked to your account yet
           </h2>
           <p className="text-xs text-slate-500 max-w-md mx-auto">
-            Solicita a Dirección de Get Idiomas que vincule tu cuenta familiar con
-            el perfil de tu hijo/a.
+            Please ask Get Idiomas administration to link your family account to
+            your child&apos;s profile.
           </p>
         </div>
       )}
 
       {!loading && !error && children.length > 0 && activeChild && (
         <>
-          {/* Section tabs: Mis Hijos y Deberes vs Mensajes con el profesor */}
+          {/* Section tabs: Children & Homework vs Messages with teacher */}
           <div
             data-tour="parent-tabs"
             className="inline-flex items-center gap-1.5 bg-white p-1.5 rounded-2xl border border-slate-200/90 shadow-xs"
@@ -170,7 +170,7 @@ export const ParentDashboardPage: React.FC = () => {
               }`}
             >
               <GraduationCap className="w-4 h-4" />
-              Hijos, Deberes y Resúmenes
+              Children, Homework & Summaries
             </button>
             <button
               type="button"
@@ -182,7 +182,7 @@ export const ParentDashboardPage: React.FC = () => {
               }`}
             >
               <MessageSquare className="w-4 h-4" />
-              Mensajes con el profesor
+              Messages with teacher
             </button>
           </div>
 
@@ -259,7 +259,7 @@ export const ParentDashboardPage: React.FC = () => {
                       }
                       className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-900 font-mono font-bold cursor-pointer hover:bg-amber-100"
                     >
-                      Código: {activeChild.student_access_code}
+                      Code: {activeChild.student_access_code}
                       {copiedCode ? (
                         <Check className="w-3 h-3 text-emerald-600" />
                       ) : (
@@ -275,7 +275,7 @@ export const ParentDashboardPage: React.FC = () => {
                 className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-[#0d3471] hover:bg-[#092654] text-white text-sm font-extrabold shadow-md transition-all"
               >
                 <Play className="w-4 h-4 fill-white" />
-                Abrir deberes de {activeChild.first_name}
+                Open {activeChild.first_name}&apos;s homework
               </Link>
             </div>
 
@@ -285,10 +285,11 @@ export const ParentDashboardPage: React.FC = () => {
                 <Flame className="w-7 h-7 text-orange-500 flex-shrink-0" />
                 <div>
                   <p className="text-xl font-black text-orange-700">
-                    {activeChild.current_streak} días
+                    {activeChild.current_streak}{' '}
+                    {activeChild.current_streak === 1 ? 'day' : 'days'}
                   </p>
                   <p className="text-xs font-semibold text-slate-600">
-                    Racha actual (récord: {activeChild.longest_streak})
+                    Current streak (record: {activeChild.longest_streak})
                   </p>
                 </div>
               </div>
@@ -299,7 +300,7 @@ export const ParentDashboardPage: React.FC = () => {
                     {activeChild.total_stars}
                   </p>
                   <p className="text-xs font-semibold text-slate-600">
-                    Estrellas de esfuerzo
+                    Effort stars
                   </p>
                 </div>
               </div>
@@ -310,7 +311,7 @@ export const ParentDashboardPage: React.FC = () => {
                     {activeChild.badges.length}
                   </p>
                   <p className="text-xs font-semibold text-slate-600">
-                    Insignias de constancia
+                    Consistency badges
                   </p>
                 </div>
               </div>
@@ -322,7 +323,7 @@ export const ParentDashboardPage: React.FC = () => {
             <div className="flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-[#0d3471]" />
               <h3 className="text-sm font-bold text-slate-900">
-                Resúmenes semanales de {activeChild.first_name}
+                {activeChild.first_name}&apos;s weekly summaries
               </h3>
             </div>
 
@@ -332,8 +333,8 @@ export const ParentDashboardPage: React.FC = () => {
               </div>
             ) : summaries.length === 0 ? (
               <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-500">
-                Todavía no hay resúmenes semanales publicados para{' '}
-                {activeChild.first_name}.
+                No weekly summaries have been published for{' '}
+                {activeChild.first_name} yet.
               </div>
             ) : (
               <div className="space-y-4">
@@ -359,7 +360,7 @@ export const ParentDashboardPage: React.FC = () => {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs sm:text-sm">
                       <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
                         <p className="text-[11px] font-bold uppercase text-slate-500 mb-1">
-                          Qué hemos trabajado
+                          What we worked on
                         </p>
                         <p className="text-slate-800">
                           {item.summary.what_we_worked_on}
@@ -367,7 +368,7 @@ export const ParentDashboardPage: React.FC = () => {
                       </div>
                       <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
                         <p className="text-[11px] font-bold uppercase text-slate-500 mb-1">
-                          Esfuerzo y constancia
+                          Effort and consistency
                         </p>
                         <p className="text-slate-800">
                           {item.summary.effort_and_consistency}
@@ -375,7 +376,7 @@ export const ParentDashboardPage: React.FC = () => {
                       </div>
                       <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
                         <p className="text-[11px] font-bold uppercase text-slate-500 mb-1">
-                          Fortalezas y próximos pasos
+                          Strengths and next steps
                         </p>
                         <p className="text-slate-800">
                           {item.summary.strengths_and_next_steps}
@@ -383,7 +384,7 @@ export const ParentDashboardPage: React.FC = () => {
                       </div>
                       <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200/80">
                         <p className="text-[11px] font-bold uppercase text-amber-800 mb-1">
-                          Idea de 2 minutos en casa
+                          2-minute idea at home
                         </p>
                         <p className="text-slate-900 font-medium">
                           {item.summary.home_tip_2min}

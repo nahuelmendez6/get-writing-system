@@ -40,7 +40,7 @@ export const IngestionProgressBanner: React.FC<IngestionProgressBannerProps> = (
           setPollError(
             err instanceof Error
               ? err.message
-              : 'Error consultando el progreso de la ingesta.',
+              : 'Error checking ingestion progress.',
           );
         }
       }
@@ -60,12 +60,12 @@ export const IngestionProgressBanner: React.FC<IngestionProgressBannerProps> = (
         </div>
         <div className="flex-1 min-w-0">
           <h3 className="text-sm font-bold text-sky-950">
-            En cola de procesamiento — {job.target_profile_code}
+            Queued for processing — {job.target_profile_code}
           </h3>
           <p className="text-xs text-sky-800 mt-1">
-            Hemos recibido {job.source_files_meta.length} documento(s). El worker de
-            ingesta arrancará en unos segundos y los archivos temporales se purgarán al
-            finalizar.
+            We have received {job.source_files_meta.length} document(s). The
+            ingestion worker will start in a few seconds and temporary files
+            will be purged once finished.
           </p>
           {pollError && (
             <p className="text-xs text-rose-700 mt-2 font-medium">{pollError}</p>
@@ -84,12 +84,12 @@ export const IngestionProgressBanner: React.FC<IngestionProgressBannerProps> = (
         </div>
         <div className="flex-1 min-w-0">
           <h3 className="text-sm font-bold text-indigo-950">
-            Extrayendo y estructurando con IA — {job.target_profile_code}
+            Extracting and structuring with AI — {job.target_profile_code}
           </h3>
           <p className="text-xs text-indigo-800 mt-1">
-            Extrayendo texto de PDF/DOCX, anonimizando posibles nombres de alumnos
-            (ZDR) y construyendo unidades, ítems y reglas de andamiaje. Esto puede
-            tardar entre 15 y 90 segundos en booklets largos.
+            Extracting text from PDF/DOCX, anonymising any student names (ZDR)
+            and building units, items and scaffolding rules. This may take
+            between 15 and 90 seconds for long booklets.
           </p>
           <div className="mt-3 h-1.5 w-full bg-indigo-200/80 rounded-full overflow-hidden">
             <div className="h-full w-2/3 bg-[#0d3471] rounded-full animate-pulse" />
@@ -111,11 +111,11 @@ export const IngestionProgressBanner: React.FC<IngestionProgressBannerProps> = (
         </div>
         <div className="flex-1 min-w-0">
           <h3 className="text-sm font-bold text-rose-950">
-            Error durante la ingesta de {job.target_profile_code}
+            Error during ingestion of {job.target_profile_code}
           </h3>
           <p className="text-xs text-rose-800 mt-1 break-words">
             {job.error_message ||
-              'No se pudo completar la extracción o generación del borrador curricular.'}
+              'Could not complete extraction or generation of the curriculum draft.'}
           </p>
         </div>
         {onRetryNewUpload && (
@@ -125,7 +125,7 @@ export const IngestionProgressBanner: React.FC<IngestionProgressBannerProps> = (
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-600 text-white hover:bg-rose-700 transition-colors cursor-pointer flex-shrink-0"
           >
             <RefreshCw className="w-3.5 h-3.5" />
-            Reintentar carga
+            Retry upload
           </button>
         )}
       </div>
@@ -137,13 +137,13 @@ export const IngestionProgressBanner: React.FC<IngestionProgressBannerProps> = (
       <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 flex items-center gap-3 shadow-xs">
         <CheckCircle2 className="w-5 h-5 text-emerald-600 flex-shrink-0" />
         <div className="text-xs text-emerald-950">
-          <span className="font-bold">Currículo publicado en plataforma</span>{' '}
+          <span className="font-bold">Curriculum published to platform</span>{' '}
           {job.load_report_json && (
             <span className="text-emerald-800">
-              — Unidades: +{job.load_report_json.units_created} creadas, ~
-              {job.load_report_json.units_updated} actualizadas | Ítems: +
-              {job.load_report_json.items_created} creados, ~
-              {job.load_report_json.items_updated} actualizados.
+              — Units: +{job.load_report_json.units_created} created, ~
+              {job.load_report_json.units_updated} updated | Items: +
+              {job.load_report_json.items_created} created, ~
+              {job.load_report_json.items_updated} updated.
             </span>
           )}
         </div>
@@ -157,18 +157,18 @@ export const IngestionProgressBanner: React.FC<IngestionProgressBannerProps> = (
         <CheckCircle2 className="w-5 h-5 text-emerald-600 flex-shrink-0" />
         <div>
           <p className="text-xs font-bold text-emerald-950">
-            Listo para revisar — {job.target_profile_code}
+            Ready to review — {job.target_profile_code}
           </p>
           <p className="text-[11px] text-emerald-800">
             {job.extraction_summary
-              ? `${job.extraction_summary.total_files} archivo(s), ${job.extraction_summary.total_pages} páginas procesadas, ${job.extraction_summary.total_pii_redacted} redacciones PII.`
-              : 'Revisa unidades, ítems y advertencias antes de publicar en la plataforma.'}
+              ? `${job.extraction_summary.total_files} file(s), ${job.extraction_summary.total_pages} pages processed, ${job.extraction_summary.total_pii_redacted} PII redactions.`
+              : 'Review units, items and warnings before publishing to the platform.'}
           </p>
         </div>
       </div>
       {job.model_used && (
         <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-white text-emerald-900 border border-emerald-200">
-          Modelo: {job.model_used}
+          Model: {job.model_used}
         </span>
       )}
     </div>

@@ -69,8 +69,8 @@ async def submit_feedback_report(
         category="feedback",
         action="feedback.submitted",
         message=(
-            f"Nuevo reporte ({payload.report_type}, prioridad {payload.priority}) "
-            f"enviado por rol '{current_user.role.value}'."
+            f"New report ({payload.report_type}, priority {payload.priority}) "
+            f"submitted by role '{current_user.role.value}'."
         ),
         level=AuditLogLevel.INFO,
         actor_user_id=current_user.id,
@@ -85,7 +85,7 @@ async def submit_feedback_report(
     await db.commit()
     await db.refresh(report)
 
-    kind_label = "bug" if payload.report_type == "bug" else "sugerencia"
+    kind_label = "bug report" if payload.report_type == "bug" else "suggestion"
     return FeedbackSubmitResponse(
         id=report.id,
         report_type=payload.report_type,
@@ -94,7 +94,7 @@ async def submit_feedback_report(
         status=FeedbackStatus.OPEN.value,
         created_at=report.created_at,
         message=(
-            f"Gracias, tu reporte de {kind_label} fue enviado al equipo técnico "
+            f"Thank you, your {kind_label} has been sent to the technical team "
             "(SuperAdmin)."
         ),
     )
@@ -216,7 +216,7 @@ async def update_feedback_report(
     ).scalar_one_or_none()
     if report is None:
         raise NotFoundError(
-            message="Reporte no encontrado.",
+            message="Report not found.",
             details={"report_id": str(report_id)},
         )
 
@@ -241,8 +241,8 @@ async def update_feedback_report(
         category="feedback",
         action="feedback.updated",
         message=(
-            f"Reporte actualizado (estado='{report.status}', "
-            f"prioridad='{report.priority}')."
+            f"Report updated (status='{report.status}', "
+            f"priority='{report.priority}')."
         ),
         level=AuditLogLevel.INFO,
         actor_user_id=superadmin.id,
@@ -275,7 +275,7 @@ async def delete_feedback_report(
     ).scalar_one_or_none()
     if report is None:
         raise NotFoundError(
-            message="Reporte no encontrado.",
+            message="Report not found.",
             details={"report_id": str(report_id)},
         )
 
@@ -284,7 +284,7 @@ async def delete_feedback_report(
         db,
         category="feedback",
         action="feedback.deleted",
-        message="Reporte de feedback eliminado por SuperAdmin.",
+        message="Feedback report deleted by SuperAdmin.",
         level=AuditLogLevel.INFO,
         actor_user_id=superadmin.id,
         actor_role=superadmin.role.value,
@@ -292,4 +292,4 @@ async def delete_feedback_report(
         target_id=str(report_id),
     )
     await db.commit()
-    return MessageResponse(message="Reporte eliminado correctamente.")
+    return MessageResponse(message="Report deleted successfully.")

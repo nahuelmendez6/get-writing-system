@@ -62,7 +62,8 @@ def _resolve_hint_and_explanation(
     raw_hint: str | None = None,
 ) -> tuple[str, str, str | None]:
     band = request.difficulty_band
-    use_es = getattr(request.profile, "hint_language", "es") in ("es", "bilingual")
+    hint_lang = getattr(request.profile, "hint_language", "en")
+    use_es = hint_lang == "es"
     hint = (
         (raw_hint or "").strip()
         if (raw_hint and not use_es)

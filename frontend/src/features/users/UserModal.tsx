@@ -14,19 +14,19 @@ import {
 import type { UserRole } from '../../types';
 
 const SCHOOL_GRADE_SUGGESTIONS = [
-  'Infantil 5 años',
-  '1º Primaria',
-  '2º Primaria',
-  '3º Primaria',
-  '4º Primaria',
-  '5º Primaria',
-  '6º Primaria',
-  '1º ESO',
-  '2º ESO',
-  '3º ESO',
-  '4º ESO',
-  '1º Bachillerato',
-  '2º Bachillerato',
+  'Early Years (Age 5)',
+  'Year 1 (Primary)',
+  'Year 2 (Primary)',
+  'Year 3 (Primary)',
+  'Year 4 (Primary)',
+  'Year 5 (Primary)',
+  'Year 6 (Primary)',
+  'Year 7 (Secondary)',
+  'Year 8 (Secondary)',
+  'Year 9 (Secondary)',
+  'Year 10 (Secondary)',
+  'Year 11 (Sixth Form)',
+  'Year 12 (Sixth Form)',
 ] as const;
 
 interface UserModalProps {
@@ -77,7 +77,7 @@ export const UserModal: React.FC<UserModalProps> = ({
   const [newParentFirstName, setNewParentFirstName] = useState('');
   const [newParentFullName, setNewParentFullName] = useState('');
   const [newParentEmail, setNewParentEmail] = useState('');
-  const [newParentRelation, setNewParentRelation] = useState('Madre / Padre');
+  const [newParentRelation, setNewParentRelation] = useState('Mother / Father');
   const [sendWelcomeEmail, setSendWelcomeEmail] = useState(true);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -136,7 +136,7 @@ export const UserModal: React.FC<UserModalProps> = ({
       setNewParentFirstName('');
       setNewParentFullName('');
       setNewParentEmail('');
-      setNewParentRelation('Madre / Padre');
+      setNewParentRelation('Mother / Father');
       setSendWelcomeEmail(true);
     }
   }, [userToEdit, isOpen, courses, parentOptions]);
@@ -178,17 +178,17 @@ export const UserModal: React.FC<UserModalProps> = ({
     if (!userToEdit) {
       if (dni.trim().length > 0 && dni.trim().length < 4) {
         setFormError(
-          'Si indicas DNI o contraseña manual, debe tener al menos 4 caracteres.',
+          'If you enter a DNI or manual password, it must be at least 4 characters.',
         );
         return;
       }
       if (role !== 'student' && !trimmedEmail) {
-        setFormError('El correo electrónico es obligatorio para este rol.');
+        setFormError('Email address is required for this role.');
         return;
       }
       if (role === 'student' && assignParentOnCreate) {
         if (parentAssignMode === 'existing' && !existingParentId) {
-          setFormError('Selecciona un padre/tutor existente.');
+          setFormError('Select an existing parent/guardian.');
           return;
         }
         if (
@@ -196,7 +196,7 @@ export const UserModal: React.FC<UserModalProps> = ({
           (!newParentFirstName.trim() || !newParentEmail.trim())
         ) {
           setFormError(
-            'Completa al menos el nombre y correo electrónico del padre/tutor.',
+            'Please fill in at least the first name and email address of the parent/guardian.',
           );
           return;
         }
@@ -232,8 +232,8 @@ export const UserModal: React.FC<UserModalProps> = ({
         });
         showToast(
           'success',
-          'Usuario actualizado',
-          `Los datos de ${trimmedFull} se guardaron correctamente.`,
+          'User updated',
+          `${trimmedFull}'s details were saved successfully.`,
         );
       } else {
         const created = await adminApi.createUser({
@@ -281,25 +281,25 @@ export const UserModal: React.FC<UserModalProps> = ({
         });
 
         const mailSuffix = created.credentials_delivery?.email_sent
-          ? ' Credenciales enviadas por correo.'
+          ? ' Credentials sent by email.'
           : '';
         if (created.role === 'student') {
           showToast(
             'success',
-            'Alumno creado',
-            `${trimmedFull} registrado con código ${created.student_access_code ?? 'generado'}.${mailSuffix}`,
+            'Student created',
+            `${trimmedFull} registered with code ${created.student_access_code ?? 'generated'}.${mailSuffix}`,
           );
         } else if (created.role === 'parent') {
           showToast(
             'success',
-            'Cuenta familiar creada',
-            `${trimmedFull} creado correctamente.${mailSuffix}`,
+            'Family account created',
+            `${trimmedFull} created successfully.${mailSuffix}`,
           );
         } else {
           showToast(
             'success',
-            'Usuario creado',
-            `${trimmedFull} registrado correctamente.${mailSuffix}`,
+            'User created',
+            `${trimmedFull} registered successfully.${mailSuffix}`,
           );
         }
         onCreated?.(created);
@@ -310,7 +310,7 @@ export const UserModal: React.FC<UserModalProps> = ({
       const message =
         err instanceof HomeworkApiError
           ? err.message
-          : 'No se pudo guardar el usuario.';
+          : 'Could not save the user.';
       setFormError(message);
     } finally {
       setIsSubmitting(false);
@@ -321,8 +321,8 @@ export const UserModal: React.FC<UserModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={userToEdit ? 'Editar usuario' : 'Alta de nuevo usuario'}
-      subtitle="Gestiona alumnos con código rápido, familias vinculadas, docentes y dirección."
+      title={userToEdit ? 'Edit user' : 'Create new user'}
+      subtitle="Manage students with quick codes, linked families, teachers and administrators."
       maxWidth="lg"
     >
       <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
@@ -331,25 +331,26 @@ export const UserModal: React.FC<UserModalProps> = ({
           <div className="text-xs text-amber-900 leading-relaxed">
             {role === 'student' ? (
               <>
-                <span className="font-bold">Acceso de alumnos:</span> se genera
-                automáticamente un código fácil (ej.{' '}
-                <code className="font-mono font-bold">GET3-LUCAS-01</code>). Si
-                añades correo electrónico y dejas la contraseña vacía, se
-                generará una contraseña automática y se enviará por email.
+                <span className="font-bold">Student access:</span> an easy code
+                is generated automatically (e.g.{' '}
+                <code className="font-mono font-bold">GET3-LUCAS-01</code>). If
+                you add an email address and leave the password blank, an
+                automatic password will be generated and emailed.
               </>
             ) : role === 'parent' ? (
               <>
-                <span className="font-bold">Acceso de familias:</span> si
-                asocias un hijo y dejas el campo vacío, la contraseña inicial es{' '}
-                <strong>nombre+apellido</strong> del primer hijo; si no, se
-                genera una contraseña automática segura.
+                <span className="font-bold">Family access:</span> if you link a
+                child and leave the field blank, the initial password is{' '}
+                <strong>firstname+surname</strong> of the first child;
+                otherwise, a secure password is generated automatically.
               </>
             ) : (
               <>
-                <span className="font-bold">Acceso docentes y dirección:</span>{' '}
-                puedes indicar su <strong>DNI</strong> como contraseña inicial o
-                dejarlo vacío para <strong>generar una contraseña automática</strong>{' '}
-                (cifrada con <code className="font-mono">scrypt</code>).
+                <span className="font-bold">Teacher & admin access:</span> you
+                can enter their <strong>DNI</strong> as the initial password or
+                leave it blank to{' '}
+                <strong>generate an automatic password</strong> (hashed with{' '}
+                <code className="font-mono">scrypt</code>).
               </>
             )}
           </div>
@@ -367,17 +368,17 @@ export const UserModal: React.FC<UserModalProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Rol institucional
+              Institutional role
             </label>
             <select
               value={role}
               onChange={(e) => setRole(e.target.value as UserRole)}
               className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0d3471] bg-slate-50 focus:bg-white font-medium"
             >
-              <option value="student">Alumno</option>
-              <option value="parent">Padre / Familia</option>
-              <option value="teacher">Docente</option>
-              <option value="admin">Administrador</option>
+              <option value="student">Student</option>
+              <option value="parent">Parent / Family</option>
+              <option value="teacher">Teacher</option>
+              <option value="admin">Administrator</option>
               {currentUserRole === 'superadmin' && (
                 <option value="superadmin">SuperAdmin</option>
               )}
@@ -386,10 +387,10 @@ export const UserModal: React.FC<UserModalProps> = ({
 
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Correo electrónico{' '}
+              Email address{' '}
               {role === 'student' && (
                 <span className="text-slate-400 font-normal">
-                  (opcional — Teens)
+                  (optional — Teens)
                 </span>
               )}
             </label>
@@ -400,8 +401,8 @@ export const UserModal: React.FC<UserModalProps> = ({
               onChange={(e) => setEmail(e.target.value)}
               placeholder={
                 role === 'student'
-                  ? 'Opcional (p. ej. teen@getidiomas.com)'
-                  : 'usuario@getidiomas.com'
+                  ? 'Optional (e.g. teen@getidiomas.com)'
+                  : 'user@getidiomas.com'
               }
               className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0d3471] bg-slate-50 focus:bg-white"
             />
@@ -411,28 +412,28 @@ export const UserModal: React.FC<UserModalProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Nombre (pila)
+              First name
             </label>
             <input
               type="text"
               required
               value={firstName}
               onChange={(e) => setFirstName(e.target.value)}
-              placeholder="Ej. Sofía"
+              placeholder="e.g. Sofia"
               className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0d3471] bg-slate-50 focus:bg-white"
             />
           </div>
 
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Nombre completo
+              Full name
             </label>
             <input
               type="text"
               required
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              placeholder="Ej. Sofía Navarro"
+              placeholder="e.g. Sofia Navarro"
               className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0d3471] bg-slate-50 focus:bg-white"
             />
           </div>
@@ -444,14 +445,14 @@ export const UserModal: React.FC<UserModalProps> = ({
             <>
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Año académico / Curso escolar
+                  School year / Grade
                 </label>
                 <input
                   type="text"
                   list="school-grade-suggestions"
                   value={schoolGrade}
                   onChange={(e) => setSchoolGrade(e.target.value)}
-                  placeholder="Ej. 3º Primaria, 1º ESO..."
+                  placeholder="e.g. Year 3 (Primary), Year 7 (Secondary)..."
                   className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0d3471] bg-slate-50 focus:bg-white"
                 />
                 <datalist id="school-grade-suggestions">
@@ -463,9 +464,9 @@ export const UserModal: React.FC<UserModalProps> = ({
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Código de acceso{' '}
+                  Access code{' '}
                   <span className="text-slate-400 font-normal">
-                    (auto si se deja vacío)
+                    (auto if left blank)
                   </span>
                 </label>
                 <input
@@ -474,7 +475,7 @@ export const UserModal: React.FC<UserModalProps> = ({
                   onChange={(e) =>
                     setStudentAccessCode(e.target.value.toUpperCase())
                   }
-                  placeholder="Ej. GET3-SOFIA-01"
+                  placeholder="e.g. GET3-SOFIA-01"
                   className="w-full px-3 py-2 text-xs font-mono uppercase rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0d3471] bg-slate-50 focus:bg-white"
                 />
               </div>
@@ -486,9 +487,9 @@ export const UserModal: React.FC<UserModalProps> = ({
               role === 'parent') ? (
             <div className="sm:col-span-2">
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                DNI o contraseña inicial{' '}
+                DNI or initial password{' '}
                 <span className="text-slate-400 font-normal">
-                  (opcional — si se deja vacío se genera automáticamente)
+                  (optional — auto-generated if left blank)
                 </span>
               </label>
               <input
@@ -498,8 +499,8 @@ export const UserModal: React.FC<UserModalProps> = ({
                 onChange={(e) => setDni(e.target.value)}
                 placeholder={
                   role === 'parent'
-                    ? 'Vacío = nombre+apellido del hijo (o automática segura)'
-                    : 'Vacío = contraseña automática segura (o introduce DNI)'
+                    ? "Blank = child's firstname+surname (or secure auto-generated)"
+                    : 'Blank = secure auto-generated password (or enter DNI)'
                 }
                 className="w-full px-3 py-2 text-xs font-mono rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0d3471] bg-slate-50 focus:bg-white"
               />
@@ -509,9 +510,9 @@ export const UserModal: React.FC<UserModalProps> = ({
           {!userToEdit && role === 'student' && email.trim() && (
             <div className="sm:col-span-2">
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                DNI o contraseña para acceso por email{' '}
+                DNI or password for email sign-in{' '}
                 <span className="text-slate-400 font-normal">
-                  (opcional — vacía = automática)
+                  (optional — blank = automatic)
                 </span>
               </label>
               <input
@@ -519,7 +520,7 @@ export const UserModal: React.FC<UserModalProps> = ({
                 minLength={4}
                 value={dni}
                 onChange={(e) => setDni(e.target.value)}
-                placeholder="Vacío = se generará una contraseña segura automáticamente"
+                placeholder="Blank = a secure password will be generated automatically"
                 className="w-full px-3 py-2 text-xs font-mono rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0d3471] bg-slate-50 focus:bg-white"
               />
             </div>
@@ -528,14 +529,14 @@ export const UserModal: React.FC<UserModalProps> = ({
           {userToEdit && (
             <div className={role === 'student' ? 'sm:col-span-2' : ''}>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Restablecer contraseña (opcional)
+                Reset password (optional)
               </label>
               <input
                 type="password"
                 minLength={4}
                 value={resetPassword}
                 onChange={(e) => setResetPassword(e.target.value)}
-                placeholder="Dejar vacío para mantener la actual"
+                placeholder="Leave blank to keep current password"
                 className="w-full px-3 py-2 text-xs font-mono rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0d3471] bg-slate-50 focus:bg-white"
               />
             </div>
@@ -550,7 +551,7 @@ export const UserModal: React.FC<UserModalProps> = ({
               onChange={(e) => setIsActive(e.target.checked)}
               className="rounded border-slate-300 text-[#0d3471] focus:ring-[#0d3471]"
             />
-            Cuenta activa (permite iniciar sesión)
+            Active account (allows signing in)
           </label>
         )}
 
@@ -559,8 +560,8 @@ export const UserModal: React.FC<UserModalProps> = ({
           <div className="space-y-2.5">
             <label className="block text-xs font-semibold text-slate-700">
               {role === 'teacher'
-                ? 'Cursos asignados como docente'
-                : 'Cursos en los que matricular al alumno'}
+                ? 'Courses assigned as teacher'
+                : 'Courses to enrol the student in'}
             </label>
             <div className="max-h-32 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 space-y-1.5">
               {courses.map((course) => {
@@ -589,7 +590,7 @@ export const UserModal: React.FC<UserModalProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Estado de matrícula
+                    Enrolment status
                   </label>
                   <select
                     value={enrollmentStatus}
@@ -600,9 +601,9 @@ export const UserModal: React.FC<UserModalProps> = ({
                     }
                     className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0d3471]"
                   >
-                    <option value="active">Activa (curso en marcha)</option>
+                    <option value="active">Active (course in progress)</option>
                     <option value="pre_enrolled">
-                      Pre-matriculado (acceso a Summer)
+                      Pre-enrolled (Summer access)
                     </option>
                   </select>
                 </div>
@@ -610,14 +611,14 @@ export const UserModal: React.FC<UserModalProps> = ({
                 {profiles.length > 0 && (
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Nivel de repaso de Summer (opcional)
+                      Summer revision level (optional)
                     </label>
                     <select
                       value={summerProfileId}
                       onChange={(e) => setSummerProfileId(e.target.value)}
                       className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0d3471]"
                     >
-                      <option value="">Mismo nivel del curso</option>
+                      <option value="">Same level as course</option>
                       {profiles.map((p) => (
                         <option key={p.id} value={p.id}>
                           {p.code} — {p.name}
@@ -642,7 +643,7 @@ export const UserModal: React.FC<UserModalProps> = ({
                 className="rounded border-slate-300 text-[#0d3471] focus:ring-[#0d3471]"
               />
               <UserPlus className="w-4 h-4 text-[#0d3471]" />
-              Asociar cuenta de padre/tutor (opcional)
+              Link parent/guardian account (optional)
             </label>
 
             {assignParentOnCreate && (
@@ -657,7 +658,7 @@ export const UserModal: React.FC<UserModalProps> = ({
                         : 'bg-white border border-slate-200 text-slate-600'
                     }`}
                   >
-                    Crear nuevo padre
+                    Create new parent
                   </button>
                   {parentOptions.length > 0 && (
                     <button
@@ -669,7 +670,7 @@ export const UserModal: React.FC<UserModalProps> = ({
                           : 'bg-white border border-slate-200 text-slate-600'
                       }`}
                     >
-                      Vincular existente
+                      Link existing
                     </button>
                   )}
                 </div>
@@ -680,7 +681,7 @@ export const UserModal: React.FC<UserModalProps> = ({
                     onChange={(e) => setExistingParentId(e.target.value)}
                     className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#0d3471]"
                   >
-                    <option value="">Selecciona un padre/tutor...</option>
+                    <option value="">Select a parent/guardian...</option>
                     {parentOptions.map((p) => (
                       <option key={p.id} value={p.id}>
                         {p.full_name} ({p.email})
@@ -693,28 +694,28 @@ export const UserModal: React.FC<UserModalProps> = ({
                       type="text"
                       value={newParentFirstName}
                       onChange={(e) => setNewParentFirstName(e.target.value)}
-                      placeholder="Nombre del padre/madre"
+                      placeholder="Parent's first name"
                       className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#0d3471]"
                     />
                     <input
                       type="text"
                       value={newParentFullName}
                       onChange={(e) => setNewParentFullName(e.target.value)}
-                      placeholder="Nombre completo del padre/madre"
+                      placeholder="Parent's full name"
                       className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#0d3471]"
                     />
                     <input
                       type="email"
                       value={newParentEmail}
                       onChange={(e) => setNewParentEmail(e.target.value)}
-                      placeholder="Email del padre/madre"
+                      placeholder="Parent's email address"
                       className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#0d3471]"
                     />
                     <input
                       type="text"
                       value={newParentRelation}
                       onChange={(e) => setNewParentRelation(e.target.value)}
-                      placeholder="Parentesco (Madre, Padre, Tutor)"
+                      placeholder="Relationship (Mother, Father, Guardian)"
                       className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#0d3471]"
                     />
                   </div>
@@ -728,7 +729,7 @@ export const UserModal: React.FC<UserModalProps> = ({
         {userToEdit && role === 'student' && parentOptions.length > 0 && (
           <div className="space-y-1.5">
             <label className="block text-xs font-semibold text-slate-700">
-              Padres / tutores vinculados
+              Linked parents / guardians
             </label>
             <div className="max-h-32 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 space-y-1.5">
               {parentOptions.map((parent) => (
@@ -754,15 +755,15 @@ export const UserModal: React.FC<UserModalProps> = ({
         {role === 'parent' && (
           <div className="space-y-1.5">
             <label className="block text-xs font-semibold text-slate-700">
-              Hijos / estudiantes asociados{' '}
+              Linked children / students{' '}
               <span className="text-slate-400 font-normal">
-                (opcional — si se asocia, la clave inicial usa nombre+apellido del hijo)
+                (optional — if linked, the initial password uses the child&apos;s firstname+surname)
               </span>
             </label>
             <div className="max-h-36 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 space-y-1.5">
               {studentOptions.length === 0 ? (
                 <p className="text-xs text-slate-400 px-2 py-1">
-                  Aún no hay alumnos registrados. Crea primero al estudiante.
+                  No students registered yet. Create the student first.
                 </p>
               ) : (
                 studentOptions.map((student) => (
@@ -808,13 +809,13 @@ export const UserModal: React.FC<UserModalProps> = ({
                 className="rounded border-slate-300 text-[#0d3471] focus:ring-[#0d3471]"
               />
               <Mail className="w-4 h-4 text-[#0d3471] flex-shrink-0" />
-              Enviar credenciales (usuario y contraseña inicial) por correo electrónico
+              Send credentials (username and initial password) by email
             </label>
           )}
 
         <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2.5">
           <Button type="button" variant="outline" size="sm" onClick={onClose}>
-            Cancelar
+            Cancel
           </Button>
           <Button
             type="submit"
@@ -822,7 +823,7 @@ export const UserModal: React.FC<UserModalProps> = ({
             size="sm"
             isLoading={isSubmitting}
           >
-            {userToEdit ? 'Guardar cambios' : 'Crear usuario'}
+            {userToEdit ? 'Save changes' : 'Create user'}
           </Button>
         </div>
       </form>

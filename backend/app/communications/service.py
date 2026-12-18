@@ -80,7 +80,7 @@ def _serialize_message(msg: CommunicationMessage) -> CommunicationMessageSchema:
         id=msg.id,
         thread_id=msg.thread_id,
         sender_id=msg.sender_id,
-        sender_name=msg.sender.full_name if msg.sender is not None else "Sistema",
+        sender_name=msg.sender.full_name if msg.sender is not None else "System",
         sender_role=msg.sender.role if msg.sender is not None else None,
         body=msg.body,
         is_private_reply=msg.visible_to_parent_id is not None,
@@ -164,7 +164,7 @@ class CommunicationService:
             if thread.scope == CommunicationScope.INDIVIDUAL:
                 if thread.student_id is None:
                     raise AuthorizationError(
-                        message="No tienes acceso a esta conversación."
+                        message="You do not have access to this conversation."
                     )
                 await assert_parent_child_link(
                     db, parent_id=current_user.id, student_id=thread.student_id
@@ -188,12 +188,12 @@ class CommunicationService:
             )
             if (await db.execute(enr_stmt)).scalar_one_or_none() is None:
                 raise AuthorizationError(
-                    message="No tienes hijos matriculados en este curso."
+                    message="You have no children enrolled in this course."
                 )
             return
 
         raise AuthorizationError(
-            message="Solo docentes, dirección y familias acceden a comunicaciones."
+            message="Only teachers, management, and families can access messages."
         )
 
     @classmethod
@@ -341,7 +341,7 @@ class CommunicationService:
                 failed_count=0,
                 skipped_no_email=skipped_no_email,
                 delivery_channel="no_recipient_email",
-                detail="Mensaje guardado, pero no hay destinatarios con correo electrónico configurado.",
+                detail="Message saved, but no recipients have an email address configured.",
             )
 
         if not settings.SMTP_HOST.strip():
@@ -351,28 +351,28 @@ class CommunicationService:
                 failed_count=0,
                 skipped_no_email=skipped_no_email,
                 delivery_channel="smtp_unconfigured",
-                detail="Mensaje guardado en la plataforma. SMTP no configurado en entorno local.",
+                detail="Message saved on the platform. SMTP is not configured in the local environment.",
             )
 
         course_code = thread.course.code if thread.course else "Get Idiomas"
-        course_name = thread.course.name if thread.course else "Curso"
+        course_name = thread.course.name if thread.course else "Course"
         student_line = (
-            f"Alumno/a: {thread.student.full_name}\n"
+            f"Student: {thread.student.full_name}\n"
             if thread.student is not None
             else ""
         )
-        private_tag = "[Privado] " if visible_to_parent_id is not None else ""
+        private_tag = "[Private] " if visible_to_parent_id is not None else ""
         portal_url = settings.FRONTEND_PUBLIC_BASE_URL.rstrip("/")
         subject = f"Get Idiomas · {private_tag}{course_code}: {thread.subject}"
         body = (
-            f"Hola,\n\n"
-            f"Has recibido una nueva comunicación en Get Idiomas.\n\n"
-            f"De: {sender.full_name}\n"
-            f"Curso: {course_name} ({course_code})\n"
+            f"Hello,\n\n"
+            f"You have received a new message on Get Idiomas.\n\n"
+            f"From: {sender.full_name}\n"
+            f"Course: {course_name} ({course_code})\n"
             f"{student_line}"
-            f"Asunto: {thread.subject}\n\n"
+            f"Subject: {thread.subject}\n\n"
             f"{message_body}\n\n"
-            f"Puedes leer y responder desde la plataforma:\n"
+            f"You can read and reply on the platform:\n"
             f"{portal_url}/login\n"
         )
 
@@ -406,14 +406,14 @@ class CommunicationService:
                 failed_count += 1
 
         if sent_count > 0 and failed_count == 0:
-            plural = "destinatario" if sent_count == 1 else "destinatarios"
+            plural = "recipient" if sent_count == 1 else "recipients"
             return CommunicationEmailDeliverySchema(
                 requested=True,
                 sent_count=sent_count,
                 failed_count=0,
                 skipped_no_email=skipped_no_email,
                 delivery_channel="smtp",
-                detail=f"Copia enviada por correo a {sent_count} {plural}.",
+                detail=f"Email copy sent to {sent_count} {plural}.",
             )
         if sent_count > 0 and failed_count > 0:
             return CommunicationEmailDeliverySchema(
@@ -423,8 +423,8 @@ class CommunicationService:
                 skipped_no_email=skipped_no_email,
                 delivery_channel="partial",
                 detail=(
-                    f"Copia enviada por correo a {sent_count} destinatario(s), "
-                    f"con {failed_count} fallo(s) SMTP."
+                    f"Email copy sent to {sent_count} recipient(s), "
+                    f"with {failed_count} SMTP failure(s)."
                 ),
             )
         return CommunicationEmailDeliverySchema(
@@ -433,7 +433,7 @@ class CommunicationService:
             failed_count=failed_count,
             skipped_no_email=skipped_no_email,
             delivery_channel="smtp_error",
-            detail="Mensaje guardado en la plataforma, pero falló el envío por SMTP.",
+            detail="Message saved on the platform, but SMTP email delivery failed.",
         )
 
     @classmethod
@@ -448,7 +448,7 @@ class CommunicationService:
         if current_user.role == UserRole.PARENT:
             if payload.scope != CommunicationScope.INDIVIDUAL:
                 raise AuthorizationError(
-                    message="Las familias solo pueden iniciar conversaciones individuales con el profesor.",
+                    message="Families can only start individual conversations with the teacher.",
                     error_code="PARENT_BROADCAST_FORBIDDEN",
                 )
             assert payload.student_id is not None
@@ -468,7 +468,7 @@ class CommunicationService:
             ).scalar_one_or_none()
             if enr_check is None:
                 raise BadRequestError(
-                    message="El estudiante no está matriculado en el curso seleccionado."
+                    message="The student is not enrolled in the selected course."
                 )
         elif current_user.role in (
             UserRole.SUPERADMIN,
@@ -490,11 +490,11 @@ class CommunicationService:
                 ).scalar_one_or_none()
                 if enr_check is None:
                     raise NotFoundError(
-                        message="El alumno seleccionado no está matriculado en este curso."
+                        message="The selected student is not enrolled in this course."
                     )
         else:
             raise AuthorizationError(
-                message="Tu rol no tiene acceso a comunicaciones con familias."
+                message="Your role does not have access to family messages."
             )
 
         now = datetime.now(UTC)
@@ -633,7 +633,7 @@ class CommunicationService:
             stmt = stmt.where(or_(*conditions))
         elif current_user.role not in (UserRole.SUPERADMIN, UserRole.ADMIN):
             raise AuthorizationError(
-                message="Tu rol no tiene acceso a comunicaciones con familias."
+                message="Your role does not have access to family messages."
             )
 
         if course_id is not None:
@@ -661,7 +661,7 @@ class CommunicationService:
         thread = await cls._load_thread(db, thread_id)
         if thread is None:
             raise NotFoundError(
-                message="Conversación no encontrada.",
+                message="Conversation not found.",
                 details={"thread_id": str(thread_id)},
             )
         await cls._assert_thread_access(db, thread=thread, current_user=current_user)
@@ -696,7 +696,7 @@ class CommunicationService:
         thread = await cls._load_thread(db, thread_id)
         if thread is None:
             raise NotFoundError(
-                message="Conversación no encontrada.",
+                message="Conversation not found.",
                 details={"thread_id": str(thread_id)},
             )
         await cls._assert_thread_access(db, thread=thread, current_user=current_user)

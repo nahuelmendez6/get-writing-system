@@ -95,7 +95,7 @@ export const mockAuthService = {
         label: 'Prof. Laura Morales',
         email: 'teacher@demo.com',
         dni: '20000002',
-        description: 'Review and refine AI Cambridge marking, assignment creation, and personalized feedback.'
+        description: 'Review and refine AI Cambridge marking, assignment creation, and personalised feedback.'
       },
       {
         role: 'student',

@@ -100,16 +100,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       setCurrentUser(mapped);
       showToast(
         'success',
-        'Sesión iniciada',
-        `Bienvenido/a, ${result.user.first_name}.`,
+        'Signed in',
+        `Welcome, ${result.user.first_name}.`,
       );
       return true;
     } catch (err) {
       const message =
         err instanceof HomeworkApiError
           ? err.message
-          : 'No se pudo iniciar sesión. Revisa tus credenciales.';
-      showToast('error', 'Acceso denegado', message);
+          : 'Could not sign in. Please check your credentials.';
+      showToast('error', 'Access denied', message);
       return false;
     }
   };
@@ -121,16 +121,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       setCurrentUser(mapped);
       showToast(
         'success',
-        '¡Hola!',
-        `Bienvenido/a, ${result.user.first_name}. ¡A practicar!`,
+        'Hello!',
+        `Welcome, ${result.user.first_name}. Let's practise!`,
       );
       return true;
     } catch (err) {
       const message =
         err instanceof HomeworkApiError
           ? err.message
-          : 'Código de alumno no reconocido. Revisa las letras y números.';
-      showToast('error', 'Código incorrecto', message);
+          : 'Student code not recognised. Please check the letters and numbers.';
+      showToast('error', 'Incorrect code', message);
       return false;
     }
   };
@@ -138,7 +138,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   const logout = useCallback(() => {
     authApi.logout();
     setCurrentUser(null);
-    showToast('info', 'Sesión cerrada', 'Has cerrado sesión correctamente.');
+    showToast('info', 'Signed out', 'You have signed out successfully.');
   }, [showToast]);
 
   const role: UserRole = currentUser?.role ?? 'student';

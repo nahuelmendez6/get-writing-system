@@ -39,9 +39,9 @@ from app.schemas.curriculum_ingest import (
 )
 
 ALLOWED_EXTENSIONS: Final[frozenset[str]] = frozenset({".pdf", ".docx", ".txt", ".md"})
-MAX_FILE_BYTES: Final[int] = 15 * 1024 * 1024  # 15 MB per file
+MAX_FILE_BYTES: Final[int] = 25 * 1024 * 1024  # 25 MB per file
 MAX_FILES: Final[int] = 10
-MAX_TOTAL_BYTES: Final[int] = 40 * 1024 * 1024  # 40 MB per request
+MAX_TOTAL_BYTES: Final[int] = 100 * 1024 * 1024  # 100 MB per request
 SCANNED_PAGE_CHAR_THRESHOLD: Final[int] = 30
 
 # Roster table headers commonly found in real academy teacher guides / marks charts
@@ -333,7 +333,7 @@ class DocumentExtractor:
             return base64.b64decode(content_base64, validate=True)
         except (binascii.Error, ValueError) as exc:
             raise DocumentExtractionError(
-                message=f"El archivo '{filename}' contiene Base64 inválido.",
+                message=f"File '{filename}' contains invalid Base64.",
                 details={"filename": filename},
             ) from exc
 
@@ -344,8 +344,8 @@ class DocumentExtractor:
             allowed_str = ", ".join(sorted(ALLOWED_EXTENSIONS))
             raise DocumentExtractionError(
                 message=(
-                    f"Extensión no permitida '{ext or '(sin extensión)'}' en "
-                    f"'{filename}'. Permitidas: {allowed_str}."
+                    f"Unsupported file extension '{ext or '(no extension)'}' in "
+                    f"'{filename}'. Allowed: {allowed_str}."
                 ),
                 details={"filename": filename, "extension": ext},
             )
@@ -361,14 +361,14 @@ class DocumentExtractor:
             reader = PdfReader(io.BytesIO(raw_bytes))
         except Exception as exc:
             raise DocumentExtractionError(
-                message=f"No se pudo leer el PDF '{filename}': archivo dañado o no válido.",
+                message=f"Could not read PDF '{filename}': file is corrupted or invalid.",
                 details={"filename": filename, "error": str(exc)},
             ) from exc
 
         page_count = len(reader.pages)
         if page_count == 0:
             raise DocumentExtractionError(
-                message=f"El PDF '{filename}' no contiene páginas.",
+                message=f"PDF '{filename}' contains no pages.",
                 details={"filename": filename},
             )
 
@@ -388,15 +388,15 @@ class DocumentExtractor:
         if suspected_scanned:
             preview = ", ".join(str(p) for p in suspected_scanned[:15])
             suffix = (
-                f" (+{len(suspected_scanned) - 15} más)"
+                f" (+{len(suspected_scanned) - 15} more)"
                 if len(suspected_scanned) > 15
                 else ""
             )
             warnings.append(
-                f"El PDF '{filename}' tiene {len(suspected_scanned)} de {page_count} "
-                f"página(s) con menos de {SCANNED_PAGE_CHAR_THRESHOLD} caracteres "
-                f"(páginas: {preview}{suffix}). Podrían ser páginas escaneadas o solo "
-                "imágenes; revísalas manualmente en el borrador."
+                f"PDF '{filename}' has {len(suspected_scanned)} of {page_count} "
+                f"page(s) with fewer than {SCANNED_PAGE_CHAR_THRESHOLD} characters "
+                f"(pages: {preview}{suffix}). These may be scanned or image-only "
+                "pages; please review them manually in the draft."
             )
 
         return "\n\n".join(sections), page_count, suspected_scanned, warnings
@@ -413,7 +413,7 @@ class DocumentExtractor:
             doc = DocxDocument(io.BytesIO(raw_bytes))
         except Exception as exc:
             raise DocumentExtractionError(
-                message=f"No se pudo leer el documento DOCX '{filename}': archivo dañado o no válido.",
+                message=f"Could not read DOCX document '{filename}': file is corrupted or invalid.",
                 details={"filename": filename, "error": str(exc)},
             ) from exc
 
@@ -446,7 +446,7 @@ class DocumentExtractor:
         warnings: list[str] = []
         if not full_text.strip():
             warnings.append(
-                f"El documento DOCX '{filename}' no contiene texto extraíble."
+                f"DOCX document '{filename}' contains no extractable text."
             )
         return full_text, approx_pages, roster_names, warnings
 
@@ -464,7 +464,7 @@ class DocumentExtractor:
         text = decoded.strip()
         warnings: list[str] = []
         if not text:
-            warnings.append(f"El archivo de texto '{filename}' está vacío.")
+            warnings.append(f"Text file '{filename}' is empty.")
         approx_pages = max(1, (len(text) // 2500) + 1) if text else 0
         return text, approx_pages, warnings
 
@@ -476,11 +476,11 @@ class DocumentExtractor:
         """Validate limits, extract text, and enforce mandatory PII sanitization."""
         if not documents:
             raise DocumentExtractionError(
-                message="Debes adjuntar al menos 1 documento curricular."
+                message="Please attach at least 1 curriculum document."
             )
         if len(documents) > MAX_FILES:
             raise DocumentExtractionError(
-                message=f"Se excedió el límite de {MAX_FILES} archivos por solicitud.",
+                message=f"Exceeded the limit of {MAX_FILES} files per request.",
                 details={"file_count": len(documents), "max_files": MAX_FILES},
             )
 
@@ -492,14 +492,14 @@ class DocumentExtractor:
             size_bytes = len(raw_bytes)
             if size_bytes == 0:
                 raise DocumentExtractionError(
-                    message=f"El archivo '{doc_input.filename}' está vacío.",
+                    message=f"File '{doc_input.filename}' is empty.",
                     details={"filename": doc_input.filename},
                 )
             if size_bytes > MAX_FILE_BYTES:
                 raise DocumentExtractionError(
                     message=(
-                        f"El archivo '{doc_input.filename}' ({size_bytes / (1024 * 1024):.1f} MB) "
-                        f"supera el máximo permitido de {MAX_FILE_BYTES // (1024 * 1024)} MB."
+                        f"File '{doc_input.filename}' ({size_bytes / (1024 * 1024):.1f} MB) "
+                        f"exceeds the maximum allowed size of {MAX_FILE_BYTES // (1024 * 1024)} MB."
                     ),
                     details={
                         "filename": doc_input.filename,
@@ -511,8 +511,8 @@ class DocumentExtractor:
             if total_bytes > MAX_TOTAL_BYTES:
                 raise DocumentExtractionError(
                     message=(
-                        f"El tamaño total de archivos supera el máximo de "
-                        f"{MAX_TOTAL_BYTES // (1024 * 1024)} MB por solicitud."
+                        f"Total file size exceeds the maximum of "
+                        f"{MAX_TOTAL_BYTES // (1024 * 1024)} MB per request."
                     ),
                     details={
                         "total_bytes": total_bytes,

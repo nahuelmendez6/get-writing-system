@@ -152,7 +152,7 @@ async def test_teacher_sends_individual_reinforcement_and_student_solves_with_an
     assert a2["is_inertia_warning"] is False
     assert a2["explanation"] is not None
     assert a2["system_message"] is not None
-    assert "Mensaje del sistema" in a2["system_message"]
+    assert "System guide" in a2["system_message"]
     assert a2["correct_answer"] is not None
 
     # 7. Exercise 2 solved right on attempt 1 -> completes pack & updates SRS mastery

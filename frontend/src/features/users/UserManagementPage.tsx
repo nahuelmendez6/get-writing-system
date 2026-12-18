@@ -68,7 +68,7 @@ export const UserManagementPage: React.FC = () => {
       setError(
         err instanceof HomeworkApiError
           ? err.message
-          : 'No se pudo cargar el listado de usuarios.',
+          : 'Could not load the users list.',
       );
     } finally {
       setLoading(false);
@@ -91,8 +91,8 @@ export const UserManagementPage: React.FC = () => {
     if (user.id === currentUser?.id) {
       showToast(
         'error',
-        'Acción no permitida',
-        'No puedes desactivar tu propia cuenta activa.',
+        'Action not allowed',
+        'You cannot deactivate your own active account.',
       );
       return;
     }
@@ -102,15 +102,15 @@ export const UserManagementPage: React.FC = () => {
         await adminApi.deleteUser(user.id);
         showToast(
           'info',
-          'Usuario desactivado',
-          `La cuenta de ${user.full_name} ha sido desactivada.`,
+          'User deactivated',
+          `${user.full_name}'s account has been deactivated.`,
         );
       } else {
         await adminApi.updateUser(user.id, { is_active: true });
         showToast(
           'success',
-          'Usuario reactivado',
-          `La cuenta de ${user.full_name} vuelve a estar activa.`,
+          'User reactivated',
+          `${user.full_name}'s account is active again.`,
         );
       }
       void loadData();
@@ -118,7 +118,7 @@ export const UserManagementPage: React.FC = () => {
       const message =
         err instanceof HomeworkApiError
           ? err.message
-          : 'No se pudo actualizar el estado del usuario.';
+          : 'Could not update the user status.';
       showToast('error', 'Error', message);
     }
   };
@@ -133,10 +133,10 @@ export const UserManagementPage: React.FC = () => {
           </span>
           <div>
             <h1 className="text-xl sm:text-2xl font-bold text-slate-900">
-              Gestión de Usuarios
+              User Management
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-              Administración real de cuentas de dirección, docentes y alumnos de Get
+              Manage administration, teacher, family and student accounts at Get
               Idiomas.
             </p>
           </div>
@@ -152,7 +152,7 @@ export const UserManagementPage: React.FC = () => {
             }}
             icon={<Plus className="w-4 h-4" />}
           >
-            Nuevo usuario
+            New user
           </Button>
         </span>
       </div>
@@ -164,13 +164,13 @@ export const UserManagementPage: React.FC = () => {
       >
         <KeyRound className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
         <div className="text-xs text-amber-900 leading-relaxed">
-          <span className="font-bold">Política institucional de credenciales:</span>
+          <span className="font-bold">Institutional credential policy:</span>
           <p className="mt-0.5 text-amber-800">
-            <strong>Alumnos:</strong> código rápido (ej.{' '}
-            <code className="font-mono">GET3-LUCAS-01</code>, correo opcional para Teens).{' '}
-            <strong>Familias:</strong> correo + contraseña inicial automática{' '}
-            <code className="font-mono">nombre+apellido</code> del hijo.{' '}
-            <strong>Docentes / Dirección:</strong> correo + <strong>DNI</strong>.
+            <strong>Students:</strong> quick code (e.g.{' '}
+            <code className="font-mono">GET3-LUCAS-01</code>, optional email for Teens).{' '}
+            <strong>Families:</strong> email + automatic initial password{' '}
+            <code className="font-mono">firstname+surname</code> of their child.{' '}
+            <strong>Teachers / Admin:</strong> email + <strong>DNI</strong>.
           </p>
         </div>
       </div>
@@ -186,21 +186,21 @@ export const UserManagementPage: React.FC = () => {
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Buscar por nombre o correo electrónico..."
+            placeholder="Search by name or email address..."
             className="w-full pl-9 pr-4 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0d3471] bg-slate-50 focus:bg-white"
           />
         </div>
 
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0">
           <span className="text-xs text-slate-400 font-semibold mr-1">
-            Rol:
+            Role:
           </span>
           {(
             [
-              { id: 'all', label: 'Todos' },
-              { id: 'student', label: 'Alumnos' },
-              { id: 'parent', label: 'Familias' },
-              { id: 'teacher', label: 'Docentes' },
+              { id: 'all', label: 'All' },
+              { id: 'student', label: 'Students' },
+              { id: 'parent', label: 'Families' },
+              { id: 'teacher', label: 'Teachers' },
               { id: 'admin', label: 'Admins' },
               ...(currentUser?.role === 'superadmin'
                 ? [{ id: 'superadmin' as const, label: 'SuperAdmin' }]
@@ -236,7 +236,7 @@ export const UserManagementPage: React.FC = () => {
             onClick={() => void loadData()}
             icon={<RefreshCw className="w-3.5 h-3.5" />}
           >
-            Reintentar
+            Retry
           </Button>
         </div>
       )}
@@ -246,16 +246,16 @@ export const UserManagementPage: React.FC = () => {
         {loading ? (
           <div className="p-12 flex flex-col items-center gap-3 text-slate-500">
             <LoadingSpinner size="md" />
-            <span className="text-xs font-medium">Cargando usuarios...</span>
+            <span className="text-xs font-medium">Loading users...</span>
           </div>
         ) : users.length === 0 ? (
           <div className="p-12 text-center text-slate-500 space-y-2">
             <Users className="w-8 h-8 text-slate-300 mx-auto" />
             <p className="text-sm font-semibold text-slate-700">
-              No se encontraron usuarios
+              No users found
             </p>
             <p className="text-xs text-slate-400">
-              Ajusta la búsqueda o crea un nuevo usuario con el botón superior.
+              Adjust your search or create a new user with the button above.
             </p>
           </div>
         ) : (
@@ -263,12 +263,12 @@ export const UserManagementPage: React.FC = () => {
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-100/80 text-[11px] font-bold text-slate-600 uppercase tracking-wider">
-                  <th className="py-3 px-4">Usuario</th>
-                  <th className="py-3 px-4">Rol</th>
-                  <th className="py-3 px-4">Código / Grado / Familia</th>
-                  <th className="py-3 px-4">Cursos</th>
-                  <th className="py-3 px-4">Estado</th>
-                  <th className="py-3 px-4 text-right">Acciones</th>
+                  <th className="py-3 px-4">User</th>
+                  <th className="py-3 px-4">Role</th>
+                  <th className="py-3 px-4">Code / Year / Family</th>
+                  <th className="py-3 px-4">Courses</th>
+                  <th className="py-3 px-4">Status</th>
+                  <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-xs text-slate-700">
@@ -293,12 +293,12 @@ export const UserManagementPage: React.FC = () => {
                               </span>
                               {isCurrent && (
                                 <span className="text-[10px] bg-sky-100 text-[#0d3471] font-bold px-1.5 py-0.5 rounded">
-                                  Tú
+                                  You
                                 </span>
                               )}
                             </div>
                             <p className="text-[11px] text-slate-400">
-                              {user.email ?? 'Acceso con código de alumno'}
+                              {user.email ?? 'Student code sign-in'}
                             </p>
                           </div>
                         </div>
@@ -320,7 +320,7 @@ export const UserManagementPage: React.FC = () => {
                                     user.student_access_code!,
                                   )
                                 }
-                                title="Copiar código de alumno"
+                                title="Copy student code"
                                 className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-50 border border-sky-200 text-[#0d3471] font-mono text-[11px] font-bold hover:bg-sky-100 cursor-pointer"
                               >
                                 {user.student_access_code}
@@ -338,7 +338,7 @@ export const UserManagementPage: React.FC = () => {
                             )}
                             {user.linked_parents.length > 0 && (
                               <p className="text-[10px] text-emerald-700">
-                                Familia:{' '}
+                                Family:{' '}
                                 {user.linked_parents
                                   .map((p) => p.full_name)
                                   .join(', ')}
@@ -358,7 +358,7 @@ export const UserManagementPage: React.FC = () => {
                               ))}
                             </div>
                           ) : (
-                            <span className="text-slate-400">Sin hijos vinculados</span>
+                            <span className="text-slate-400">No linked children</span>
                           )
                         ) : (
                           <span className="text-slate-400">—</span>
@@ -393,11 +393,11 @@ export const UserManagementPage: React.FC = () => {
                         {user.is_active ? (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold text-[11px]">
                             <CheckCircle2 className="w-3 h-3" />
-                            Activo
+                            Active
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 font-semibold text-[11px]">
-                            Inactivo
+                            Inactive
                           </span>
                         )}
                       </td>
@@ -411,7 +411,7 @@ export const UserManagementPage: React.FC = () => {
                               setIsModalOpen(true);
                             }}
                             className="p-1.5 text-slate-400 hover:text-[#0d3471] hover:bg-sky-50 rounded-lg transition-colors cursor-pointer"
-                            title="Editar usuario"
+                            title="Edit user"
                           >
                             <Edit className="w-4 h-4" />
                           </button>
@@ -426,8 +426,8 @@ export const UserManagementPage: React.FC = () => {
                               }`}
                               title={
                                 user.is_active
-                                  ? 'Desactivar cuenta'
-                                  : 'Reactivar cuenta'
+                                  ? 'Deactivate account'
+                                  : 'Reactivate account'
                               }
                             >
                               {user.is_active ? (

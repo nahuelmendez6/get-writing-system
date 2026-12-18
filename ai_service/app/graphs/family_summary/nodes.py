@@ -246,7 +246,7 @@ async def call_family_summary_llm(
 async def prepare_family_context_node(
     state: FamilySummaryGraphState,
 ) -> dict[str, Any]:
-    """Node 1: Sanitize topic lists and assemble versioned Spanish prompt."""
+    """Node 1: Sanitize topic lists and assemble versioned British English prompt."""
     request = FamilySummaryRequest.model_validate(state["request"])
     sanitized_topics = _sanitize_topic_list(request.topics_covered)
     sanitized_mastered = _sanitize_topic_list(request.mastered_topics)
@@ -386,7 +386,7 @@ async def generate_family_summary_node(
 async def validate_family_summary_node(
     state: FamilySummaryGraphState,
 ) -> dict[str, Any]:
-    """Node 3: Validate mobile length, warm Spanish tone, privacy, and facts."""
+    """Node 3: Validate mobile length, warm British English tone, privacy, and facts."""
     request = FamilySummaryRequest.model_validate(state["request"])
     retry_count = int(state.get("retry_count", 0))
     draft = state.get("draft_summary")

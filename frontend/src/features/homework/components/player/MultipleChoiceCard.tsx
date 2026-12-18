@@ -68,7 +68,7 @@ export const MultipleChoiceCard: React.FC<MultipleChoiceCardProps> = ({
         {exercise.prompt}
       </h2>
 
-      <div className="grid grid-cols-1 gap-3" role="radiogroup" aria-label="Opciones de respuesta">
+      <div className="grid grid-cols-1 gap-3" role="radiogroup" aria-label="Answer options">
         {exercise.options.map((option, idx) => {
           const isSelected = selectedIndex === idx;
           const isPreviouslyFailed = failedIndices.includes(idx);
@@ -138,7 +138,7 @@ export const MultipleChoiceCard: React.FC<MultipleChoiceCardProps> = ({
               : 'min-h-[46px] rounded-xl text-sm bg-[#0d3471] hover:bg-[#092654] text-white'
           } disabled:opacity-40 disabled:cursor-not-allowed`}
         >
-          {submitting ? 'Comprobando...' : 'Comprobar respuesta'}
+          {submitting ? 'Checking...' : 'Check answer'}
         </button>
       )}
     </div>

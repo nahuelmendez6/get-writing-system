@@ -82,7 +82,7 @@ export const FillBlankBankCard: React.FC<FillBlankBankCardProps> = ({
       {exercise.word_bank.length > 0 && (
         <div className="space-y-2">
           <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
-            Toca una palabra del banco
+            Tap a word from the bank
           </p>
           <div className="flex flex-wrap gap-2.5">
             {exercise.word_bank.map((word) => {
@@ -122,7 +122,7 @@ export const FillBlankBankCard: React.FC<FillBlankBankCardProps> = ({
             htmlFor={`fill-input-${exercise.exercise_id}`}
             className="block text-xs font-bold uppercase tracking-wider text-slate-500"
           >
-            Escribe la palabra o expresión (máx. 1–3 palabras)
+            Type the word or phrase (max 1–3 words)
           </label>
           <input
             id={`fill-input-${exercise.exercise_id}`}
@@ -139,7 +139,7 @@ export const FillBlankBankCard: React.FC<FillBlankBankCardProps> = ({
                 handleConfirm();
               }
             }}
-            placeholder="Escribe aquí..."
+            placeholder="Type here..."
             className={`w-full border-2 px-4 focus:outline-none ${
               isPrimary
                 ? 'min-h-[52px] rounded-2xl text-base font-bold border-sky-200 focus:border-sky-500'
@@ -160,7 +160,7 @@ export const FillBlankBankCard: React.FC<FillBlankBankCardProps> = ({
               : 'min-h-[46px] rounded-xl text-sm bg-[#0d3471] hover:bg-[#092654] text-white'
           } disabled:opacity-40 disabled:cursor-not-allowed`}
         >
-          {submitting ? 'Comprobando...' : 'Comprobar frase'}
+          {submitting ? 'Checking...' : 'Check sentence'}
         </button>
       )}
     </div>

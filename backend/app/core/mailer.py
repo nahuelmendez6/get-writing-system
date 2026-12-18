@@ -103,7 +103,7 @@ def send_plain_text_email(
         return MailSendOutcome(
             sent=False,
             channel="no_recipient_email",
-            detail="Sin correo electrónico de destinatario.",
+            detail="No recipient email address.",
         )
 
     smtp_host = settings.SMTP_HOST.strip()
@@ -115,7 +115,7 @@ def send_plain_text_email(
         return MailSendOutcome(
             sent=False,
             channel="smtp_unconfigured",
-            detail="SMTP no configurado en entorno local.",
+            detail="SMTP is not configured in the local environment.",
         )
 
     msg = build_email_message(
@@ -151,13 +151,13 @@ def send_plain_text_email(
         return MailSendOutcome(
             sent=False,
             channel="smtp_error",
-            detail="No se pudo entregar el correo a través del servidor SMTP.",
+            detail="Could not deliver the email via the SMTP server.",
         )
 
     return MailSendOutcome(
         sent=True,
         channel="smtp",
-        detail="Correo enviado correctamente.",
+        detail="Email sent successfully.",
     )
 
 

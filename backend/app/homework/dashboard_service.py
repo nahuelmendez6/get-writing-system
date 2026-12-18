@@ -161,7 +161,7 @@ class HomeworkDashboardService:
             log = await WeeklyClassLogRepository.get_by_id(db, log_id=weekly_log_id)
             if log is None or log.course_id != course_id:
                 raise NotFoundError(
-                    message="Parte semanal no encontrado para este curso.",
+                    message="Weekly class log not found for this course.",
                     details={
                         "course_id": str(course_id),
                         "weekly_log_id": str(weekly_log_id),
@@ -172,7 +172,7 @@ class HomeworkDashboardService:
         logs = await WeeklyClassLogRepository.list_by_course(db, course_id=course_id)
         if not logs:
             raise NotFoundError(
-                message="Este curso todavía no tiene partes semanales.",
+                message="This course does not have any weekly class logs yet.",
                 details={"course_id": str(course_id)},
             )
         return logs[0]
@@ -343,7 +343,7 @@ class HomeworkDashboardService:
         )
         if enrollment is None:
             raise NotFoundError(
-                message="Alumno no matriculado en este curso.",
+                message="Student is not enrolled in this course.",
                 details={
                     "course_id": str(course_id),
                     "student_id": str(student_id),
@@ -353,7 +353,7 @@ class HomeworkDashboardService:
             await db.execute(select(User).where(User.id == student_id))
         ).scalar_one_or_none()
         if student is None:
-            raise NotFoundError(message="Alumno no encontrado.")
+            raise NotFoundError(message="Student not found.")
 
         log = await cls._resolve_weekly_log(
             db, course_id=course.id, weekly_log_id=weekly_log_id
@@ -542,7 +542,7 @@ class HomeworkDashboardService:
         pack = await HomeworkPackRepository.get_by_id(db, pack_id=pack_id)
         if pack is None:
             raise NotFoundError(
-                message="Pack de ejercicios no encontrado.",
+                message="Exercise pack not found.",
                 details={"pack_id": str(pack_id)},
             )
 
@@ -552,7 +552,7 @@ class HomeworkDashboardService:
         )
         if resolved_course_id is None:
             raise NotFoundError(
-                message="Curso asociado al pack no encontrado.",
+                message="Course associated with the pack not found.",
                 details={"pack_id": str(pack_id)},
             )
         await HomeworkCurriculumService.assert_course_access(
@@ -562,8 +562,8 @@ class HomeworkDashboardService:
         if pack.status == HomeworkPackStatus.COMPLETED:
             raise ConflictError(
                 message=(
-                    "No se pueden editar los ejercicios de un pack que el alumno "
-                    "ya completó."
+                    "Cannot edit exercises in a pack that the student has "
+                    "already completed."
                 ),
                 error_code="PACK_ALREADY_COMPLETED",
                 details={"pack_id": str(pack.id)},
@@ -578,7 +578,7 @@ class HomeworkDashboardService:
                 parsed = ExerciseUnionAdapter.validate_python(raw_ex)
                 if parsed.exercise_id in seen_ids:
                     validation_errors.append(
-                        f"Ejercicio #{idx + 1}: exercise_id duplicado "
+                        f"Exercise #{idx + 1}: duplicate exercise_id "
                         f"'{parsed.exercise_id}'."
                     )
                     continue
@@ -588,13 +588,13 @@ class HomeworkDashboardService:
                 for err in exc.errors():
                     loc = ".".join(str(part) for part in err["loc"])
                     validation_errors.append(
-                        f"Ejercicio #{idx + 1} ({loc}): {err['msg']}"
+                        f"Exercise #{idx + 1} ({loc}): {err['msg']}"
                     )
 
         if validation_errors:
             raise BadRequestError(
                 message=(
-                    "Uno o más ejercicios contienen errores de validación: "
+                    "One or more exercises contain validation errors: "
                     f"{validation_errors[0]}"
                 ),
                 error_code="HOMEWORK_EXERCISE_VALIDATION_FAILED",
@@ -754,7 +754,7 @@ class HomeworkDashboardService:
         alert = (await db.execute(stmt)).scalar_one_or_none()
         if alert is None:
             raise NotFoundError(
-                message=f"Alerta con ID '{alert_id}' no encontrada.",
+                message=f"Alert with ID '{alert_id}' not found.",
                 details={"alert_id": str(alert_id)},
             )
         await HomeworkCurriculumService.assert_course_access(
@@ -855,7 +855,7 @@ class HomeworkDashboardService:
         record = (await db.execute(stmt)).scalar_one_or_none()
         if record is None:
             raise NotFoundError(
-                message=f"Resumen familiar con ID '{summary_id}' no encontrado.",
+                message=f"Family summary with ID '{summary_id}' not found.",
                 details={"summary_id": str(summary_id)},
             )
         await HomeworkCurriculumService.assert_course_access(
@@ -899,7 +899,7 @@ class HomeworkDashboardService:
         record = (await db.execute(stmt)).scalar_one_or_none()
         if record is None:
             raise NotFoundError(
-                message=f"Resumen familiar con ID '{summary_id}' no encontrado.",
+                message=f"Family summary with ID '{summary_id}' not found.",
                 details={"summary_id": str(summary_id)},
             )
         course = await HomeworkCurriculumService.assert_course_access(
@@ -983,7 +983,7 @@ class HomeworkDashboardService:
     ) -> PublicFamilyReportResponse:
         """Public parent read-only endpoint incrementing open_count & opened_at."""
         if not raw_share_token or not raw_share_token.strip():
-            raise NotFoundError(message="Informe familiar no encontrado.")
+            raise NotFoundError(message="Family report not found.")
 
         token_hash = hash_access_token(raw_share_token)
         stmt = (
@@ -998,7 +998,7 @@ class HomeworkDashboardService:
         )
         record = (await db.execute(stmt)).scalar_one_or_none()
         if record is None:
-            raise NotFoundError(message="Informe familiar no encontrado o inválido.")
+            raise NotFoundError(message="Family report not found or invalid.")
 
         now = datetime.now(UTC)
         if record.opened_at is None:
@@ -1073,7 +1073,7 @@ class HomeworkDashboardService:
             log = await WeeklyClassLogRepository.get_by_id(db, log_id=weekly_log_id)
             if log is None or log.course_id != course.id:
                 raise NotFoundError(
-                    message="Parte semanal no encontrado para este curso.",
+                    message="Weekly class log not found for this course.",
                     details={
                         "course_id": str(course_id),
                         "weekly_log_id": str(weekly_log_id),
@@ -1082,8 +1082,8 @@ class HomeworkDashboardService:
             if log.status != WeeklyLogStatus.PUBLISHED:
                 raise BadRequestError(
                     message=(
-                        "Solo se pueden emitir enlaces para partes semanales "
-                        "publicados."
+                        "Links can only be issued for published weekly "
+                        "class logs."
                     ),
                     error_code="WEEKLY_LOG_NOT_PUBLISHED",
                 )
@@ -1098,8 +1098,8 @@ class HomeworkDashboardService:
             if published_log is None:
                 raise NotFoundError(
                     message=(
-                        "Este curso aún no tiene un parte semanal publicado "
-                        "para generar enlaces."
+                        "This course does not yet have a published weekly class "
+                        "log to generate links."
                     ),
                     details={"course_id": str(course_id)},
                 )
@@ -1110,7 +1110,7 @@ class HomeworkDashboardService:
         )
         if enrollment is None or enrollment.status != EnrollmentStatus.ACTIVE:
             raise NotFoundError(
-                message="El alumno no está matriculado activamente en este curso.",
+                message="The student is not actively enrolled in this course.",
                 details={
                     "course_id": str(course_id),
                     "student_id": str(student_id),

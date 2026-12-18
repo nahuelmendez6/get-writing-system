@@ -79,9 +79,9 @@ from app.models.academic import Course, User
 from app.schemas.consumption import TokenUsageCreate
 
 ALLOWED_EXTENSIONS: Final[frozenset[str]] = frozenset({".pdf", ".docx", ".txt", ".md"})
-MAX_FILE_BYTES: Final[int] = 15 * 1024 * 1024  # 15 MB per file
+MAX_FILE_BYTES: Final[int] = 25 * 1024 * 1024  # 25 MB per file
 MAX_FILES: Final[int] = 10
-MAX_TOTAL_BYTES: Final[int] = 40 * 1024 * 1024  # 40 MB total per job
+MAX_TOTAL_BYTES: Final[int] = 100 * 1024 * 1024  # 100 MB total per job
 TEMP_INGEST_ROOT: Final[Path] = Path("/tmp/get_ingest")
 
 _VALID_DOC_ROLES: Final[frozenset[str]] = frozenset(
@@ -194,12 +194,12 @@ class CurriculumIngestionService:
         elif profile_code is not None:
             stmt = stmt.where(CurriculumProfile.code == profile_code)
         else:
-            raise BadRequestError("Debe indicarse profile_id o profile_code.")
+            raise BadRequestError("Either profile_id or profile_code must be provided.")
 
         result = await db.execute(stmt)
         profile = result.scalar_one_or_none()
         if profile is None:
-            raise NotFoundError("Perfil curricular no encontrado.")
+            raise NotFoundError("Curriculum profile not found.")
 
         sorted_units = sorted(
             profile.units,
@@ -207,8 +207,8 @@ class CurriculumIngestionService:
         )
         if not sorted_units:
             raise BadRequestError(
-                f"El perfil '{profile.code}' no contiene unidades curriculares "
-                "para exportar."
+                f"Profile '{profile.code}' does not contain any curriculum units "
+                "to export."
             )
 
         unit_schemas: list[CurriculumUnitSeedSchema] = []
@@ -450,10 +450,10 @@ class CurriculumIngestionService:
             )
 
         if not files_payload:
-            raise BadRequestError("Debes subir al menos 1 documento curricular.")
+            raise BadRequestError("Please upload at least 1 curriculum document.")
         if len(files_payload) > MAX_FILES:
             raise BadRequestError(
-                f"Máximo {MAX_FILES} archivos permitidos por solicitud."
+                f"Maximum {MAX_FILES} files allowed per request."
             )
 
         total_bytes = 0
@@ -463,19 +463,19 @@ class CurriculumIngestionService:
             if ext not in ALLOWED_EXTENSIONS:
                 allowed = ", ".join(sorted(ALLOWED_EXTENSIONS))
                 raise BadRequestError(
-                    f"Extensión no permitida en '{filename}'. Permitidas: {allowed}."
+                    f"Unsupported file extension in '{filename}'. Allowed: {allowed}."
                 )
             size = len(content)
             if size == 0:
-                raise BadRequestError(f"El archivo '{filename}' está vacío.")
+                raise BadRequestError(f"File '{filename}' is empty.")
             if size > MAX_FILE_BYTES:
                 raise BadRequestError(
-                    f"El archivo '{filename}' supera el máximo permitido de 15 MB."
+                    f"File '{filename}' exceeds the maximum allowed size of 25 MB."
                 )
             total_bytes += size
             if total_bytes > MAX_TOTAL_BYTES:
                 raise BadRequestError(
-                    "El tamaño conjunto de los archivos supera el máximo de 40 MB."
+                    "The combined size of all files exceeds the 100 MB limit."
                 )
             if doc_role not in _VALID_DOC_ROLES:
                 doc_role = classify_document_role(filename)
@@ -530,7 +530,7 @@ class CurriculumIngestionService:
         except Exception as exc:
             cleanup_job_temp_dir(job.id)
             raise BadRequestError(
-                f"No se pudieron almacenar temporalmente los archivos: {exc}"
+                f"Could not temporarily stage the uploaded files: {exc}"
             ) from exc
 
         await db.commit()
@@ -587,7 +587,7 @@ class CurriculumIngestionService:
                 file_path = job_dir / staged_name
                 if not file_path.exists():
                     raise FileNotFoundError(
-                        "Archivo temporal no encontrado para el job: "
+                        "Temporary file not found for job: "
                         f"{meta.get('filename')}"
                     )
                 raw_bytes = file_path.read_bytes()
@@ -747,7 +747,7 @@ class CurriculumIngestionService:
             course = course_result.scalar_one_or_none()
             if course is None:
                 raise NotFoundError(
-                    "Curso no encontrado.",
+                    "Course not found.",
                     details={"course_id": str(course_id)},
                 )
             if course.curriculum_profile is not None:
@@ -820,7 +820,7 @@ class CurriculumIngestionService:
         result = await db.execute(stmt)
         job = result.scalar_one_or_none()
         if job is None:
-            raise NotFoundError("Trabajo de ingesta curricular no encontrado.")
+            raise NotFoundError("Curriculum ingestion job not found.")
 
         _, existing_units, existing_items = await cls._get_existing_codes_for_profile(
             db, job.target_profile_code
@@ -882,31 +882,33 @@ class CurriculumIngestionService:
         )
         job = result.scalar_one_or_none()
         if job is None:
-            raise NotFoundError("Trabajo de ingesta curricular no encontrado.")
+            raise NotFoundError("Curriculum ingestion job not found.")
         if job.status == CurriculumIngestionStatus.PUBLISHED:
             raise ConflictError(
-                "Este borrador ya fue publicado. Crea una nueva ingesta en "
-                "modo actualización."
+                "This draft has already been published. Create a new ingestion "
+                "job in update mode."
             )
 
         validation_errors: list[str] = []
         warnings = list(job.warnings_json or [])
         # Remove previous dynamic missing-code warning before re-evaluating
-        warnings = [w for w in warnings if not w.startswith("[BD] ")]
+        warnings = [
+            w for w in warnings if not w.startswith("[DB] ") and not w.startswith("[BD] ")
+        ]
 
         try:
             seed = CurriculumSeedSchema.model_validate(draft_json)
             diff = await cls.compute_seed_diff(db, seed)
             if diff.missing_existing_unit_codes:
                 warnings.append(
-                    "[BD] Unidades ya existentes en BD ausentes del borrador "
-                    f"(no se borrarán, pero podrían quedar desalineadas): "
+                    "[DB] Units already in DB are absent from the draft "
+                    f"(they will not be deleted, but may become misaligned): "
                     f"{', '.join(diff.missing_existing_unit_codes[:8])}."
                 )
             if diff.missing_existing_item_codes:
                 warnings.append(
-                    "[BD] Ítems ya existentes en BD ausentes del borrador "
-                    f"(no se borrarán, preserva sus códigos si los renombraste): "
+                    "[DB] Items already in DB are absent from the draft "
+                    f"(they will not be deleted; preserve their codes if you renamed them): "
                     f"{', '.join(diff.missing_existing_item_codes[:8])}."
                 )
             job.target_profile_code = seed.profile.code
@@ -940,11 +942,11 @@ class CurriculumIngestionService:
         )
         job = result.scalar_one_or_none()
         if job is None:
-            raise NotFoundError("Trabajo de ingesta curricular no encontrado.")
+            raise NotFoundError("Curriculum ingestion job not found.")
         if job.status == CurriculumIngestionStatus.PUBLISHED:
-            raise ConflictError("Este borrador ya fue publicado en la base de datos.")
+            raise ConflictError("This draft has already been published to the database.")
         if job.draft_json is None:
-            raise BadRequestError("El borrador aún no tiene contenido para publicar.")
+            raise BadRequestError("This draft does not have any content to publish yet.")
 
         effective_course_id = course_id or _extract_target_course_id(
             job.request_meta_json
@@ -962,7 +964,7 @@ class CurriculumIngestionService:
             ).scalar_one_or_none()
             if explicit_course is None and course_id is not None:
                 raise NotFoundError(
-                    "Curso no encontrado.",
+                    "Course not found.",
                     details={"course_id": str(course_id)},
                 )
 
@@ -973,7 +975,7 @@ class CurriculumIngestionService:
             job.validation_errors = errors
             await db.commit()
             raise BadRequestError(
-                "El borrador contiene errores de validación y no puede publicarse.",
+                "The draft contains validation errors and cannot be published.",
                 details={"validation_errors": errors},
             ) from exc
 
@@ -1039,7 +1041,7 @@ class CurriculumIngestionService:
             ).scalar_one_or_none()
             if target_course is None:
                 raise NotFoundError(
-                    "Curso no encontrado.",
+                    "Course not found.",
                     details={"course_id": str(course_id)},
                 )
 
@@ -1142,7 +1144,7 @@ class CurriculumIngestionService:
         profile = (await db.execute(stmt)).scalar_one_or_none()
         if profile is None:
             raise NotFoundError(
-                "Perfil curricular no encontrado.",
+                "Curriculum profile not found.",
                 details={"profile_id": str(profile_id)},
             )
 
@@ -1194,7 +1196,7 @@ class CurriculumIngestionService:
         profile = (await db.execute(stmt)).scalar_one_or_none()
         if profile is None:
             raise NotFoundError(
-                "Perfil curricular no encontrado.",
+                "Curriculum profile not found.",
                 details={"profile_id": str(profile_id)},
             )
 
@@ -1206,15 +1208,15 @@ class CurriculumIngestionService:
         except ValidationError as exc:
             errors = _format_validation_errors(exc)
             raise BadRequestError(
-                "El currículo contiene errores de validación y no se pudo guardar.",
+                "The curriculum contains validation errors and could not be saved.",
                 error_code="CURRICULUM_VALIDATION_FAILED",
                 details={"validation_errors": errors},
             ) from exc
 
         if seed.profile.code != profile.code:
             raise BadRequestError(
-                f"El código del perfil ('{seed.profile.code}') no puede cambiar "
-                f"(debe mantenerse '{profile.code}').",
+                f"The profile code ('{seed.profile.code}') cannot be changed "
+                f"(it must remain '{profile.code}').",
                 error_code="PROFILE_CODE_IMMUTABLE",
                 details={
                     "expected_code": profile.code,
@@ -1251,10 +1253,10 @@ class CurriculumIngestionService:
             if blocked_items:
                 raise ConflictError(
                     message=(
-                        "No se pueden eliminar ítems curriculares que ya están "
-                        "usados en partes semanales o actividad de alumnos: "
-                        f"{', '.join(blocked_items[:8])}. Puedes editar su "
-                        "contenido sin eliminarlos."
+                        "Cannot delete curriculum items that are already used "
+                        "in weekly class logs or student activity: "
+                        f"{', '.join(blocked_items[:8])}. You can edit their "
+                        "content without deleting them."
                     ),
                     error_code="CURRICULUM_ITEM_IN_USE",
                     details={"protected_item_codes": blocked_items},
@@ -1327,7 +1329,7 @@ def parse_doc_roles_json(
         parsed = json.loads(raw_doc_roles)
     except json.JSONDecodeError as exc:
         raise BadRequestError(
-            "El campo 'doc_roles' debe ser JSON válido (lista o diccionario)."
+            "The 'doc_roles' field must be valid JSON (list or object)."
         ) from exc
 
     roles: list[CurriculumDocumentRole] = []
@@ -1349,4 +1351,4 @@ def parse_doc_roles_json(
                 roles.append(classify_document_role(name))
         return roles
 
-    raise BadRequestError("El campo 'doc_roles' debe ser una lista o un objeto JSON.")
+    raise BadRequestError("The 'doc_roles' field must be a JSON list or object.")

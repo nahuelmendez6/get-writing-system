@@ -58,30 +58,30 @@ HIGH_ERROR_GROUP_CLASS_RATIO = 0.40
 
 
 def format_spanish_week_label(week_start_date: date) -> str:
-    """Format a Monday week_start_date into a human-friendly Spanish label."""
+    """Format a Monday week_start_date into a human-friendly British English label."""
     months = (
-        "enero",
-        "febrero",
-        "marzo",
-        "abril",
-        "mayo",
-        "junio",
-        "julio",
-        "agosto",
-        "septiembre",
-        "octubre",
-        "noviembre",
-        "diciembre",
+        "January",
+        "February",
+        "March",
+        "April",
+        "May",
+        "June",
+        "July",
+        "August",
+        "September",
+        "October",
+        "November",
+        "December",
     )
     friday = week_start_date + timedelta(days=4)
     if week_start_date.month == friday.month:
         return (
-            f"Semana del {week_start_date.day} al {friday.day} de "
+            f"Week of {week_start_date.day} to {friday.day} "
             f"{months[friday.month - 1]}"
         )
     return (
-        f"Semana del {week_start_date.day} de {months[week_start_date.month - 1]} "
-        f"al {friday.day} de {months[friday.month - 1]}"
+        f"Week of {week_start_date.day} {months[week_start_date.month - 1]} "
+        f"to {friday.day} {months[friday.month - 1]}"
     )
 
 
@@ -341,11 +341,11 @@ class HomeworkAutomationService:
                     else TeacherAlertSeverity.WARNING
                 )
                 msg = (
-                    f"{student.first_name} lleva 0 días practicados a mitad de semana."
+                    f"{student.first_name} has practised 0 days so far this week."
                     if mode == "midweek"
                     else (
-                        f"{student.first_name} cerró la semana con solo "
-                        f"{days_practiced} día(s) practicado(s)."
+                        f"{student.first_name} finished the week with only "
+                        f"{days_practiced} day(s) practised."
                     )
                 )
                 _, is_new = await cls._upsert_alert_idempotent(
@@ -378,7 +378,7 @@ class HomeworkAutomationService:
                 student_obj = students_by_id.get(sid)
                 item_label = item_obj.title if item_obj is not None else str(item_id)
                 stu_label = (
-                    student_obj.first_name if student_obj is not None else "Alumno"
+                    student_obj.first_name if student_obj is not None else "Student"
                 )
                 pct = round(error_rate * 100.0, 1)
                 severity = (
@@ -395,8 +395,8 @@ class HomeworkAutomationService:
                     alert_type=TeacherAlertType.HIGH_ERROR_STUDENT,
                     severity=severity,
                     message=(
-                        f"{stu_label} presenta un {pct}% de error en '{item_label}' "
-                        f"({errors}/{total} intentos)."
+                        f"{stu_label} has a {pct}% error rate on '{item_label}' "
+                        f"({errors}/{total} attempts)."
                     ),
                     payload_json={
                         "errors": errors,
@@ -429,8 +429,8 @@ class HomeworkAutomationService:
                     alert_type=TeacherAlertType.HIGH_ERROR_GROUP,
                     severity=TeacherAlertSeverity.HIGH,
                     message=(
-                        f"El {pct}% de la clase ({len(failing_sids)}/{class_size}) "
-                        f"falló '{item_label}'. Recomendado repasar en clase."
+                        f"{pct}% of the class ({len(failing_sids)}/{class_size}) "
+                        f"struggled with '{item_label}'. Recommended to review in class."
                     ),
                     payload_json={
                         "failing_students_count": len(failing_sids),
@@ -600,7 +600,7 @@ class HomeworkAutomationService:
                 mastered_topics=mastered_topics,
                 review_topics=review_topics,
                 common_traps_hit=common_traps_hit[:5],
-                language="es",
+                language="en",
             )
 
             try:

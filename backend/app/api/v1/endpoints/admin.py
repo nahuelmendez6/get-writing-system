@@ -60,41 +60,41 @@ MANUAL_TASK_CATALOG: tuple[ScheduledTaskInfoSchema, ...] = (
     ScheduledTaskInfoSchema(
         task_key="nightly_packs",
         task_name="homework.nightly_pregenerate_homework_packs",
-        label="Pre-generación nocturna de packs IA",
+        label="Nightly AI pack pre-generation",
         description=(
-            "Genera los packs diarios SRS y los Friday Quizzes pendientes para "
-            "todos los alumnos con parte semanal publicado."
+            "Generates daily SRS packs and pending Friday Quizzes for "
+            "all students with a published weekly class log."
         ),
-        schedule="Mar–Vie 03:00 (Europe/Madrid)",
+        schedule="Tue–Fri 03:00 (Europe/Madrid)",
     ),
     ScheduledTaskInfoSchema(
         task_key="alerts_midweek",
         task_name="homework.evaluate_homework_teacher_alerts",
-        label="Evaluar alertas docentes (Mitad de semana)",
+        label="Evaluate teacher alerts (Midweek)",
         description=(
-            "Detecta alumnos inactivos o con alta tasa de error y genera alertas "
-            "pedagógicas idempotentes para los profesores."
+            "Detects inactive students or those with a high error rate and generates "
+            "idempotent pedagogical alerts for teachers."
         ),
-        schedule="Miércoles 20:00 (Europe/Madrid)",
+        schedule="Wednesday 20:00 (Europe/Madrid)",
     ),
     ScheduledTaskInfoSchema(
         task_key="alerts_end_of_week",
         task_name="homework.evaluate_homework_teacher_alerts",
-        label="Evaluar alertas docentes (Fin de semana)",
+        label="Evaluate teacher alerts (End of week)",
         description=(
-            "Cierre semanal de alertas pedagógicas antes de los informes a familias."
+            "Weekly wrap-up of pedagogical alerts prior to family reports."
         ),
-        schedule="Sábado 10:00 (Europe/Madrid)",
+        schedule="Saturday 10:00 (Europe/Madrid)",
     ),
     ScheduledTaskInfoSchema(
         task_key="sunday_family_summaries",
         task_name="homework.generate_sunday_family_summaries",
-        label="Generar resúmenes semanales para familias",
+        label="Generate weekly family summaries",
         description=(
-            "Genera borradores de resúmenes semanales en español con IA para "
-            "revisión docente y envío a familias."
+            "Generates AI draft weekly summaries for teacher review "
+            "and delivery to families."
         ),
-        schedule="Domingo 11:00 (Europe/Madrid)",
+        schedule="Sunday 11:00 (Europe/Madrid)",
     ),
 )
 
@@ -110,7 +110,7 @@ async def _probe_database(db: AsyncSession) -> ServiceHealthItem:
             name="PostgreSQL / Database",
             status="healthy",
             latency_ms=latency_ms,
-            detail="Conexión SQL activa y respondiendo correctamente.",
+            detail="SQL connection active and responding normally.",
         )
     except Exception as exc:
         logger.warning("Admin health probe DB failed: %s", str(exc))
@@ -118,7 +118,7 @@ async def _probe_database(db: AsyncSession) -> ServiceHealthItem:
             name="PostgreSQL / Database",
             status="unavailable",
             latency_ms=None,
-            detail=f"Error de conexión a base de datos: {type(exc).__name__}",
+            detail=f"Database connection error: {type(exc).__name__}",
         )
 
 
@@ -141,14 +141,14 @@ async def _probe_redis() -> ServiceHealthItem:
             name="Redis Broker / Cache",
             status="healthy",
             latency_ms=latency_ms,
-            detail="Broker Redis conectado y respondiendo a PING.",
+            detail="Redis broker connected and responding to PING.",
         )
     except Exception as exc:
         return ServiceHealthItem(
             name="Redis Broker / Cache",
             status="unavailable",
             latency_ms=None,
-            detail=f"Redis no accesible ({type(exc).__name__}).",
+            detail=f"Redis unreachable ({type(exc).__name__}).",
         )
 
 
@@ -164,20 +164,20 @@ async def _probe_ai_service() -> ServiceHealthItem:
                 name="AI Service (LangGraph)",
                 status="healthy",
                 latency_ms=latency_ms,
-                detail="Microservicio de IA operativo.",
+                detail="AI microservice operational.",
             )
         return ServiceHealthItem(
             name="AI Service (LangGraph)",
             status="degraded",
             latency_ms=latency_ms,
-            detail=f"Respuesta HTTP {resp.status_code} en /health.",
+            detail=f"HTTP {resp.status_code} response on /health.",
         )
     except Exception as exc:
         return ServiceHealthItem(
             name="AI Service (LangGraph)",
             status="unavailable",
             latency_ms=None,
-            detail=f"Microservicio de IA inaccesible ({type(exc).__name__}).",
+            detail=f"AI microservice unreachable ({type(exc).__name__}).",
         )
 
 
@@ -187,14 +187,14 @@ async def _probe_celery_workers(redis_healthy: bool) -> ServiceHealthItem:
             name="Celery Workers",
             status="healthy",
             latency_ms=0.0,
-            detail="Modo síncrono (CELERY_TASK_ALWAYS_EAGER=true).",
+            detail="Synchronous mode (CELERY_TASK_ALWAYS_EAGER=true).",
         )
     if not redis_healthy:
         return ServiceHealthItem(
             name="Celery Workers",
             status="unavailable",
             latency_ms=None,
-            detail="Sin conexión al broker Redis; no se pueden inspeccionar workers.",
+            detail="No connection to Redis broker; unable to inspect workers.",
         )
 
     def _ping_workers() -> dict[str, Any] | None:
@@ -214,37 +214,37 @@ async def _probe_celery_workers(redis_healthy: bool) -> ServiceHealthItem:
                 name="Celery Workers",
                 status="healthy",
                 latency_ms=latency_ms,
-                detail=f"{count} worker(s) activo(s): {names}",
+                detail=f"{count} active worker(s): {names}",
             )
         return ServiceHealthItem(
             name="Celery Workers",
             status="degraded",
             latency_ms=latency_ms,
-            detail="Broker activo pero no respondieron workers Celery.",
+            detail="Broker active but no Celery workers responded.",
         )
     except Exception as exc:
         return ServiceHealthItem(
             name="Celery Workers",
             status="unavailable",
             latency_ms=None,
-            detail=f"No se pudo contactar con workers Celery ({type(exc).__name__}).",
+            detail=f"Could not contact Celery workers ({type(exc).__name__}).",
         )
 
 
 def _probe_smtp() -> ServiceHealthItem:
     if not settings.SMTP_HOST.strip():
         return ServiceHealthItem(
-            name="Correo SMTP",
+            name="SMTP Email",
             status="unconfigured",
             latency_ms=None,
-            detail="SMTP_HOST no configurado (envío de emails desactivado).",
+            detail="SMTP_HOST not configured (email delivery disabled).",
         )
     return ServiceHealthItem(
-        name="Correo SMTP",
+        name="SMTP Email",
         status="healthy",
         latency_ms=None,
         detail=(
-            f"Configurado en {settings.SMTP_HOST}:{settings.SMTP_PORT} "
+            f"Configured on {settings.SMTP_HOST}:{settings.SMTP_PORT} "
             f"(TLS={settings.SMTP_USE_TLS})."
         ),
     )
@@ -575,9 +575,9 @@ async def trigger_operational_task(
             "executed_sync" if is_eager else "queued"
         )
         msg = (
-            f"Tarea '{payload.task_key}' ejecutada en modo síncrono."
+            f"Task '{payload.task_key}' executed in synchronous mode."
             if is_eager
-            else f"Tarea '{payload.task_key}' encolada correctamente en Celery."
+            else f"Task '{payload.task_key}' queued successfully in Celery."
         )
         await record_audit_event(
             db,
@@ -611,7 +611,7 @@ async def trigger_operational_task(
             category="celery",
             action="celery.task_trigger_failed",
             message=(
-                f"Fallo al encolar tarea '{payload.task_key}': "
+                f"Failed to enqueue task '{payload.task_key}': "
                 f"{type(exc).__name__}."
             ),
             level=AuditLogLevel.ERROR,
@@ -628,8 +628,8 @@ async def trigger_operational_task(
             celery_task_id=None,
             status="failed",
             message=(
-                f"No se pudo encolar la tarea '{payload.task_key}'. "
-                "Comprueba que Redis y Celery Worker estén activos."
+                f"Could not enqueue task '{payload.task_key}'. "
+                "Please verify that Redis and Celery Worker are running."
             ),
             result_preview=None,
         )

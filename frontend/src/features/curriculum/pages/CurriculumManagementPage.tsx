@@ -38,23 +38,23 @@ const STATUS_BADGES: Record<
   { label: string; className: string }
 > = {
   queued: {
-    label: 'En cola',
+    label: 'Queued',
     className: 'bg-sky-50 text-sky-800 border-sky-200',
   },
   processing: {
-    label: 'Procesando IA',
+    label: 'AI Processing',
     className: 'bg-indigo-50 text-indigo-800 border-indigo-200',
   },
   ready_for_review: {
-    label: 'Listo para revisar',
+    label: 'Ready for review',
     className: 'bg-amber-50 text-amber-900 border-amber-200',
   },
   published: {
-    label: 'Publicado',
+    label: 'Published',
     className: 'bg-emerald-50 text-emerald-800 border-emerald-200',
   },
   failed: {
-    label: 'Error',
+    label: 'Failed',
     className: 'bg-rose-50 text-rose-800 border-rose-200',
   },
 };
@@ -107,7 +107,7 @@ export const CurriculumManagementPage: React.FC = () => {
       setError(
         err instanceof Error
           ? err.message
-          : 'No se pudieron cargar los currículos.',
+          : 'Could not load curricula.',
       );
     } finally {
       setIsLoading(false);
@@ -136,7 +136,7 @@ export const CurriculumManagementPage: React.FC = () => {
       setError(
         err instanceof Error
           ? err.message
-          : 'No se pudo exportar el currículo en JSON.',
+          : 'Could not export curriculum as JSON.',
       );
     } finally {
       setExportingId(null);
@@ -153,7 +153,7 @@ export const CurriculumManagementPage: React.FC = () => {
       setError(
         err instanceof Error
           ? err.message
-          : 'No se pudo abrir el editor manual del currículo.',
+          : 'Could not open the manual curriculum editor.',
       );
     } finally {
       setLoadingEditId(null);
@@ -169,7 +169,7 @@ export const CurriculumManagementPage: React.FC = () => {
       setError(
         err instanceof Error
           ? err.message
-          : 'No se pudo abrir el borrador de ingesta.',
+          : 'Could not open the ingestion draft.',
       );
     }
   };
@@ -215,10 +215,10 @@ export const CurriculumManagementPage: React.FC = () => {
             className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0d3471] hover:underline cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
-            Volver a Currículos y Booklets
+            Back to Curricula & Booklets
           </button>
           <div className="text-xs text-slate-500">
-            Edición manual de currículo publicado ·{' '}
+            Manual editing of published curriculum ·{' '}
             <span className="font-mono font-semibold text-slate-700">
               {editingProfile.seed_json.profile.code}
             </span>
@@ -247,13 +247,13 @@ export const CurriculumManagementPage: React.FC = () => {
             className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0d3471] hover:underline cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
-            Volver a Currículos y Booklets
+            Back to Curricula & Booklets
           </button>
           <div className="text-xs text-slate-500">
             Job <span className="font-mono">{activeJob.id.slice(0, 8)}</span> ·
-            Modo{' '}
+            Mode{' '}
             <strong className="text-slate-700">
-              {activeJob.mode === 'update' ? 'Actualización' : 'Creación'}
+              {activeJob.mode === 'update' ? 'Update' : 'Create'}
             </strong>
           </div>
         </div>
@@ -286,15 +286,15 @@ export const CurriculumManagementPage: React.FC = () => {
         <div>
           <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-white/10 text-sky-200 text-[11px] font-bold mb-2">
             <FolderKanban className="w-3.5 h-3.5" />
-            Catálogo Curricular Multi-Nivel
+            Multi-Level Curriculum Catalogue
           </div>
           <h1 className="text-xl font-extrabold tracking-tight">
-            Currículos y Booklets
+            Curricula & Booklets
           </h1>
           <p className="text-xs text-sky-100/90 mt-1 max-w-2xl leading-relaxed">
-            Transforma booklets PDF, módulos Bridging y guías docentes en currículos
-            estructurados con IA (privacidad ZDR y revisión antes de publicar) o
-            importa/exporta JSON sincronizado con Git.
+            Turn PDF booklets, Bridging modules and teacher guides into
+            structured curricula with AI (ZDR privacy and review before
+            publishing), or import/export Git-synced JSON.
           </p>
         </div>
 
@@ -308,7 +308,7 @@ export const CurriculumManagementPage: React.FC = () => {
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/20 text-white border border-white/15 cursor-pointer"
           >
             <FileJson className="w-4 h-4" />
-            Importar JSON
+            Import JSON
           </button>
           <button
             type="button"
@@ -319,7 +319,7 @@ export const CurriculumManagementPage: React.FC = () => {
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-white text-[#061734] hover:bg-sky-50 shadow-md cursor-pointer"
           >
             <Sparkles className="w-4 h-4 text-[#0d3471]" />
-            Cargar Booklet / Planificación con IA
+            Upload Booklet / Syllabus with AI
           </button>
         </div>
       </div>
@@ -333,7 +333,7 @@ export const CurriculumManagementPage: React.FC = () => {
       {isLoading ? (
         <div className="py-16 flex flex-col items-center justify-center gap-3 text-slate-500">
           <LoadingSpinner size="lg" />
-          <p className="text-xs font-semibold">Cargando catálogo curricular...</p>
+          <p className="text-xs font-semibold">Loading curriculum catalogue...</p>
         </div>
       ) : (
         <>
@@ -341,7 +341,7 @@ export const CurriculumManagementPage: React.FC = () => {
           <section data-tour="curr-profiles" className="space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-bold text-slate-900">
-                Perfiles curriculares activos ({profilesData.length})
+                Active curriculum profiles ({profilesData.length})
               </h2>
               <button
                 type="button"
@@ -349,7 +349,7 @@ export const CurriculumManagementPage: React.FC = () => {
                 className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
-                Actualizar
+                Refresh
               </button>
             </div>
 
@@ -357,10 +357,11 @@ export const CurriculumManagementPage: React.FC = () => {
               <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center space-y-2">
                 <BookOpen className="w-8 h-8 text-slate-400 mx-auto" />
                 <p className="text-sm font-bold text-slate-800">
-                  Aún no hay perfiles curriculares cargados
+                  No curriculum profiles uploaded yet
                 </p>
                 <p className="text-xs text-slate-500">
-                  Sube tu primer booklet PDF o importa un archivo JSON para empezar.
+                  Upload your first PDF booklet or import a JSON file to get
+                  started.
                 </p>
               </div>
             ) : (
@@ -388,7 +389,7 @@ export const CurriculumManagementPage: React.FC = () => {
                       <div className="mt-3 grid grid-cols-3 gap-2 text-center">
                         <div className="rounded-xl bg-slate-50 border border-slate-100 py-2">
                           <span className="text-[10px] uppercase font-bold text-slate-400 block">
-                            Unidades
+                            Units
                           </span>
                           <strong className="text-sm text-slate-900">
                             {unitsCount}
@@ -396,7 +397,7 @@ export const CurriculumManagementPage: React.FC = () => {
                         </div>
                         <div className="rounded-xl bg-slate-50 border border-slate-100 py-2">
                           <span className="text-[10px] uppercase font-bold text-slate-400 block">
-                            Ítems
+                            Items
                           </span>
                           <strong className="text-sm text-slate-900">
                             {itemsCount}
@@ -404,10 +405,10 @@ export const CurriculumManagementPage: React.FC = () => {
                         </div>
                         <div className="rounded-xl bg-slate-50 border border-slate-100 py-2">
                           <span className="text-[10px] uppercase font-bold text-slate-400 block">
-                            Edad
+                            Age
                           </span>
                           <strong className="text-sm text-slate-900">
-                            {profile.age_min}–{profile.age_max} años
+                            {profile.age_min}–{profile.age_max} yrs
                           </strong>
                         </div>
                       </div>
@@ -422,8 +423,8 @@ export const CurriculumManagementPage: React.FC = () => {
                       >
                         <Pencil className="w-3.5 h-3.5" />
                         {loadingEditId === profile.id
-                          ? 'Abriendo...'
-                          : 'Editar a mano'}
+                          ? 'Opening...'
+                          : 'Edit manually'}
                       </button>
                       <button
                         type="button"
@@ -434,7 +435,7 @@ export const CurriculumManagementPage: React.FC = () => {
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-[#0d3471]/10 text-[#0d3471] hover:bg-[#0d3471]/15 cursor-pointer"
                       >
                         <Upload className="w-3.5 h-3.5" />
-                        Actualizar con archivos (IA)
+                        Update with files (AI)
                       </button>
                       <button
                         type="button"
@@ -444,8 +445,8 @@ export const CurriculumManagementPage: React.FC = () => {
                       >
                         <Download className="w-3.5 h-3.5" />
                         {exportingId === profile.id
-                          ? 'Exportando...'
-                          : 'Exportar JSON'}
+                          ? 'Exporting...'
+                          : 'Export JSON'}
                       </button>
                     </div>
                   </div>
@@ -457,15 +458,14 @@ export const CurriculumManagementPage: React.FC = () => {
           {/* Recent Ingestion Jobs */}
           <section data-tour="curr-jobs" className="space-y-3">
             <h2 className="text-sm font-bold text-slate-900">
-              Importaciones recientes ({jobs.length})
+              Recent imports ({jobs.length})
             </h2>
 
             {jobs.length === 0 ? (
               <div className="rounded-2xl border border-slate-200 bg-white p-6 text-xs text-slate-500 flex items-center gap-2.5">
                 <Clock className="w-4 h-4 text-slate-400" />
-                No hay importaciones con IA registradas todavía. Cuando subas
-                documentos aparecerán aquí para retomar la revisión en cualquier
-                momento.
+                No AI imports recorded yet. When you upload documents they will
+                appear here so you can resume reviewing at any time.
               </div>
             ) : (
               <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-xs">
@@ -473,11 +473,11 @@ export const CurriculumManagementPage: React.FC = () => {
                   <table className="w-full text-left text-xs">
                     <thead className="bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500 border-b border-slate-200">
                       <tr>
-                        <th className="px-4 py-3 font-bold">Perfil</th>
-                        <th className="px-4 py-3 font-bold">Estado</th>
-                        <th className="px-4 py-3 font-bold">Documentos</th>
-                        <th className="px-4 py-3 font-bold">Autor / Fecha</th>
-                        <th className="px-4 py-3 font-bold text-right">Acción</th>
+                        <th className="px-4 py-3 font-bold">Profile</th>
+                        <th className="px-4 py-3 font-bold">Status</th>
+                        <th className="px-4 py-3 font-bold">Documents</th>
+                        <th className="px-4 py-3 font-bold">Author / Date</th>
+                        <th className="px-4 py-3 font-bold text-right">Action</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -490,7 +490,7 @@ export const CurriculumManagementPage: React.FC = () => {
                                 {job.target_profile_code}
                               </span>
                               <span className="ml-2 text-[10px] uppercase font-semibold text-slate-500">
-                                {job.mode === 'update' ? 'actualización' : 'nuevo'}
+                                {job.mode === 'update' ? 'update' : 'new'}
                               </span>
                             </td>
                             <td className="px-4 py-3">
@@ -504,17 +504,17 @@ export const CurriculumManagementPage: React.FC = () => {
                               </span>
                               {job.warnings_count > 0 && (
                                 <span className="ml-1.5 text-[10px] font-semibold text-amber-700">
-                                  ({job.warnings_count} avisos)
+                                  ({job.warnings_count} warnings)
                                 </span>
                               )}
                             </td>
                             <td className="px-4 py-3 text-slate-600">
-                              {job.source_files_meta.length} archivo(s)
+                              {job.source_files_meta.length} file(s)
                             </td>
                             <td className="px-4 py-3 text-slate-500">
-                              <div>{job.created_by_name || 'Dirección'}</div>
+                              <div>{job.created_by_name || 'Management'}</div>
                               <div className="text-[10px]">
-                                {new Date(job.created_at).toLocaleString('es-ES')}
+                                {new Date(job.created_at).toLocaleString('en-GB')}
                               </div>
                             </td>
                             <td className="px-4 py-3 text-right">
@@ -524,11 +524,11 @@ export const CurriculumManagementPage: React.FC = () => {
                                 className="px-3 py-1.5 rounded-lg text-xs font-bold text-[#0d3471] bg-[#0d3471]/10 hover:bg-[#0d3471]/15 cursor-pointer"
                               >
                                 {job.status === 'ready_for_review'
-                                  ? 'Revisar borrador'
+                                  ? 'Review draft'
                                   : job.status === 'queued' ||
                                       job.status === 'processing'
-                                    ? 'Ver progreso'
-                                    : 'Ver detalle'}
+                                    ? 'View progress'
+                                    : 'View details'}
                               </button>
                             </td>
                           </tr>

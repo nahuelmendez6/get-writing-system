@@ -233,14 +233,14 @@ export const aiEvaluationService = {
       correctionMode: data.correction_mode,
       aiConfidence: data.ai_detection?.is_likely_ai ? 85 : 95,
       reviewedByTeacher: false,
-      teacherNotes: `Evaluación generada con plantilla calibrada por ${data.token_usage?.model_name || 'IA Engine'}. Tokens: ${data.token_usage?.total_tokens || 0}. ZDR verificado: ${data.zdr_enforced ? 'Sí' : 'No'}.`,
+      teacherNotes: `Assessment generated with calibrated template by ${data.token_usage?.model_name || 'AI Engine'}. Tokens: ${data.token_usage?.total_tokens || 0}. ZDR verified: ${data.zdr_enforced ? 'Yes' : 'No'}.`,
       changeLog: [
         {
           id: `chg-${Date.now()}-ai`,
           timestamp: new Date().toISOString(),
           category: 'score',
           author: `AI Engine (${data.token_usage?.model_name || 'LangGraph'})`,
-          description: `Evaluación calibrada completada en ${data.execution_time_seconds}s. Total Cambridge: ${totalMarks}/20. Calificación: ${overallGrade}/10.`,
+          description: `Calibrated assessment completed in ${data.execution_time_seconds}s. Cambridge Total: ${totalMarks}/20. Grade: ${overallGrade}/10.`,
           newValue: `${totalMarks}/20`,
         },
       ],

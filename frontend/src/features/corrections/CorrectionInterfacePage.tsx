@@ -130,7 +130,7 @@ export const CorrectionInterfacePage: React.FC = () => {
       <div className="text-center py-12">
         <p className="text-sm text-slate-500">Submission not found.</p>
         <Button variant="outline" size="sm" onClick={() => navigate(-1)} className="mt-3">
-          Volver
+          Back
         </Button>
       </div>
     );
@@ -150,14 +150,14 @@ export const CorrectionInterfacePage: React.FC = () => {
           <Clock className="w-8 h-8" />
         </div>
         <h2 className="text-2xl font-bold text-slate-900">
-          Redacción en Proceso de Corrección
+          Essay Under Review
         </h2>
         <p className="text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
-          Tu entrega para <strong>"{submission.assignmentTitle}"</strong> ha sido recibida. El docente está revisando la propuesta de la IA y asignando las bandas Cambridge definitivas.
+          Your submission for <strong>"{submission.assignmentTitle}"</strong> has been received. Your teacher is reviewing the AI draft and assigning the final Cambridge bands.
         </p>
         <div className="pt-4">
           <Button variant="outline" size="sm" onClick={() => navigate('/dashboard')}>
-            Volver al Panel
+            Back to Dashboard
           </Button>
         </div>
       </div>
@@ -188,8 +188,8 @@ export const CorrectionInterfacePage: React.FC = () => {
     setIsPromptSelectorOpen(false);
     showToast(
       'success',
-      'Corrección Calibrada Completada',
-      `Evaluación recalculada aplicando estrictamente las condiciones departamentales de ${config.name}.`
+      'Calibrated Marking Complete',
+      `Assessment recalculated strictly applying the departmental rules for ${config.name}.`
     );
   };
 
@@ -206,7 +206,7 @@ export const CorrectionInterfacePage: React.FC = () => {
       scores,
     });
     reloadAll();
-    showToast('success', 'Borrador Guardado', 'Puntuaciones y comentarios del profesor actualizados.');
+    showToast('success', 'Draft Saved', 'Teacher scores and comments have been updated.');
   };
 
   // Teacher Approves correction
@@ -214,7 +214,7 @@ export const CorrectionInterfacePage: React.FC = () => {
     handleSaveTeacherDraft();
     mockCorrectionService.approveCorrection(submission.id, teacherNotes);
     reloadAll();
-    showToast('success', 'Corrección Validada', 'Rúbrica aprobada. Ya está lista para ser publicada al alumno.');
+    showToast('success', 'Marking Validated', 'Rubric approved. Ready to publish to the student.');
   };
 
   // Teacher Approves and advances to Next Submission in series
@@ -222,7 +222,7 @@ export const CorrectionInterfacePage: React.FC = () => {
     handleApproveCorrection();
     if (nextSubmission) {
       navigate(`/corrections/${nextSubmission.id}`);
-      showToast('info', 'Siguiente Redacción', `Cargando redacción de ${nextSubmission.studentName}.`);
+      showToast('info', 'Next Essay', `Loading submission by ${nextSubmission.studentName}.`);
     }
   };
 
@@ -231,30 +231,30 @@ export const CorrectionInterfacePage: React.FC = () => {
     handleSaveTeacherDraft();
     mockCorrectionService.publishCorrection(submission.id);
     reloadAll();
-    showToast('success', 'Corrección Publicada', 'El alumno ya puede acceder a sus notas y feedback oficiales de Cambridge.');
+    showToast('success', 'Marking Published', 'The student can now view their official Cambridge marks and feedback.');
   };
 
   // Teacher Rejects / Requests Revision
   const handleRejectCorrection = () => {
-    const reason = prompt('Indica las correcciones que debe realizar el alumno:') || 'Por favor revisa la longitud mínima y el desarrollo de todos los puntos del enunciado.';
+    const reason = prompt('Specify the revisions the student needs to make:') || 'Please review the minimum word count and develop all prompt points thoroughly.';
     mockCorrectionService.rejectCorrection(submission.id, reason);
     reloadAll();
-    showToast('warning', 'Revisión Solicitada', 'Redacción marcada como "Needs Revision".');
+    showToast('warning', 'Revision Requested', 'Submission marked as "Needs Revision".');
   };
 
   // One-click Accept Mistake
   const handleAcceptMistake = (mistakeId: string) => {
     mockCorrectionService.acceptMistake(submission.id, mistakeId);
     reloadAll();
-    showToast('success', 'Sugerencia Aceptada', 'La corrección lingüística ha sido validada.');
+    showToast('success', 'Suggestion Accepted', 'The language correction has been validated.');
   };
 
   // One-click Reject Mistake (False positive)
   const handleRejectMistake = (mistakeId: string) => {
-    const reason = prompt('Motivo del descarte (opcional):', 'Falso positivo de la IA / Criterio docente') || 'Falso positivo de la IA';
+    const reason = prompt('Reason for dismissing (optional):', 'AI false positive / Teacher judgement') || 'AI false positive';
     mockCorrectionService.rejectMistake(submission.id, mistakeId, reason);
     reloadAll();
-    showToast('info', 'Sugerencia Descartada', 'Marcado como falso positivo; el texto original del alumno se mantiene.');
+    showToast('info', 'Suggestion Dismissed', 'Marked as a false positive; the student\'s original wording is preserved.');
   };
 
   // Save OCR text correction
@@ -262,24 +262,24 @@ export const CorrectionInterfacePage: React.FC = () => {
     mockCorrectionService.updateExtractedText(submission.id, ocrEditText);
     reloadAll();
     setIsOcrEditModalOpen(false);
-    showToast('success', 'Transcripción OCR Corregida', 'Texto manuscrito actualizado sin penalizar al alumno por errores de reconocimiento.');
+    showToast('success', 'OCR Transcription Updated', 'Handwritten text updated without penalising the student for recognition errors.');
   };
 
   // Mistake management modal
   const handleSaveMistake = (data: Omit<Mistake, 'id'>, editId?: string) => {
     if (editId) {
       mockCorrectionService.updateMistake(submission.id, editId, data);
-      showToast('info', 'Observación Actualizada', 'Nota de corrección guardada.');
+      showToast('info', 'Observation Updated', 'Correction note saved.');
     } else {
       mockCorrectionService.addMistake(submission.id, data);
-      showToast('success', 'Observación Añadida', 'Nueva nota registrada por el docente.');
+      showToast('success', 'Observation Added', 'New note logged by the teacher.');
     }
     reloadAll();
   };
 
   const handleDeleteMistake = (mistakeId: string) => {
     mockCorrectionService.deleteMistake(submission.id, mistakeId);
-    showToast('info', 'Observación Eliminada', 'Elemento retirado.');
+    showToast('info', 'Observation Deleted', 'Item removed.');
     reloadAll();
   };
 
@@ -338,17 +338,17 @@ export const CorrectionInterfacePage: React.FC = () => {
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-[#0d3471] transition-colors cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
-          <span>Volver a la bandeja de redacciones</span>
+          <span>Back to submissions inbox</span>
         </button>
 
         {/* Serial Correction Bar */}
         {isTeacherOrAdmin && groupSubmissions.length > 1 && (
           <div className="flex items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200">
             <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-              Corrección en Serie:
+              Batch Marking:
             </span>
             <span className="text-xs font-extrabold text-[#0d3471]">
-              {currentSubIndex + 1} de {groupSubmissions.length}
+              {currentSubIndex + 1} of {groupSubmissions.length}
             </span>
             <div className="flex items-center gap-1 ml-1 border-l border-slate-200 pl-2">
               <button
@@ -358,7 +358,7 @@ export const CorrectionInterfacePage: React.FC = () => {
                 className={`p-1 rounded-lg transition-colors cursor-pointer ${
                   prevSubmission ? 'hover:bg-slate-200 text-slate-700' : 'text-slate-300 cursor-not-allowed'
                 }`}
-                title="Redacción anterior del grupo"
+                title="Previous essay in group"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
@@ -369,7 +369,7 @@ export const CorrectionInterfacePage: React.FC = () => {
                 className={`p-1 rounded-lg transition-colors cursor-pointer ${
                   nextSubmission ? 'hover:bg-slate-200 text-slate-700' : 'text-slate-300 cursor-not-allowed'
                 }`}
-                title="Siguiente redacción del grupo"
+                title="Next essay in group"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -382,20 +382,20 @@ export const CorrectionInterfacePage: React.FC = () => {
           {submission.submissionType === 'handwritten' && (
             <span className="text-xs font-semibold text-slate-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-full flex items-center gap-1">
               <ImageIcon className="w-3.5 h-3.5 text-amber-600" />
-              <span>Manuscrito Digitalizado</span>
+              <span>Digitised Manuscript</span>
             </span>
           )}
         </div>
       </div>
 
-      {/* Task Prompt / Enunciado Card (Indispensable para valorar Content) */}
+      {/* Task Prompt Card (Essential for assessing Content) */}
       {assignment && (
         <div className="bg-white rounded-3xl p-5 border border-slate-200/90 shadow-2xs space-y-3">
           <div className="flex items-center justify-between pb-2 border-b border-slate-100">
             <div className="flex items-center gap-2">
               <BookOpen className="w-4 h-4 text-[#0d3471]" />
               <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900">
-                Enunciado de la Tarea & Requisitos de Content ({assignment.writingType} • Nivel {assignment.cefrLevel})
+                Task Prompt & Content Requirements ({assignment.writingType} • Level {assignment.cefrLevel})
               </h2>
             </div>
             <button
@@ -403,7 +403,7 @@ export const CorrectionInterfacePage: React.FC = () => {
               onClick={() => setIsPromptExpanded(!isPromptExpanded)}
               className="text-xs font-semibold text-[#0d3471] hover:underline cursor-pointer"
             >
-              {isPromptExpanded ? 'Ocultar enunciado' : 'Ver enunciado completo'}
+              {isPromptExpanded ? 'Hide prompt' : 'View full prompt'}
             </button>
           </div>
 
@@ -416,19 +416,19 @@ export const CorrectionInterfacePage: React.FC = () => {
 
               <div className="md:col-span-4 space-y-2">
                 <div className="p-3 bg-blue-50/60 rounded-2xl border border-blue-100 space-y-1">
-                  <span className="font-bold text-[#0d3471] block">Puntos Clave a Valorar (Content):</span>
+                  <span className="font-bold text-[#0d3471] block">Key Points to Assess (Content):</span>
                   <ul className="space-y-1 text-slate-700 text-[11px]">
                     <li className="flex items-start gap-1.5">
                       <span className="text-[#0d3471] font-bold">1.</span>
-                      <span>Respuestas a los puntos y notas del enunciado.</span>
+                      <span>Addresses all prompt points and notes.</span>
                     </li>
                     <li className="flex items-start gap-1.5">
                       <span className="text-[#0d3471] font-bold">2.</span>
-                      <span>Lector meta plenamente informado (Target Reader).</span>
+                      <span>Target reader is fully informed.</span>
                     </li>
                     <li className="flex items-start gap-1.5">
                       <span className="text-[#0d3471] font-bold">3.</span>
-                      <span>Longitud requerida: <strong>{minWords} - {maxWords} palabras</strong>.</span>
+                      <span>Required length: <strong>{minWords} - {maxWords} words</strong>.</span>
                     </li>
                   </ul>
                 </div>
@@ -436,7 +436,7 @@ export const CorrectionInterfacePage: React.FC = () => {
                 {/* Content Checklist if available */}
                 {evaluation?.contentChecklist && evaluation.contentChecklist.length > 0 && (
                   <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-200 text-[11px] space-y-1">
-                    <span className="font-bold text-slate-700 block">Checklist de Puntos:</span>
+                    <span className="font-bold text-slate-700 block">Points Checklist:</span>
                     {evaluation.contentChecklist.map(pt => (
                       <div key={pt.id} className="flex items-center gap-1.5 text-slate-600">
                         {pt.covered ? (
@@ -463,11 +463,11 @@ export const CorrectionInterfacePage: React.FC = () => {
           <AlertTriangle className="w-5 h-5 text-[#c81414] flex-shrink-0 mt-0.5" />
           <div className="space-y-0.5 text-xs">
             <h4 className="font-extrabold text-[#c81414]">
-              Aviso Automático de Longitud: Muy por debajo del mínimo obligatorio
+              Automatic Length Warning: Well below the required minimum
             </h4>
             <p className="leading-relaxed">
-              El alumno ha redactado <strong>{wordCount} palabras</strong> (el mínimo reglamentario es de <strong>{minWords} palabras</strong>).
-              En los exámenes de Cambridge, un defecto grave de longitud impide desarrollar los puntos del enunciado y penaliza severamente el criterio de <strong>Content</strong> (generalmente acotado a Banda 1 o 2).
+              The student has written <strong>{wordCount} words</strong> (the required minimum is <strong>{minWords} words</strong>).
+              In Cambridge exams, a severe shortage of words prevents full development of the prompt points and heavily penalises <strong>Content</strong> (typically capped at Band 1 or 2).
             </p>
           </div>
         </div>
@@ -476,7 +476,7 @@ export const CorrectionInterfacePage: React.FC = () => {
         <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 flex items-start gap-2.5 text-xs">
           <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
           <div>
-            <strong>Aviso de Longitud:</strong> El texto cuenta con {wordCount} palabras, por debajo del mínimo recomendado ({minWords} palabras). Comprueba si todos los puntos de la tarea han sido cubiertos con suficiente justificación.
+            <strong>Length Warning:</strong> The text contains {wordCount} words, below the recommended minimum ({minWords} words). Check whether all task points have been covered with adequate justification.
           </div>
         </div>
       )}
@@ -484,12 +484,12 @@ export const CorrectionInterfacePage: React.FC = () => {
         <div className="p-3.5 rounded-2xl bg-blue-50 border border-blue-200 text-blue-900 flex items-start gap-2.5 text-xs">
           <HelpCircle className="w-4 h-4 text-[#0d3471] flex-shrink-0 mt-0.5" />
           <div>
-            <strong>Nota de Longitud:</strong> El texto ({wordCount} palabras) supera el límite sugerido ({maxWords} palabras). En Cambridge no se descuentan puntos automáticamente por exceso de palabras, salvo que afecte negativamente a la concisión o a la organización.
+            <strong>Length Note:</strong> The text ({wordCount} words) exceeds the suggested limit ({maxWords} words). Cambridge does not automatically deduct marks for exceeding the word count, unless it negatively impacts conciseness or organisation.
           </div>
         </div>
       )}
 
-      {/* Calibrated Prompt Engine Control Panel (Prompts FIRST & CAE) */}
+      {/* Calibrated Prompt Engine Control Panel (FIRST & CAE Prompts) */}
       {isTeacherOrAdmin && (
         <div className="bg-gradient-to-r from-slate-900 via-[#0d3471] to-slate-900 text-white rounded-3xl p-5 shadow-sm space-y-4 border border-blue-900/50">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/10">
@@ -500,14 +500,14 @@ export const CorrectionInterfacePage: React.FC = () => {
               <div>
                 <div className="flex items-center gap-2">
                   <h3 className="text-sm font-extrabold tracking-wide text-white">
-                    Modalidad de Corrección Calibrada (Prompts FIRST & CAE)
+                    Calibrated Marking Mode (FIRST & CAE Prompts)
                   </h3>
                   <span className="text-[10px] font-bold bg-amber-400 text-slate-950 px-2 py-0.5 rounded-full uppercase">
-                    Normativa Oficial
+                    Official Guidelines
                   </span>
                 </div>
                 <p className="text-xs text-blue-100/80">
-                  Selecciona la tipología textual para aplicar estrictamente los guardarraíles, códigos departamentales y escala Max 4.
+                  Select the text type to strictly enforce guardrails, departmental codes, and the Max 4 scale.
                 </p>
               </div>
             </div>
@@ -519,7 +519,7 @@ export const CorrectionInterfacePage: React.FC = () => {
                 className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white/15 hover:bg-white/25 text-white transition-all flex items-center gap-1.5 cursor-pointer border border-white/20"
               >
                 <Layers className="w-3.5 h-3.5" />
-                <span>{isPromptSelectorOpen ? 'Ocultar Opciones' : 'Cambiar Modalidad / Prompt'}</span>
+                <span>{isPromptSelectorOpen ? 'Hide Options' : 'Change Mode / Prompt'}</span>
               </button>
               <Button
                 size="sm"
@@ -529,7 +529,7 @@ export const CorrectionInterfacePage: React.FC = () => {
                 className="bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs py-1.5 shadow-md border-0"
               >
                 <Sparkles className="w-3.5 h-3.5 mr-1" />
-                {isProcessingAI ? 'Evaluando...' : 'Ejecutar Corrección IA'}
+                {isProcessingAI ? 'Evaluating...' : 'Run AI Marking'}
               </Button>
             </div>
           </div>
@@ -539,7 +539,7 @@ export const CorrectionInterfacePage: React.FC = () => {
             const activeConfig = CALIBRATED_PROMPTS[selectedPromptMode] || CALIBRATED_PROMPTS['b2_essay'];
             return (
               <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span className="text-blue-200 font-semibold">Prompt Activo:</span>
+                <span className="text-blue-200 font-semibold">Active Prompt:</span>
                 <span className="font-extrabold bg-blue-500/20 text-white border border-blue-400/30 px-2.5 py-1 rounded-xl">
                   {activeConfig.name}
                 </span>
@@ -547,7 +547,7 @@ export const CorrectionInterfacePage: React.FC = () => {
                   {activeConfig.wordRange}
                 </span>
                 <span className="bg-amber-400/20 text-amber-200 border border-amber-300/30 px-2.5 py-1 rounded-xl font-bold">
-                  Escala Máx 4/5
+                  Max 4/5 Scale
                 </span>
                 {activeConfig.formalWall && (
                   <span className="bg-rose-500/20 text-rose-200 border border-rose-400/30 px-2 py-0.5 rounded-lg text-[11px] font-bold">
@@ -568,7 +568,7 @@ export const CorrectionInterfacePage: React.FC = () => {
             <div className="pt-3 border-t border-white/10 space-y-4">
               {/* Level Tabs */}
               <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-blue-200 mr-1">Nivel Cambridge:</span>
+                <span className="text-xs font-bold text-blue-200 mr-1">Cambridge Level:</span>
                 <button
                   type="button"
                   onClick={() => {
@@ -642,7 +642,7 @@ export const CorrectionInterfacePage: React.FC = () => {
                   className="bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs py-2 shadow-md border-0"
                 >
                   <Sparkles className="w-4 h-4 mr-1.5" />
-                  {isProcessingAI ? 'Procesando Corrección...' : 'Aplicar y Evaluar con este Prompt'}
+                  {isProcessingAI ? 'Processing Marking...' : 'Apply & Evaluate with This Prompt'}
                 </Button>
               </div>
             </div>
@@ -672,12 +672,12 @@ export const CorrectionInterfacePage: React.FC = () => {
 
           <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500">
             <div className="bg-slate-50 border border-slate-100 px-3 py-1.5 rounded-xl">
-              <span className="text-[10px] uppercase font-bold text-slate-400 block">Longitud</span>
-              <span className="font-bold text-slate-800">{submission.wordCount} palabras</span>
+              <span className="text-[10px] uppercase font-bold text-slate-400 block">Length</span>
+              <span className="font-bold text-slate-800">{submission.wordCount} words</span>
             </div>
             <div className="bg-slate-50 border border-slate-100 px-3 py-1.5 rounded-xl">
-              <span className="text-[10px] uppercase font-bold text-slate-400 block">Fecha</span>
-              <span className="font-bold text-slate-800">{new Date(submission.submittedAt).toLocaleDateString()}</span>
+              <span className="text-[10px] uppercase font-bold text-slate-400 block">Date</span>
+              <span className="font-bold text-slate-800">{new Date(submission.submittedAt).toLocaleDateString('en-GB')}</span>
             </div>
 
             {/* Official Cambridge Score Header Badge */}
@@ -697,7 +697,7 @@ export const CorrectionInterfacePage: React.FC = () => {
                 icon={<Eye className="w-3.5 h-3.5 text-[#0d3471]" />}
                 className="text-xs py-1.5"
               >
-                Vista Alumno
+                Student View
               </Button>
             )}
           </div>
@@ -715,7 +715,7 @@ export const CorrectionInterfacePage: React.FC = () => {
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                 }`}
               >
-                Vista Estándar
+                Standard View
               </button>
               <button
                 onClick={() => setViewMode('split')}
@@ -726,7 +726,7 @@ export const CorrectionInterfacePage: React.FC = () => {
                 }`}
               >
                 <Columns className="w-3.5 h-3.5" />
-                <span>Foto y Transcripción Lado a Lado (Split View)</span>
+                <span>Side-by-Side Photo & Transcription (Split View)</span>
               </button>
             </div>
 
@@ -741,7 +741,7 @@ export const CorrectionInterfacePage: React.FC = () => {
                 icon={<Edit3 className="w-3.5 h-3.5 text-amber-600" />}
                 className="text-xs py-1 text-slate-700 bg-amber-50/50 hover:bg-amber-100/50 border-amber-200"
               >
-                Corregir Lectura OCR Manuscrita
+                Fix Handwritten OCR Reading
               </Button>
             )}
           </div>
@@ -755,7 +755,7 @@ export const CorrectionInterfacePage: React.FC = () => {
             <div className="flex items-center gap-2">
               <Columns className="w-4 h-4 text-[#0d3471]" />
               <h3 className="text-sm font-bold text-slate-900">
-                Verificación Visual: Cuaderno Original Manuscrito vs Transcripción
+                Visual Verification: Original Handwritten Notebook vs Transcription
               </h3>
             </div>
             <div className="flex items-center gap-2">
@@ -764,7 +764,7 @@ export const CorrectionInterfacePage: React.FC = () => {
                   type="button"
                   onClick={() => setImageZoom(Math.max(60, imageZoom - 20))}
                   className="p-1 hover:bg-white rounded transition-colors text-slate-600 cursor-pointer"
-                  title="Alejar imagen"
+                  title="Zoom out"
                 >
                   <ZoomOut className="w-3.5 h-3.5" />
                 </button>
@@ -773,7 +773,7 @@ export const CorrectionInterfacePage: React.FC = () => {
                   type="button"
                   onClick={() => setImageZoom(Math.min(200, imageZoom + 20))}
                   className="p-1 hover:bg-white rounded transition-colors text-slate-600 cursor-pointer"
-                  title="Acercar imagen"
+                  title="Zoom in"
                 >
                   <ZoomIn className="w-3.5 h-3.5" />
                 </button>
@@ -781,7 +781,7 @@ export const CorrectionInterfacePage: React.FC = () => {
                   type="button"
                   onClick={() => setImageZoom(100)}
                   className="p-1 hover:bg-white rounded transition-colors text-slate-600 cursor-pointer"
-                  title="Restablecer zoom"
+                  title="Reset zoom"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                 </button>
@@ -790,7 +790,7 @@ export const CorrectionInterfacePage: React.FC = () => {
                 onClick={() => setViewMode('standard')}
                 className="text-xs text-[#0d3471] font-semibold hover:underline cursor-pointer ml-2"
               >
-                Cerrar Split
+                Close Split
               </button>
             </div>
           </div>
@@ -800,7 +800,7 @@ export const CorrectionInterfacePage: React.FC = () => {
             <div className="rounded-2xl border border-slate-200 bg-slate-900/5 p-3 flex flex-col items-center justify-center min-h-[500px] max-h-[650px] overflow-auto">
               <img
                 src={submission.imageUrl}
-                alt="Manuscrito original del alumno"
+                alt="Student's original handwritten sheet"
                 style={{ transform: `scale(${imageZoom / 100})`, transformOrigin: 'top center' }}
                 className="max-w-full rounded-xl shadow-md border border-slate-300 transition-transform duration-200"
               />
@@ -811,10 +811,10 @@ export const CorrectionInterfacePage: React.FC = () => {
               <div>
                 <div className="flex items-center justify-between pb-2 mb-3 border-b border-slate-200">
                   <span className="text-xs font-bold text-slate-800">
-                    Transcripción Reconocida ({submission.wordCount} palabras)
+                    Recognised Transcription ({submission.wordCount} words)
                   </span>
                   <span className="text-[10px] text-slate-400">
-                    Haz clic en cualquier palabra resaltada para ver la sugerencia
+                    Click any highlighted word to view the suggestion
                   </span>
                 </div>
                 <div className="p-3 bg-white rounded-xl border border-slate-200/80 text-xs text-slate-800 leading-relaxed font-sans">
@@ -829,7 +829,7 @@ export const CorrectionInterfacePage: React.FC = () => {
 
               {isTeacherOrAdmin && (
                 <div className="mt-4 pt-3 border-t border-slate-200 flex items-center justify-between text-xs text-slate-600">
-                  <span>¿Alguna palabra fue mal leída por el OCR?</span>
+                  <span>Was any word misread by OCR?</span>
                   <Button
                     variant="outline"
                     size="sm"
@@ -839,7 +839,7 @@ export const CorrectionInterfacePage: React.FC = () => {
                     }}
                     className="text-xs"
                   >
-                    Editar Transcripción
+                    Edit Transcription
                   </Button>
                 </div>
               )}
@@ -860,12 +860,12 @@ export const CorrectionInterfacePage: React.FC = () => {
               <div className="flex items-center gap-2">
                 <FileText className="w-4 h-4 text-[#0d3471]" />
                 <h3 className="text-sm font-bold text-slate-900">
-                  {submission.submissionType === 'handwritten' ? 'Texto Transcrito del Alumno (Interactivo)' : 'Redacción del Alumno (Interactiva)'}
+                  {submission.submissionType === 'handwritten' ? 'Student Transcribed Text (Interactive)' : 'Student Essay (Interactive)'}
                 </h3>
               </div>
               <div className="flex items-center gap-3 text-xs">
                 <span className="text-[11px] font-mono text-slate-400">
-                  {submission.wordCount} palabras
+                  {submission.wordCount} words
                 </span>
                 {submission.submissionType === 'handwritten' && isTeacherOrAdmin && (
                   <button
@@ -875,7 +875,7 @@ export const CorrectionInterfacePage: React.FC = () => {
                     }}
                     className="text-[#0d3471] hover:underline text-[11px] font-semibold cursor-pointer"
                   >
-                    Editar OCR
+                    Edit OCR
                   </button>
                 )}
               </div>
@@ -884,10 +884,10 @@ export const CorrectionInterfacePage: React.FC = () => {
             {/* Instruction badge for teacher */}
             <div className="p-2.5 rounded-xl bg-blue-50/70 text-[11px] text-[#0d3471] flex items-center justify-between">
               <span>
-                💡 <strong>Interactividad bidireccional:</strong> Haz clic en cualquier error resaltado para localizar su tarjeta de corrección y aceptarlo/descartarlo con 1 clic.
+                💡 <strong>Two-way interactivity:</strong> Click any highlighted error to locate its correction card and accept or dismiss it in 1 click.
               </span>
               <span className="text-[10px] font-bold text-slate-500 hidden sm:inline">
-                {evaluation?.mistakes?.length || 0} observaciones
+                {evaluation?.mistakes?.length || 0} observations
               </span>
             </div>
 
@@ -938,7 +938,7 @@ export const CorrectionInterfacePage: React.FC = () => {
               }`}
             >
               <Edit3 className="w-3.5 h-3.5" />
-              <span>Reescrituras Sugeridas</span>
+              <span>Suggested Rewrites</span>
             </button>
             <button
               type="button"
@@ -950,7 +950,7 @@ export const CorrectionInterfacePage: React.FC = () => {
               }`}
             >
               <Sparkles className="w-3.5 h-3.5" />
-              <span>Modelo Banda 5</span>
+              <span>Band 5 Model</span>
             </button>
             <button
               type="button"
@@ -962,7 +962,7 @@ export const CorrectionInterfacePage: React.FC = () => {
               }`}
             >
               <History className="w-3.5 h-3.5" />
-              <span>Auditoría IA ({precisionRate}%)</span>
+              <span>AI Audit ({precisionRate}%)</span>
             </button>
           </div>
 
@@ -973,18 +973,18 @@ export const CorrectionInterfacePage: React.FC = () => {
                 <div className="flex items-center gap-2">
                   <MessageSquare className="w-4 h-4 text-[#0d3471]" />
                   <h3 className="text-sm font-bold text-slate-900">
-                    Feedback Pedagógico Departamental (Sandwich Method)
+                    Departmental Pedagogical Feedback (Sandwich Method)
                   </h3>
                 </div>
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-[#0d3471] border border-blue-200">
-                  Estructura Departamental
+                  Departmental Structure
                 </span>
               </div>
 
               {/* General Feedback Box */}
               <div>
                 <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1.5">
-                  Resumen Pedagógico General:
+                  General Pedagogical Summary:
                 </label>
                 {isTeacherOrAdmin ? (
                   <textarea
@@ -992,7 +992,7 @@ export const CorrectionInterfacePage: React.FC = () => {
                     value={generalFeedback}
                     onChange={e => setGeneralFeedback(e.target.value)}
                     className="w-full p-3.5 text-xs rounded-2xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0d3471] bg-slate-50 text-slate-800 leading-relaxed font-sans"
-                    placeholder="Proporciona feedback cualitativo sobre el cumplimiento de la tarea y el impacto en el lector..."
+                    placeholder="Provide qualitative feedback on task fulfilment and impact on the target reader..."
                   />
                 ) : (
                   <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-800 leading-relaxed whitespace-pre-line font-sans">
@@ -1008,7 +1008,7 @@ export const CorrectionInterfacePage: React.FC = () => {
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-black uppercase text-emerald-800 tracking-wide flex items-center gap-1.5">
                       <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                      Top Bread: Fortalezas & Elogios
+                      Top Bread: Strengths & Praise
                     </span>
                   </div>
                   <ul className="space-y-1 text-xs text-emerald-950">
@@ -1019,7 +1019,7 @@ export const CorrectionInterfacePage: React.FC = () => {
                       </li>
                     ))}
                     {recommendations.length === 0 && (
-                      <li className="text-slate-500 italic">No se han registrado fortalezas específicas.</li>
+                      <li className="text-slate-500 italic">No specific strengths recorded yet.</li>
                     )}
                   </ul>
                 </div>
@@ -1029,7 +1029,7 @@ export const CorrectionInterfacePage: React.FC = () => {
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-black uppercase text-amber-800 tracking-wide flex items-center gap-1.5">
                       <Lightbulb className="w-4 h-4 text-amber-600" />
-                      The Filling: Áreas Prioritarias de Mejora & Upgrades
+                      The Filling: Priority Areas for Improvement & Upgrades
                     </span>
                   </div>
                   <ul className="space-y-1.5 text-xs text-amber-950">
@@ -1064,7 +1064,7 @@ export const CorrectionInterfacePage: React.FC = () => {
                             handleAddRecommendation();
                           }
                         }}
-                        placeholder="Añadir punto prioritario..."
+                        placeholder="Add priority point..."
                         className="flex-1 px-3 py-1.5 text-xs rounded-xl border border-amber-200 bg-white focus:outline-none text-slate-800"
                       />
                       <Button
@@ -1074,7 +1074,7 @@ export const CorrectionInterfacePage: React.FC = () => {
                         onClick={handleAddRecommendation}
                         className="text-xs py-1.5 bg-white text-amber-900 border-amber-300"
                       >
-                        Añadir
+                        Add
                       </Button>
                     </div>
                   )}
@@ -1085,14 +1085,14 @@ export const CorrectionInterfacePage: React.FC = () => {
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-black uppercase text-[#0d3471] tracking-wide flex items-center gap-1.5">
                       <Award className="w-4 h-4 text-[#0d3471]" />
-                      Bottom Bread: Meta de Nivel & Consejo Final
+                      Bottom Bread: Level-Up Goal & Final Advice
                     </span>
                   </div>
                   <p className="text-xs text-blue-950 font-medium leading-relaxed">
                     {evaluation?.c1LevelUpGoal || (
                       selectedExamLevel === 'C1'
-                        ? 'Meta C1: Incorporar al menos una inversión sintáctica formal ("Not only is this...", "Seldom do we see...") y erradicar todo uso del pronombre informal "you".'
-                        : 'Meta B2: Consolidar el uso de la voz pasiva, la pasiva impersonal ("It is said that...") y conectores formales de contraste.'
+                        ? 'C1 Goal: Incorporate at least one formal syntactic inversion ("Not only is this...", "Seldom do we see...") and eliminate all informal uses of the pronoun "you".'
+                        : 'B2 Goal: Consolidate the use of the passive voice, impersonal passives ("It is said that..."), and formal contrast linkers.'
                     )}
                   </p>
                 </div>
@@ -1101,7 +1101,7 @@ export const CorrectionInterfacePage: React.FC = () => {
                 {evaluation?.praiseHighlights && evaluation.praiseHighlights.length > 0 && (
                   <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
                     <span className="text-[11px] font-bold text-slate-700 block">
-                      Aciertos y Elogios Lingüísticos Destacados (✓):
+                      Highlighted Linguistic Strengths & Praise (✓):
                     </span>
                     <ul className="space-y-1 text-xs text-slate-800">
                       {evaluation.praiseHighlights.map((pr, i) => (
@@ -1118,13 +1118,13 @@ export const CorrectionInterfacePage: React.FC = () => {
               {isTeacherOrAdmin && (
                 <div className="pt-3 border-t border-slate-100">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
-                    Notas Internas Docentes (Privadas - Ocultas al alumno):
+                    Internal Teacher Notes (Private - Hidden from student):
                   </span>
                   <input
                     type="text"
                     value={teacherNotes}
                     onChange={e => setTeacherNotes(e.target.value)}
-                    placeholder="e.g. Moderación de banda según criterio del departamento..."
+                    placeholder="e.g. Band moderation per departmental criteria..."
                     className="w-full px-3 py-1.5 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:outline-none focus:bg-white text-slate-700 italic"
                   />
                 </div>
@@ -1132,18 +1132,18 @@ export const CorrectionInterfacePage: React.FC = () => {
             </div>
           )}
 
-          {/* Tab 2: Checklist Audit (Parámetros FCE / CAE) */}
+          {/* Tab 2: Checklist Audit (FCE / CAE Parameters) */}
           {activeAnalysisTab === 'checklist' && (
             <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <div className="flex items-center gap-2">
                   <ListChecks className="w-4 h-4 text-[#0d3471]" />
                   <h3 className="text-sm font-bold text-slate-900">
-                    Auditoría de Criterios Oficiales (Checklist Audit)
+                    Official Criteria Audit (Checklist Audit)
                   </h3>
                 </div>
                 <span className="text-xs font-bold text-slate-500">
-                  Nivel: {selectedExamLevel} ({selectedPromptMode})
+                  Level: {selectedExamLevel} ({selectedPromptMode})
                 </span>
               </div>
 
@@ -1151,62 +1151,62 @@ export const CorrectionInterfacePage: React.FC = () => {
                 {/* Word Count Audit */}
                 <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-slate-800">Conteo Exacto de Palabras</span>
+                    <span className="font-bold text-slate-800">Exact Word Count</span>
                     <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
                       isSeverelyShort ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'
                     }`}>
-                      {wordCount} palabras
+                      {wordCount} words
                     </span>
                   </div>
                   <p className="text-[11px] text-slate-500">
-                    Rango reglamentario: <strong>{minWords} - {maxWords} palabras</strong> (se descarta texto tachado).
+                    Required range: <strong>{minWords} - {maxWords} words</strong> (crossed-out text excluded).
                   </p>
                 </div>
 
                 {/* Tone & Contractions Audit */}
                 <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-slate-800">Tono Formal & Contracciones</span>
+                    <span className="font-bold text-slate-800">Formal Tone & Contractions</span>
                     <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
                       evaluation?.mistakes?.some(m => m.code?.includes('INF'))
                         ? 'bg-amber-100 text-amber-800'
                         : 'bg-emerald-100 text-emerald-800'
                     }`}>
-                      {evaluation?.mistakes?.some(m => m.code?.includes('INF')) ? 'Deslices Detectados' : 'Correcto'}
+                      {evaluation?.mistakes?.some(m => m.code?.includes('INF')) ? 'Slips Detected' : 'Passed'}
                     </span>
                   </div>
                   <p className="text-[11px] text-slate-500">
                     {CALIBRATED_PROMPTS[selectedPromptMode]?.formalWall
-                      ? 'The Formal Wall activa: Cero tolerancia a contracciones o pronombre directo "you".'
-                      : 'Registro informal/semi-formal apropiado para el género.'}
+                      ? 'The Formal Wall active: Zero tolerance for contractions or direct pronoun "you".'
+                      : 'Informal/semi-formal register appropriate for the genre.'}
                   </p>
                 </div>
 
                 {/* Paragraph Constraint */}
                 <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-slate-800">Restricción de Párrafos</span>
+                    <span className="font-bold text-slate-800">Paragraphing Constraint</span>
                     <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-100 text-[#0d3471]">
-                      Mínimo 2 oraciones/párrafo
+                      Min. 2 sentences/paragraph
                     </span>
                   </div>
                   <p className="text-[11px] text-slate-500">
-                    Organisation topeada a 2.0 si algún párrafo contiene una sola oración o run-ons comma-spliced.
+                    Organisation capped at 2.0 if any paragraph contains a single sentence or comma-spliced run-ons.
                   </p>
                 </div>
 
                 {/* Target Grammar Checklist */}
                 <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-slate-800">Estructuras Objetivo</span>
+                    <span className="font-bold text-slate-800">Target Structures</span>
                     <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-purple-100 text-purple-800">
                       {selectedExamLevel === 'C1' ? 'The Golden Ticket' : 'Target Grammar'}
                     </span>
                   </div>
                   <p className="text-[11px] text-slate-500">
                     {selectedExamLevel === 'C1'
-                      ? 'Intento de inversión sintáctica / estructuras complejas exigido para Banda 3+ en Language.'
-                      : 'Presencia verificada de pasiva, pasiva impersonal, relativas y condicionales.'}
+                      ? 'Attempted syntactic inversion / complex structures required for Band 3+ in Language.'
+                      : 'Verified presence of passives, impersonal passives, relative clauses, and conditionals.'}
                   </p>
                 </div>
               </div>
@@ -1215,7 +1215,7 @@ export const CorrectionInterfacePage: React.FC = () => {
               {evaluation?.checklistAudit && Object.keys(evaluation.checklistAudit).length > 0 && (
                 <div className="p-3.5 rounded-2xl bg-blue-50/50 border border-blue-100 space-y-2">
                   <span className="text-[11px] font-bold text-[#0d3471] block">
-                    Resultados del Checklist Departamental:
+                    Departmental Checklist Results:
                   </span>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                     {Object.entries(evaluation.checklistAudit).map(([key, val]) => (
@@ -1241,16 +1241,16 @@ export const CorrectionInterfacePage: React.FC = () => {
                 <div className="flex items-center gap-2">
                   <Edit3 className="w-4 h-4 text-[#0d3471]" />
                   <h3 className="text-sm font-bold text-slate-900">
-                    Reescrituras Sugeridas (Suggested Sentence Rewrites)
+                    Suggested Sentence Rewrites
                   </h3>
                 </div>
                 <span className="text-xs font-bold text-slate-500">
-                  Modelos de Reescritura {selectedExamLevel}
+                  {selectedExamLevel} Rewrite Models
                 </span>
               </div>
 
               <p className="text-xs text-slate-600 leading-relaxed">
-                Para oraciones con interferencia L1, sintaxis trabada o exceso de informalidad, la corrección inline mantiene la voz del alumno mientras que esta sección ofrece reescrituras limpias de nivel Cambridge para aprender:
+                For sentences with L1 interference, awkward syntax, or overly informal register, inline marking preserves the student's voice whilst this section offers clean Cambridge-level rewrites to learn from:
               </p>
 
               {evaluation?.suggestedRewrites && evaluation.suggestedRewrites.length > 0 ? (
@@ -1259,7 +1259,7 @@ export const CorrectionInterfacePage: React.FC = () => {
                     <div key={idx} className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
                       <div>
                         <span className="text-[10px] font-bold uppercase tracking-wider text-[#c81414] block">
-                          Oración Original con deslices:
+                          Original Sentence with Slips:
                         </span>
                         <p className="text-xs text-slate-800 line-through bg-rose-50/60 p-2 rounded-xl border border-rose-100 italic">
                           "{rw.original}"
@@ -1267,7 +1267,7 @@ export const CorrectionInterfacePage: React.FC = () => {
                       </div>
                       <div>
                         <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 block">
-                          Reescritura Pulida ({selectedExamLevel}):
+                          Polished Rewrite ({selectedExamLevel}):
                         </span>
                         <p className="text-xs text-emerald-950 font-medium bg-emerald-50/80 p-2 rounded-xl border border-emerald-200">
                           ✓ "{rw.suggestion}"
@@ -1280,7 +1280,7 @@ export const CorrectionInterfacePage: React.FC = () => {
                 <div className="space-y-3">
                   <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
                     <span className="text-[10px] font-bold uppercase tracking-wider text-[#c81414] block">
-                      Ejemplo de Reescritura ({selectedExamLevel}):
+                      Example Rewrite ({selectedExamLevel}):
                     </span>
                     <p className="text-xs text-slate-800 line-through bg-rose-50/60 p-2 rounded-xl border border-rose-100 italic">
                       "People is thinking that working at home have many good things."
@@ -1301,12 +1301,12 @@ export const CorrectionInterfacePage: React.FC = () => {
                 <div className="flex items-center gap-2">
                   <Sparkles className="w-4 h-4 text-[#0d3471]" />
                   <h3 className="text-sm font-bold text-slate-900">
-                    Versión Ejemplar Cambridge (Banda 5)
+                    Cambridge Exemplar Version (Band 5)
                   </h3>
                 </div>
                 {isTeacherOrAdmin && (
                   <span className="text-[10px] text-[#0d3471] font-bold bg-[#0d3471]/10 px-2 py-0.5 rounded border border-[#0d3471]/20">
-                    Editable por el docente
+                    Editable by teacher
                   </span>
                 )}
               </div>
@@ -1317,7 +1317,7 @@ export const CorrectionInterfacePage: React.FC = () => {
                   value={correctedText}
                   onChange={e => setCorrectedText(e.target.value)}
                   className="w-full p-4 text-xs font-sans rounded-2xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0d3471] bg-slate-50/50 text-slate-900 leading-relaxed font-medium"
-                  placeholder="Versión refinada demostrando descriptores de Banda 5..."
+                  placeholder="Refined version demonstrating Band 5 descriptors..."
                 />
               ) : (
                 <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 text-xs text-slate-900 whitespace-pre-line leading-relaxed font-sans">
@@ -1326,7 +1326,7 @@ export const CorrectionInterfacePage: React.FC = () => {
               )}
 
               <p className="text-[11px] text-slate-400 italic">
-                Nota: Esta versión ejemplar ilustra al estudiante cómo resolver la tarea alcanzando los descriptores de Banda 5 en vocabulario formal, organización y registro.
+                Note: This exemplar version shows the student how to complete the task whilst achieving Band 5 descriptors in formal vocabulary, organisation, and register.
               </p>
             </div>
           )}
@@ -1338,26 +1338,26 @@ export const CorrectionInterfacePage: React.FC = () => {
                 <div className="flex items-center gap-2">
                   <History className="w-4 h-4 text-[#0d3471]" />
                   <h3 className="text-sm font-bold text-slate-900">
-                    Registro de Modificaciones & Auditoría de Precisión IA
+                    Change Log & AI Accuracy Audit
                   </h3>
                 </div>
                 <span className="text-xs font-bold text-[#0d3471] bg-[#0d3471]/10 px-2.5 py-1 rounded-full">
-                  Precisión IA: {precisionRate}% de acierto
+                  AI Accuracy: {precisionRate}%
                 </span>
               </div>
 
               {/* Stats overview */}
               <div className="grid grid-cols-3 gap-3">
                 <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-100 text-center">
-                  <span className="text-[10px] font-bold uppercase text-emerald-800 block">Sugerencias Validadas</span>
+                  <span className="text-[10px] font-bold uppercase text-emerald-800 block">Validated Suggestions</span>
                   <span className="text-xl font-bold font-mono text-emerald-700">{acceptedMistakesCount}</span>
                 </div>
                 <div className="p-3 rounded-2xl bg-rose-50 border border-rose-100 text-center">
-                  <span className="text-[10px] font-bold uppercase text-rose-800 block">Falsos Positivos Descartados</span>
+                  <span className="text-[10px] font-bold uppercase text-rose-800 block">Dismissed False Positives</span>
                   <span className="text-xl font-bold font-mono text-[#c81414]">{rejectedMistakesCount}</span>
                 </div>
                 <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-center">
-                  <span className="text-[10px] font-bold uppercase text-slate-600 block">Banda Cambridge</span>
+                  <span className="text-[10px] font-bold uppercase text-slate-600 block">Cambridge Band</span>
                   <span className="text-xl font-bold font-mono text-[#0d3471]">{totalCambridgeMarks} / 20</span>
                 </div>
               </div>
@@ -1373,7 +1373,7 @@ export const CorrectionInterfacePage: React.FC = () => {
                       <div className="flex items-center justify-between">
                         <span className="font-bold text-slate-800">{entry.author}</span>
                         <span className="text-[10px] text-slate-400">
-                          {new Date(entry.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                          {new Date(entry.timestamp).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
                         </span>
                       </div>
                       <p className="text-slate-700 leading-relaxed">{entry.description}</p>
@@ -1381,7 +1381,7 @@ export const CorrectionInterfacePage: React.FC = () => {
                   ))
                 ) : (
                   <p className="text-xs text-slate-400 text-center py-4">
-                    Aún no se han registrado cambios manuales del profesor sobre esta entrega.
+                    No manual teacher changes have been recorded for this submission yet.
                   </p>
                 )}
               </div>
@@ -1399,12 +1399,12 @@ export const CorrectionInterfacePage: React.FC = () => {
               <div className="flex items-center gap-1.5">
                 <BookOpen className="w-4 h-4 text-[#0d3471]" />
                 <h3 className="text-sm font-bold text-slate-900">
-                  Rúbrica Cambridge (0 a 5 bandas)
+                  Cambridge Rubric (0 to 5 bands)
                 </h3>
               </div>
               {isTeacherOrAdmin && (
                 <span className="text-[10px] text-[#0d3471] font-bold bg-[#0d3471]/10 px-2 py-0.5 rounded">
-                  Notas Enteras (0 - 5)
+                  Whole Marks (0 - 5)
                 </span>
               )}
             </div>
@@ -1424,10 +1424,10 @@ export const CorrectionInterfacePage: React.FC = () => {
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
               <div>
                 <h3 className="text-sm font-bold text-slate-900">
-                  Observaciones Lingüísticas ({evaluation?.mistakes?.length || 0})
+                  Language Observations ({evaluation?.mistakes?.length || 0})
                 </h3>
                 <p className="text-[11px] text-slate-500">
-                  Acepta o descarta cada sugerencia con un solo clic
+                  Accept or dismiss each suggestion in a single click
                 </p>
               </div>
 
@@ -1442,7 +1442,7 @@ export const CorrectionInterfacePage: React.FC = () => {
                   className="text-xs py-1"
                   icon={<Plus className="w-3.5 h-3.5" />}
                 >
-                  Nueva
+                  Add New
                 </Button>
               )}
             </div>
@@ -1450,7 +1450,7 @@ export const CorrectionInterfacePage: React.FC = () => {
             <div className="space-y-3 max-h-[550px] overflow-y-auto pr-1">
               {evaluation?.mistakes?.length === 0 ? (
                 <div className="text-center py-6 text-slate-400 text-xs">
-                  No se han detectado deslices lingüísticos significativos.
+                  No significant language slips have been detected.
                 </div>
               ) : (
                 evaluation?.mistakes?.map(mistake => (
@@ -1492,11 +1492,11 @@ export const CorrectionInterfacePage: React.FC = () => {
                   {submission.studentName}
                 </p>
                 <p className="text-[10px] text-slate-400 mt-0.5">
-                  Puntuación Cambridge actual:{' '}
+                  Current Cambridge score:{' '}
                   <strong className="text-amber-300 font-mono text-xs font-black">
                     {totalCambridgeMarks} / 20
                   </strong>{' '}
-                  ({totalCambridgeMarks >= 12 ? 'B2 Pass' : 'Bajo límite'})
+                  ({totalCambridgeMarks >= 12 ? 'B2 Pass' : 'Below threshold'})
                 </p>
               </div>
             </div>
@@ -1509,7 +1509,7 @@ export const CorrectionInterfacePage: React.FC = () => {
                 className="bg-white/10 text-white border-white/20 hover:bg-white/20 text-xs py-1.5"
                 icon={<Save className="w-3.5 h-3.5 text-slate-300" />}
               >
-                Guardar
+                Save
               </Button>
 
               <Button
@@ -1518,7 +1518,7 @@ export const CorrectionInterfacePage: React.FC = () => {
                 onClick={handleRejectCorrection}
                 className="text-[#c81414] hover:bg-red-50 border border-red-200 text-xs bg-white py-1.5"
               >
-                Pedir Revisión
+                Request Revision
               </Button>
 
               <Button
@@ -1528,7 +1528,7 @@ export const CorrectionInterfacePage: React.FC = () => {
                 className="bg-white/10 text-white border-white/20 hover:bg-white/20 text-xs py-1.5"
                 icon={<Eye className="w-3.5 h-3.5 text-amber-300" />}
               >
-                Vista Alumno
+                Student View
               </Button>
 
               {!isApproved ? (
@@ -1540,7 +1540,7 @@ export const CorrectionInterfacePage: React.FC = () => {
                     className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-1.5"
                     icon={<Check className="w-3.5 h-3.5 text-white" />}
                   >
-                    Aprobar Rúbrica
+                    Approve Rubric
                   </Button>
                   {nextSubmission && (
                     <Button
@@ -1550,7 +1550,7 @@ export const CorrectionInterfacePage: React.FC = () => {
                       className="bg-[#0d3471] hover:bg-[#08234d] text-white font-bold text-xs py-1.5 shadow-xs"
                       icon={<ChevronRight className="w-3.5 h-3.5" />}
                     >
-                      Aprobar y Siguiente ▶
+                      Approve & Next ▶
                     </Button>
                   )}
                 </>
@@ -1562,7 +1562,7 @@ export const CorrectionInterfacePage: React.FC = () => {
                   className="font-bold text-xs py-1.5 shadow-xs"
                   icon={<Send className="w-3.5 h-3.5" />}
                 >
-                  Publicar al Alumno
+                  Publish to Student
                 </Button>
               )}
             </div>
@@ -1574,12 +1574,12 @@ export const CorrectionInterfacePage: React.FC = () => {
       <Modal
         isOpen={isOcrEditModalOpen}
         onClose={() => setIsOcrEditModalOpen(false)}
-        title="Corregir Lectura OCR del Manuscrito"
+        title="Fix Manuscript OCR Reading"
         maxWidth="lg"
       >
         <div className="space-y-4">
           <p className="text-xs text-slate-600 leading-relaxed">
-            Si la IA interpretó erróneamente algún trazo o letra manuscrita del cuaderno, corrígelo aquí para que no se le atribuya como un error ortográfico o gramatical al alumno:
+            If the AI misread any handwritten letter or stroke from the notebook, correct it here so it is not flagged as a spelling or grammar mistake for the student:
           </p>
           <textarea
             rows={10}
@@ -1593,7 +1593,7 @@ export const CorrectionInterfacePage: React.FC = () => {
               size="sm"
               onClick={() => setIsOcrEditModalOpen(false)}
             >
-              Cancelar
+              Cancel
             </Button>
             <Button
               variant="primary"
@@ -1601,7 +1601,7 @@ export const CorrectionInterfacePage: React.FC = () => {
               onClick={handleSaveOcrEdit}
               className="bg-[#0d3471]"
             >
-              Guardar Corrección de Lectura
+              Save Transcription Fix
             </Button>
           </div>
         </div>

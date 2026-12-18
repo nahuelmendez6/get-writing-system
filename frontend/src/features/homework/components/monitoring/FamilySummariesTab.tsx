@@ -32,19 +32,19 @@ const STATUS_BADGE: Record<
   WeeklyFamilySummaryTeacher['status'],
   { label: string; classes: string }
 > = {
-  draft: { label: 'Borrador', classes: 'bg-slate-100 text-slate-700' },
-  approved: { label: 'Aprobado', classes: 'bg-sky-100 text-sky-800' },
-  sent: { label: 'Enviado', classes: 'bg-emerald-100 text-emerald-800' },
+  draft: { label: 'Draft', classes: 'bg-slate-100 text-slate-700' },
+  approved: { label: 'Approved', classes: 'bg-sky-100 text-sky-800' },
+  sent: { label: 'Sent', classes: 'bg-emerald-100 text-emerald-800' },
 };
 
 function buildWhatsappFallback(summary: WeeklyFamilySummaryTeacher): string {
   const s = summary.effective_summary;
   return (
-    `Resumen semanal de inglés de ${summary.student_first_name}:\n\n` +
-    `• Qué hemos trabajado: ${s.what_we_worked_on}\n` +
-    `• Constancia: ${s.effort_and_consistency}\n` +
-    `• Fortalezas y siguientes pasos: ${s.strengths_and_next_steps}\n` +
-    `• Idea de 2 min en casa: ${s.home_tip_2min}`
+    `Weekly English summary for ${summary.student_first_name}:\n\n` +
+    `• What we worked on: ${s.what_we_worked_on}\n` +
+    `• Consistency: ${s.effort_and_consistency}\n` +
+    `• Strengths & next steps: ${s.strengths_and_next_steps}\n` +
+    `• 2-min home tip: ${s.home_tip_2min}`
   );
 }
 
@@ -118,8 +118,8 @@ export const FamilySummariesTab: React.FC<FamilySummariesTabProps> = ({
   if (summaries.length === 0) {
     return (
       <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center text-sm text-slate-500">
-        Todavía no hay resúmenes familiares generados para esta semana. Se generan
-        automáticamente los domingos a las 11:00.
+        No family summaries have been generated for this week yet. They are
+        generated automatically on Sundays at 11:00.
       </div>
     );
   }
@@ -144,8 +144,8 @@ export const FamilySummariesTab: React.FC<FamilySummariesTabProps> = ({
                   {item.student_full_name}
                 </h3>
                 <p className="text-xs text-slate-500">
-                  Semana del {item.week_start_date}
-                  {item.teacher_edited_json ? ' · Editado por docente' : ' · Borrador IA'}
+                  Week of {item.week_start_date}
+                  {item.teacher_edited_json ? ' · Edited by teacher' : ' · AI draft'}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -157,25 +157,25 @@ export const FamilySummariesTab: React.FC<FamilySummariesTabProps> = ({
                 {item.opened_at ? (
                   <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
                     <Eye className="w-3.5 h-3.5" />
-                    Abierto por la familia ({item.open_count})
+                    Opened by family ({item.open_count})
                   </span>
                 ) : (
                   <span className="px-2.5 py-1 rounded-full bg-slate-50 border border-slate-200 text-slate-500 text-xs font-medium">
-                    Sin abrir aún
+                    Not opened yet
                   </span>
                 )}
               </div>
             </div>
 
-            {/* 4 Spanish blocks (view or edit mode) */}
+            {/* 4 Summary blocks (view or edit mode) */}
             {isEditing ? (
               <div className="space-y-3">
                 {(
                   [
-                    ['what_we_worked_on', 'Qué hemos trabajado'],
-                    ['effort_and_consistency', 'Esfuerzo y constancia'],
-                    ['strengths_and_next_steps', 'Fortalezas y próximos pasos'],
-                    ['home_tip_2min', 'Idea de 2 minutos en casa'],
+                    ['what_we_worked_on', 'What we worked on'],
+                    ['effort_and_consistency', 'Effort & consistency'],
+                    ['strengths_and_next_steps', 'Strengths & next steps'],
+                    ['home_tip_2min', '2-minute home tip'],
                   ] as const
                 ).map(([field, label]) => (
                   <div key={field} className="space-y-1">
@@ -202,7 +202,7 @@ export const FamilySummariesTab: React.FC<FamilySummariesTabProps> = ({
                     className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0d3471] text-white text-xs font-bold hover:bg-[#092654] disabled:opacity-50"
                   >
                     <Save className="w-3.5 h-3.5" />
-                    Guardar y aprobar
+                    Save & approve
                   </button>
                   <button
                     type="button"
@@ -212,7 +212,7 @@ export const FamilySummariesTab: React.FC<FamilySummariesTabProps> = ({
                     }}
                     className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50"
                   >
-                    Cancelar
+                    Cancel
                   </button>
                 </div>
               </div>
@@ -220,13 +220,13 @@ export const FamilySummariesTab: React.FC<FamilySummariesTabProps> = ({
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
                   <p className="text-[11px] font-bold uppercase text-slate-500 mb-1">
-                    Qué hemos trabajado
+                    What we worked on
                   </p>
                   <p className="text-slate-800">{item.effective_summary.what_we_worked_on}</p>
                 </div>
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
                   <p className="text-[11px] font-bold uppercase text-slate-500 mb-1">
-                    Esfuerzo y constancia
+                    Effort & consistency
                   </p>
                   <p className="text-slate-800">
                     {item.effective_summary.effort_and_consistency}
@@ -234,7 +234,7 @@ export const FamilySummariesTab: React.FC<FamilySummariesTabProps> = ({
                 </div>
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
                   <p className="text-[11px] font-bold uppercase text-slate-500 mb-1">
-                    Fortalezas y próximos pasos
+                    Strengths & next steps
                   </p>
                   <p className="text-slate-800">
                     {item.effective_summary.strengths_and_next_steps}
@@ -242,7 +242,7 @@ export const FamilySummariesTab: React.FC<FamilySummariesTabProps> = ({
                 </div>
                 <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200/80">
                   <p className="text-[11px] font-bold uppercase text-amber-800 mb-1">
-                    Idea de 2 minutos en casa
+                    2-minute home tip
                   </p>
                   <p className="text-slate-900 font-medium">
                     {item.effective_summary.home_tip_2min}
@@ -260,7 +260,7 @@ export const FamilySummariesTab: React.FC<FamilySummariesTabProps> = ({
                   className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50"
                 >
                   <Edit3 className="w-3.5 h-3.5" />
-                  Editar antes de aprobar
+                  Edit before approving
                 </button>
 
                 <div className="flex items-center gap-1.5">
@@ -275,7 +275,7 @@ export const FamilySummariesTab: React.FC<FamilySummariesTabProps> = ({
                           [item.id]: e.target.value,
                         }))
                       }
-                      placeholder="Email familia (opcional)"
+                      placeholder="Family email (optional)"
                       className="pl-8 pr-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-800 w-48 focus:outline-none focus:border-[#0d3471]"
                     />
                   </div>
@@ -286,7 +286,7 @@ export const FamilySummariesTab: React.FC<FamilySummariesTabProps> = ({
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0d3471] text-white text-xs font-bold hover:bg-[#092654] disabled:opacity-50"
                   >
                     <Send className="w-3.5 h-3.5" />
-                    Enviar por email
+                    Send by email
                   </button>
                 </div>
 
@@ -298,12 +298,12 @@ export const FamilySummariesTab: React.FC<FamilySummariesTabProps> = ({
                   {copiedId === item.id ? (
                     <>
                       <Check className="w-3.5 h-3.5" />
-                      Copiado para WhatsApp
+                      Copied for WhatsApp
                     </>
                   ) : (
                     <>
                       <Copy className="w-3.5 h-3.5" />
-                      Copiar texto para WhatsApp
+                      Copy WhatsApp message
                     </>
                   )}
                 </button>
@@ -322,7 +322,7 @@ export const FamilySummariesTab: React.FC<FamilySummariesTabProps> = ({
                   rel="noreferrer"
                   className="underline font-bold text-[#0d3471]"
                 >
-                  Abrir enlace familiar
+                  Open family link
                 </a>
               </div>
             )}

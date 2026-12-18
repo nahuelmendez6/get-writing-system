@@ -238,20 +238,20 @@ export interface CurriculumProfileManualUpdateResponse {
 }
 
 export const ALL_ARCHETYPES: { id: AllowedArchetype; label: string }[] = [
-  { id: 'multiple_choice', label: 'Opción múltiple' },
-  { id: 'dialogue_response', label: 'Diálogo funcional' },
-  { id: 'fill_blank_bank', label: 'Completar hueco (banco)' },
-  { id: 'word_unscramble', label: 'Ordenar frase' },
-  { id: 'bucket_sort', label: 'Clasificar en 2 cubos' },
-  { id: 'short_text_cloze', label: 'Lectura con huecos (Cloze)' },
-  { id: 'phonics_sound_match', label: 'Phonics (sonido-palabra)' },
+  { id: 'multiple_choice', label: 'Multiple choice' },
+  { id: 'dialogue_response', label: 'Functional dialogue' },
+  { id: 'fill_blank_bank', label: 'Fill in the blank (word bank)' },
+  { id: 'word_unscramble', label: 'Sentence unscramble' },
+  { id: 'bucket_sort', label: 'Sort into 2 buckets' },
+  { id: 'short_text_cloze', label: 'Reading cloze' },
+  { id: 'phonics_sound_match', label: 'Phonics (sound–word)' },
 ];
 
 export const DOC_ROLE_OPTIONS: { value: CurriculumDocumentRole; label: string }[] = [
   { value: 'booklet', label: 'Booklet' },
   { value: 'bridging', label: 'Bridging' },
   { value: 'phonics', label: 'Phonics' },
-  { value: 'teacher_guide', label: 'Guía docente' },
-  { value: 'syllabus', label: 'Programación' },
-  { value: 'other', label: 'Otro' },
+  { value: 'teacher_guide', label: 'Teacher guide' },
+  { value: 'syllabus', label: 'Syllabus' },
+  { value: 'other', label: 'Other' },
 ];

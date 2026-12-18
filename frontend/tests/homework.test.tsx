@@ -111,8 +111,8 @@ test('shiftMondayIsoDate shifts weeks across month and year boundaries', () => {
   assert.equal(shiftMondayIsoDate('2026-09-28', 1), '2026-10-05');
   assert.equal(shiftMondayIsoDate('2026-01-05', -1), '2025-12-29');
   assert.equal(getIsoWeekNumber('2026-09-14'), 38);
-  assert.match(formatWeekRangeLabel('2026-09-14'), /14–18 sep 2026 \(Sem\. 38\)/);
-  assert.equal(formatShortWeekBadge('2026-09-14'), 'semana 38 (14 sep)');
+  assert.match(formatWeekRangeLabel('2026-09-14'), /14–18 Sep 2026 \(Week 38\)/);
+  assert.equal(formatShortWeekBadge('2026-09-14'), 'week 38 (14 Sep)');
 });
 
 // ---------------------------------------------------------------------------
@@ -226,7 +226,7 @@ test('filterCurriculumTree filters by unitType, term, seasonSubFilter, and insta
   assert.equal(priorWeeks.length, 1);
   assert.equal(
     formatPreviouslyCoveredLabel(priorWeeks),
-    'Ya visto en semana 38 (14 sep)',
+    'Already covered in week 38 (14 Sep)',
   );
 
   // Seasonal sub-tabs (Christmas in T1, Easter in T2) & Summer Review (term 4)
@@ -633,10 +633,10 @@ test('CurriculumUnitAccordion renders checkboxes and discreet "Ya visto en seman
   );
 
   assert.match(html, /GET3-U4/);
-  assert.match(html, /Libro \/ Booklet/);
-  assert.match(html, /Ya visto en semana 38 \(14 sep\)/);
+  assert.match(html, /Book \/ Booklet/);
+  assert.match(html, /Already covered in week 38 \(14 Sep\)/);
   assert.match(html, /1 \/ 1/);
-  assert.match(html, /Quitar unidad/);
+  assert.match(html, /Deselect unit/);
 });
 
 test('PublishWeeklyLogModal renders confirmation summary, notes, and backend error alert', () => {
@@ -648,16 +648,16 @@ test('PublishWeeklyLogModal renders confirmation summary, notes, and backend err
       courseName: 'GET3-MON-1740 — GET 3 Monday',
       weekStartDate: '2026-09-21',
       selectedItems: [SAMPLE_UNITS[0].items[0]],
-      teacherNotes: "Insistir en mustn't vs don't have to",
+      teacherNotes: "Focus on mustn't vs don't have to",
       isSubmitting: false,
-      errorMessage: 'El parte semanal ya se encuentra publicado.',
+      errorMessage: 'The weekly log is already published.',
     }),
   );
 
-  assert.match(html, /Confirmar publicación semanal/);
+  assert.match(html, /Confirm weekly publication/);
   assert.match(html, /GET3-U4-GRM-01/);
-  assert.match(html, /Foco o error frecuente de esta semana/);
-  assert.match(html, /El parte semanal ya se encuentra publicado\./);
+  assert.match(html, /Focus or common error this week/);
+  assert.match(html, /The weekly log is already published\./);
 });
 
 test('CourseBandsDrawer renders explicit private teacher disclaimer', () => {
@@ -678,7 +678,7 @@ test('CourseBandsDrawer renders explicit private teacher disclaimer', () => {
 
   assert.ok(html.includes(PRIVATE_BAND_DISCLAIMER));
   assert.match(html, /role="dialog"/);
-  assert.match(html, /Bandas de aprendizaje del curso/);
+  assert.match(html, /Course learning bands/);
 });
 
 test('WeeklyLogChecklistPage renders initial header, selectors, and Loading state cleanly', () => {
@@ -722,11 +722,11 @@ test('WeeklyLogChecklistPage renders initial header, selectors, and Loading stat
       ),
     );
 
-    assert.match(html, /Deberes IA — Visto esta semana/);
-    assert.match(html, /Seguimiento y Familias/);
-    assert.match(html, /Bandas del curso/);
-    assert.match(html, /Semana activa \(lunes\)/);
-    assert.match(html, /Cargando catálogo curricular y parte semanal/);
+    assert.match(html, /AI Homework — Covered This Week/);
+    assert.match(html, /Tracking &amp; Families/);
+    assert.match(html, /Course Bands/);
+    assert.match(html, /Active week \(Monday\)/);
+    assert.match(html, /Loading curriculum catalogue and weekly log/);
   } finally {
     if (originalStorage === undefined) {
       delete (globalThis as { localStorage?: Storage }).localStorage;
@@ -752,12 +752,12 @@ test('Navigation and routing restrict "Deberes IA" (/homework) to admin and teac
 
   const studentSectionBlock = sidebarSrc.slice(studentSectionStart, studentSectionEnd);
   assert.ok(!studentSectionBlock.includes("to: '/homework'"));
-  assert.ok(!studentSectionBlock.includes('Deberes IA'));
+  assert.ok(!studentSectionBlock.includes('AI Homework'));
   assert.ok(studentSectionBlock.includes("to: '/student/homework'"));
 
   const beforeStudent = sidebarSrc.slice(0, studentSectionStart);
-  const matches = beforeStudent.match(/Deberes IA/g) ?? [];
-  assert.equal(matches.length, 2, 'Expected Deberes IA in both admin and teacher nav');
+  const matches = beforeStudent.match(/AI Homework/g) ?? [];
+  assert.equal(matches.length, 2, 'Expected AI Homework in both admin and teacher nav');
 
   assert.match(routesSrc, /path="homework"/);
   assert.match(routesSrc, /role === 'admin' \|\| role === 'teacher'/);
@@ -954,7 +954,7 @@ test('DevPreviewStudentHomeworkApiClient runs full 6-archetype flow with hints, 
     response_time_ms: 1200,
   });
   assert.equal(r1Ok.is_correct, true);
-  assert.ok(r1Ok.newly_unlocked_badges.includes('Sin rendirse'));
+  assert.ok(r1Ok.newly_unlocked_badges.includes('Never give up'));
 
   // Complete remaining 5 archetypes
   await preview.submitAnswerByToken('demo', {
@@ -997,7 +997,7 @@ test('DevPreviewStudentHomeworkApiClient runs full 6-archetype flow with hints, 
   assert.equal(finalRes.is_correct, true);
   assert.equal(finalRes.pack_completed, true);
   assert.equal(finalRes.gamification.current_streak, 3);
-  assert.ok(finalRes.newly_unlocked_badges.includes('3 días seguidos'));
+  assert.ok(finalRes.newly_unlocked_badges.includes('3 days in a row'));
 });
 
 test('all closed archetype cards and HomeworkPlayerPage render cleanly with zero free chat', async () => {
@@ -1094,8 +1094,8 @@ test('all closed archetype cards and HomeworkPlayerPage render cleanly with zero
     assert.equal(html.includes('learning_band'), false);
   }
   assert.match(cardHtmlParts[1], /Shopkeeper/);
-  assert.match(cardHtmlParts[4], /Caja A/);
-  assert.match(cardHtmlParts[5], /Hueco \[1\]/);
+  assert.match(cardHtmlParts[4], /Bucket A/);
+  assert.match(cardHtmlParts[5], /Gap \[1\]/);
 
   // Welcome screen for Primary theme
   const welcomeHtml = renderToStaticMarkup(
@@ -1111,8 +1111,8 @@ test('all closed archetype cards and HomeworkPlayerPage render cleanly with zero
     ),
   );
   assert.match(welcomeHtml, /data-player-theme="primary"/);
-  assert.match(welcomeHtml, /Empezar mis 10 minutos de hoy/);
-  assert.match(welcomeHtml, /¡Hola, Lucas!/);
+  assert.match(welcomeHtml, /Start my 10 minutes today/);
+  assert.match(welcomeHtml, /Hi, Lucas!/);
 
   // Completed mission screen for Teen theme
   const completedTeenSession: StudentHomeworkSessionResponse = {
@@ -1137,7 +1137,11 @@ test('all closed archetype cards and HomeworkPlayerPage render cleanly with zero
     ),
   );
   assert.match(completedHtml, /data-player-theme="teen"/);
-  assert.ok(completedHtml.includes(DAILY_MISSION_COMPLETE_MESSAGE));
+  assert.ok(
+    completedHtml
+      .replace(/&#x27;/g, "'")
+      .includes(DAILY_MISSION_COMPLETE_MESSAGE),
+  );
 
   // Verify AppRoutes registers both public /hw/:token and /student/homework
   const routesSource = fs.readFileSync(
@@ -1201,11 +1205,11 @@ test('all closed archetype cards and HomeworkPlayerPage render cleanly with zero
       }),
     ),
   );
-  assert.match(prevDaysEnabledHtml, /aria-label="Lunes \(pendiente, pulsar para hacer\)"/);
-  assert.match(prevDaysEnabledHtml, /aria-label="Martes \(pendiente, pulsar para hacer\)"/);
-  assert.match(prevDaysEnabledHtml, /aria-label="Miércoles \(hoy\)"/);
-  assert.doesNotMatch(prevDaysEnabledHtml, /aria-label="Jueves/);
-  assert.doesNotMatch(prevDaysEnabledHtml, /aria-label="Viernes/);
+  assert.match(prevDaysEnabledHtml, /aria-label="Monday \(pending, tap to complete\)"/);
+  assert.match(prevDaysEnabledHtml, /aria-label="Tuesday \(pending, tap to complete\)"/);
+  assert.match(prevDaysEnabledHtml, /aria-label="Wednesday \(today\)"/);
+  assert.doesNotMatch(prevDaysEnabledHtml, /aria-label="Thursday/);
+  assert.doesNotMatch(prevDaysEnabledHtml, /aria-label="Friday/);
 
   const prevDaysDisabledHtml = renderToStaticMarkup(
     React.createElement(
@@ -1219,7 +1223,7 @@ test('all closed archetype cards and HomeworkPlayerPage render cleanly with zero
       }),
     ),
   );
-  assert.doesNotMatch(prevDaysDisabledHtml, /aria-label="Lunes/);
+  assert.doesNotMatch(prevDaysDisabledHtml, /aria-label="Monday/);
 });
 
 // ---------------------------------------------------------------------------
@@ -1344,7 +1348,7 @@ test('DevPreviewHomeworkMonitoringApiClient resolves alerts, preserves immutable
   });
   assert.equal(sent.summary.status, 'sent');
   assert.match(sent.share_url, /\/family-report\//);
-  assert.match(sent.whatsapp_text, /Resumen semanal/);
+  assert.match(sent.whatsapp_text, /Weekly English summary/);
 
   // Public family report increments open_count and exposes zero band/PII
   const publicReport = await preview.getPublicFamilyReport('demo');
@@ -1380,12 +1384,12 @@ test('HW-FE-03 Dashboard, Mirror Drawer, FamilySummariesTab & public FamilyRepor
       }),
     ),
   );
-  assert.match(dashHtml, /Seguimiento Semanal y Familias \(Deberes IA\)/);
-  assert.match(dashHtml, /Alertas activas/);
-  assert.match(dashHtml, /Marcar como vista/);
-  assert.match(dashHtml, /Copiar enlace semanal/);
-  assert.match(dashHtml, /Vista Espejo/);
-  assert.match(dashHtml, /Resúmenes para familias/);
+  assert.match(dashHtml, /Tracking &amp; Families \(AI Homework\)/);
+  assert.match(dashHtml, /Active alerts/);
+  assert.match(dashHtml, /Mark as seen/);
+  assert.match(dashHtml, /Copy weekly link/);
+  assert.match(dashHtml, /Student Mirror/);
+  assert.match(dashHtml, /Family Summaries/);
 
   // 2. Student Mirror Drawer
   const mirrorHtml = renderToStaticMarkup(
@@ -1397,15 +1401,15 @@ test('HW-FE-03 Dashboard, Mirror Drawer, FamilySummariesTab & public FamilyRepor
       onClose: () => undefined,
     }),
   );
-  assert.match(mirrorHtml, /Vista Espejo/);
-  assert.match(mirrorHtml, /Banda privada/);
-  assert.match(mirrorHtml, /Dominio SRS por concepto/);
-  assert.match(mirrorHtml, /Reforzar/);
-  assert.match(mirrorHtml, /En progreso/);
-  assert.match(mirrorHtml, /Dominado/);
-  assert.match(mirrorHtml, /Intento 1/);
-  assert.match(mirrorHtml, /Intento 2/);
-  assert.match(mirrorHtml, /Pista \(mostrada tras 1º fallo\):/);
+  assert.match(mirrorHtml, /Student Mirror/);
+  assert.match(mirrorHtml, /Private band/);
+  assert.match(mirrorHtml, /SRS concept mastery/);
+  assert.match(mirrorHtml, /Reinforce/);
+  assert.match(mirrorHtml, /In progress/);
+  assert.match(mirrorHtml, /Mastered/);
+  assert.match(mirrorHtml, /Attempt 1/);
+  assert.match(mirrorHtml, /Attempt 2/);
+  assert.match(mirrorHtml, /Hint \(shown after 1st mistake\):/);
 
   // 3. Family Summaries Tab
   const familyTabHtml = renderToStaticMarkup(
@@ -1416,16 +1420,16 @@ test('HW-FE-03 Dashboard, Mirror Drawer, FamilySummariesTab & public FamilyRepor
         summary: summaries[0],
         share_token: 'demo',
         share_url: '/family-report/demo',
-        whatsapp_text: 'Resumen semanal',
+        whatsapp_text: 'Weekly English summary',
         email_sent: false,
         delivery_channel: 'mock',
         delivery_detail: 'Mock',
       }),
     }),
   );
-  assert.match(familyTabHtml, /Abierto por la familia/);
-  assert.match(familyTabHtml, /Enviar por email/);
-  assert.match(familyTabHtml, /Copiar texto para WhatsApp/);
+  assert.match(familyTabHtml, /Opened by family/);
+  assert.match(familyTabHtml, /Send by email/);
+  assert.match(familyTabHtml, /Copy WhatsApp message/);
 
   // 4. Public Mobile-First Family Report (/family-report/:token)
   const reportHtml = renderToStaticMarkup(
@@ -1440,16 +1444,16 @@ test('HW-FE-03 Dashboard, Mirror Drawer, FamilySummariesTab & public FamilyRepor
     ),
   );
   assert.match(reportHtml, /Get Idiomas/);
-  assert.match(reportHtml, /Semana de Lucas/);
-  assert.match(reportHtml, /Qué hemos trabajado esta semana/);
-  assert.match(reportHtml, /Esfuerzo y constancia/);
-  assert.match(reportHtml, /Fortalezas y próximos pasos/);
-  assert.match(reportHtml, /Idea de 2 minutos en casa/);
+  assert.match(reportHtml, /Lucas’s Week/);
+  assert.match(reportHtml, /What we worked on this week/);
+  assert.match(reportHtml, /Effort &amp; consistency/);
+  assert.match(reportHtml, /Strengths &amp; next steps/);
+  assert.match(reportHtml, /2-minute home tip/);
   assert.match(reportHtml, /5\/5/);
   assert.match(reportHtml, /90%/);
   // Strict privacy checks: zero learning_band, zero surname/email PII
   assert.equal(reportHtml.includes('learning_band'), false);
-  assert.equal(reportHtml.includes('Banda privada'), false);
+  assert.equal(reportHtml.includes('Private band'), false);
   assert.equal(reportHtml.includes('Martín'), false);
   assert.equal(reportHtml.includes('@'), false);
 
@@ -1562,7 +1566,7 @@ test('HW-FE-04 Curriculum Management UI, Draft Editor, Published Manual Editor, 
     path.resolve(process.cwd(), 'src/routes/AppRoutes.tsx'),
     'utf-8',
   );
-  assert.match(sidebarSrc, /Currículos y Booklets/);
+  assert.match(sidebarSrc, /Curriculum & Booklets/);
   assert.match(sidebarSrc, /\/curriculum/);
   const teacherSectionIdx = sidebarSrc.indexOf('const teacherSections');
   const studentSectionIdx = sidebarSrc.indexOf('const studentSections');
@@ -1570,7 +1574,7 @@ test('HW-FE-04 Curriculum Management UI, Draft Editor, Published Manual Editor, 
     teacherSectionIdx,
     studentSectionIdx,
   );
-  assert.match(teacherSidebarSlice, /Currículos y Booklets/);
+  assert.match(teacherSidebarSlice, /Curriculum & Booklets/);
   assert.match(teacherSidebarSlice, /\/curriculum/);
   assert.match(routesSrc, /path="curriculum"/);
   assert.match(routesSrc, /role === 'admin' \|\| role === 'teacher'/);
@@ -1669,9 +1673,9 @@ test('HW-FE-04 Curriculum Management UI, Draft Editor, Published Manual Editor, 
   const pageHtml = renderToStaticMarkup(
     React.createElement(CurriculumManagementPage),
   );
-  assert.match(pageHtml, /Currículos y Booklets/);
-  assert.match(pageHtml, /Cargar Booklet \/ Planificación con IA/);
-  assert.match(pageHtml, /Importar JSON/);
+  assert.match(pageHtml, /Curricula &amp; Booklets/);
+  assert.match(pageHtml, /Upload Booklet \/ Syllabus with AI/);
+  assert.match(pageHtml, /Import JSON/);
 
   const bannerHtml = renderToStaticMarkup(
     React.createElement(IngestionProgressBanner, {
@@ -1679,7 +1683,7 @@ test('HW-FE-04 Curriculum Management UI, Draft Editor, Published Manual Editor, 
       onJobUpdated: noop,
     }),
   );
-  assert.match(bannerHtml, /Listo para revisar/);
+  assert.match(bannerHtml, /Ready to review/);
   assert.match(bannerHtml, /gemini-3-flash-preview/);
 
   const editorHtml = renderToStaticMarkup(
@@ -1691,8 +1695,8 @@ test('HW-FE-04 Curriculum Management UI, Draft Editor, Published Manual Editor, 
   );
   assert.match(editorHtml, /Páginas 2, 3 parecen escaneadas/);
   assert.match(editorHtml, /GET2-U1/);
-  assert.match(editorHtml, /En BD/);
-  assert.match(editorHtml, /Publicar currículo en la plataforma/);
+  assert.match(editorHtml, /In DB/);
+  assert.match(editorHtml, /Publish curriculum to platform/);
 
   const uploadHtml = renderToStaticMarkup(
     React.createElement(CurriculumUploadModal, {
@@ -1702,8 +1706,9 @@ test('HW-FE-04 Curriculum Management UI, Draft Editor, Published Manual Editor, 
       onJobCreated: noop,
     }),
   );
-  assert.match(uploadHtml, /Cargar Booklet \/ Planificación con IA/);
-  assert.match(uploadHtml, /Retención cero/);
+  assert.match(uploadHtml, /Upload Booklet \/ Syllabus with AI/);
+  assert.match(uploadHtml, /Zero data retention/);
+  assert.match(uploadHtml, /25 MB/);
 
   const publishedEditorPayload: CurriculumProfileEditorResponse = {
     profile_id: '99999999-9999-4999-8999-999999999999',
@@ -1719,9 +1724,9 @@ test('HW-FE-04 Curriculum Management UI, Draft Editor, Published Manual Editor, 
       editorData: publishedEditorPayload,
     }),
   );
-  assert.match(manualEditorHtml, /Edición manual/);
-  assert.match(manualEditorHtml, /Guardar cambios en el currículo/);
-  assert.match(manualEditorHtml, /En uso/);
+  assert.match(manualEditorHtml, /Manual editor/);
+  assert.match(manualEditorHtml, /Save curriculum changes/);
+  assert.match(manualEditorHtml, /In use/);
   assert.match(manualEditorHtml, /GET2-U1/);
 
   const packEditorHtml = renderToStaticMarkup(
@@ -1729,7 +1734,7 @@ test('HW-FE-04 Curriculum Management UI, Draft Editor, Published Manual Editor, 
       isOpen: true,
       pack: {
         id: 'pack-1',
-        pack_title: 'Día 1 · Practice',
+        pack_title: 'Day 1 · Practice',
         estimated_minutes: 10,
         day_index: 1,
         target_date: '2026-12-14',
@@ -1758,9 +1763,9 @@ test('HW-FE-04 Curriculum Management UI, Draft Editor, Published Manual Editor, 
       },
     }),
   );
-  assert.match(packEditorHtml, /Revisar y editar ejercicios generados/);
-  assert.match(packEditorHtml, /Guardar ejercicios/);
-  assert.match(packEditorHtml, /Aplicar también a todos los alumnos de banda/);
+  assert.match(packEditorHtml, /Review &amp; edit generated exercises/);
+  assert.match(packEditorHtml, /Save exercises/);
+  assert.match(packEditorHtml, /Also apply to all students in band/);
 
   const previewHtml = renderToStaticMarkup(
     React.createElement(ExerciseTeacherPreview, {
@@ -1793,11 +1798,11 @@ test('Exhaustive InteractiveTutorial covers all roles, chapters, buttons, and ne
   assert.ok(studentSteps.length >= 3);
 
   const teacherText = JSON.stringify(teacherSteps);
-  assert.match(teacherText, /Toda la semana/);
-  assert.match(teacherText, /Editar a mano/);
-  assert.match(teacherText, /Ejercicios generados/);
-  assert.match(teacherText, /Aplicar a toda la banda/);
-  assert.match(teacherText, /Currículos y Booklets/);
+  assert.match(teacherText, /Full week/);
+  assert.match(teacherText, /Edit manually/);
+  assert.match(teacherText, /Generated Exercises/);
+  assert.match(teacherText, /Apply to entire band/);
+  assert.match(teacherText, /Curriculum & Booklets/);
 
   const tutorialHtml = renderToStaticMarkup(
     React.createElement(
@@ -1810,7 +1815,7 @@ test('Exhaustive InteractiveTutorial covers all roles, chapters, buttons, and ne
       }),
     ),
   );
-  assert.match(tutorialHtml, /1\. Flujo general/);
-  assert.match(tutorialHtml, /Índice/);
-  assert.match(tutorialHtml, /Paso 1 de/);
+  assert.match(tutorialHtml, /1\. General Workflow/);
+  assert.match(tutorialHtml, /Index/);
+  assert.match(tutorialHtml, /Step 1 of/);
 });

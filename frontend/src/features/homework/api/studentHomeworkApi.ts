@@ -90,7 +90,7 @@ export class HttpStudentHomeworkApiClient implements StudentHomeworkApiClient {
       throw new HomeworkApiError(
         0,
         'NETWORK_ERROR',
-        'No hemos podido conectar con Get Idiomas. Revisa tu conexión e inténtalo de nuevo.',
+        'Could not connect to Get Idiomas. Please check your connection and try again.',
       );
     }
 
@@ -363,7 +363,7 @@ export class DevPreviewStudentHomeworkApiClient
     current_streak: 2,
     longest_streak: 4,
     total_stars: 18,
-    badges: ['Primer paso'],
+    badges: ['First step'],
   };
 
   private buildSession(isTeen: boolean): StudentHomeworkSessionResponse {
@@ -418,7 +418,7 @@ export class DevPreviewStudentHomeworkApiClient
       throw new HomeworkApiError(
         401,
         'HOMEWORK_TOKEN_EXPIRED',
-        'Este enlace semanal ha expirado. Pide a tu profe el enlace de esta semana.',
+        'This weekly link has expired. Ask your teacher for this week’s link.',
       );
     }
     return this.buildSession(token === 'teen-demo');
@@ -448,13 +448,13 @@ export class DevPreviewStudentHomeworkApiClient
       (s) => s.exercise.exercise_id === payload.exercise_id,
     );
     if (!entry) {
-      throw new HomeworkApiError(404, 'RESOURCE_NOT_FOUND', 'Ejercicio no encontrado.');
+      throw new HomeworkApiError(404, 'RESOURCE_NOT_FOUND', 'Exercise not found.');
     }
     if (this.finalizedExercises.has(payload.exercise_id)) {
       throw new HomeworkApiError(
         409,
         'EXERCISE_ALREADY_FINALIZED',
-        'Este ejercicio ya está completado.',
+        'This exercise has already been completed.',
       );
     }
 
@@ -562,9 +562,9 @@ export class DevPreviewStudentHomeworkApiClient
     if (finalized) {
       starsEarned += isCorrect ? 2 : 1;
     }
-    if (isCorrect && attemptNumber === 2 && !this.stats.badges.includes('Sin rendirse')) {
-      this.stats.badges.push('Sin rendirse');
-      newlyUnlocked.push('Sin rendirse');
+    if (isCorrect && attemptNumber === 2 && !this.stats.badges.includes('Never give up')) {
+      this.stats.badges.push('Never give up');
+      newlyUnlocked.push('Never give up');
     }
     if (packCompleted) {
       starsEarned += 5;
@@ -574,10 +574,10 @@ export class DevPreviewStudentHomeworkApiClient
       }
       if (
         this.stats.current_streak >= 3 &&
-        !this.stats.badges.includes('3 días seguidos')
+        !this.stats.badges.includes('3 days in a row')
       ) {
-        this.stats.badges.push('3 días seguidos');
-        newlyUnlocked.push('3 días seguidos');
+        this.stats.badges.push('3 days in a row');
+        newlyUnlocked.push('3 days in a row');
       }
     }
     this.stats.total_stars += starsEarned;
@@ -593,8 +593,8 @@ export class DevPreviewStudentHomeworkApiClient
       feedback_message: isCorrect
         ? entry.positiveFeedback
         : allowRetry
-          ? '¡Casi! Prueba otra vez con esta pista.'
-          : '¡Buen intento! Mira la respuesta correcta y sigue adelante.',
+          ? 'Almost! Try again with this hint.'
+          : 'Good try! Look at the right answer and keep going.',
       correct_answer: correctAnswer,
       item_results: itemResults,
       gap_results: gapResults,

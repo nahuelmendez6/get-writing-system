@@ -172,7 +172,7 @@ async def _validate_course_ids(
     missing = [str(cid) for cid in deduped if cid not in by_id]
     if missing:
         raise NotFoundError(
-            message="Uno o más cursos seleccionados no existen.",
+            message="One or more selected courses do not exist.",
             details={"missing_course_ids": missing},
         )
     return [by_id[cid] for cid in deduped]
@@ -186,7 +186,7 @@ async def _validate_summer_profile(
     stmt = select(CurriculumProfile.id).where(CurriculumProfile.id == summer_profile_id)
     if (await db.execute(stmt)).scalar_one_or_none() is None:
         raise NotFoundError(
-            message="El perfil curricular de verano seleccionado no existe.",
+            message="The selected summer curriculum profile does not exist.",
             details={"summer_profile_id": str(summer_profile_id)},
         )
 
@@ -206,14 +206,14 @@ async def _validate_users_with_role(
     missing = [str(uid) for uid in deduped if uid not in by_id]
     if missing:
         raise NotFoundError(
-            message=f"Uno o más {label} seleccionados no existen.",
+            message=f"One or more selected {label} do not exist.",
             details={"missing_user_ids": missing},
         )
     ordered = [by_id[uid] for uid in deduped]
     for u in ordered:
         if u.role != expected_role:
             raise BadRequestError(
-                message=f"El usuario '{u.full_name}' no tiene rol {expected_role.value}.",
+                message=f"User '{u.full_name}' does not have the {expected_role.value} role.",
                 error_code="INVALID_LINKED_USER_ROLE",
             )
     return ordered
@@ -349,7 +349,7 @@ async def _ensure_email_unique(
         stmt = stmt.where(User.id != exclude_user_id)
     if (await db.execute(stmt)).scalar_one_or_none() is not None:
         raise ConflictError(
-            message="Ya existe un usuario registrado con ese correo electrónico.",
+            message="A user with that email address already exists.",
             error_code="USER_EMAIL_ALREADY_EXISTS",
             details={"email": email},
         )
@@ -369,7 +369,7 @@ async def _ensure_student_code_unique(
         stmt = stmt.where(User.id != exclude_user_id)
     if (await db.execute(stmt)).scalar_one_or_none() is not None:
         raise ConflictError(
-            message="Ya existe un alumno con ese código de acceso.",
+            message="A student with that access code already exists.",
             error_code="STUDENT_CODE_ALREADY_EXISTS",
             details={"student_access_code": code},
         )
@@ -445,7 +445,7 @@ async def create_user(
         and current_admin.role != UserRole.SUPERADMIN
     ):
         raise AuthorizationError(
-            message="Solo un superadmin puede crear cuentas con rol superadmin.",
+            message="Only a superadmin can create accounts with the superadmin role.",
             error_code="SUPERADMIN_REQUIRED",
         )
     if payload.email is not None:
@@ -468,7 +468,7 @@ async def create_user(
             db,
             payload.child_student_ids,
             UserRole.STUDENT,
-            label="estudiantes",
+            label="students",
         )
         if payload.dni:
             initial_password_plain = payload.dni
@@ -491,7 +491,7 @@ async def create_user(
             )
             if len(student_access_code) < 3:
                 raise BadRequestError(
-                    message="El código de alumno debe tener al menos 3 caracteres.",
+                    message="The student code must be at least 3 characters long.",
                     error_code="INVALID_STUDENT_CODE",
                 )
             await _ensure_student_code_unique(db, student_access_code)
@@ -519,7 +519,7 @@ async def create_user(
                 db,
                 payload.parent_ids,
                 UserRole.PARENT,
-                label="padres/tutores",
+                label="parents/guardians",
             )
     else:
         if payload.dni:
@@ -571,7 +571,7 @@ async def create_user(
                     db,
                     [pa.existing_parent_id],
                     UserRole.PARENT,
-                    label="padre/tutor",
+                    label="parent/guardian",
                 )
                 parent_user = found_parents[0]
                 if parent_user.id not in parent_ids_to_link:
@@ -622,7 +622,7 @@ async def create_user(
         db,
         category="users",
         action="users.created",
-        message=f"Cuenta creada con rol '{user.role.value}'.",
+        message=f"Account created with role '{user.role.value}'.",
         actor_user_id=current_admin.id,
         actor_role=current_admin.role.value,
         target_type="user",
@@ -640,7 +640,7 @@ async def create_user(
     if reloaded.role == UserRole.PARENT and reloaded.children_links:
         linked_children_lines = [
             (
-                f"{link.student.full_name} (código: {link.student.student_access_code})"
+                f"{link.student.full_name} (code: {link.student.student_access_code})"
                 if link.student.student_access_code
                 else link.student.full_name
             )
@@ -680,8 +680,8 @@ async def create_user(
                 else "users.welcome_email_fallback"
             ),
             message=(
-                f"Correo de bienvenida ({reloaded.role.value}): "
-                f"canal '{welcome_result.delivery_channel}'."
+                f"Welcome email ({reloaded.role.value}): "
+                f"channel '{welcome_result.delivery_channel}'."
             ),
             level=(
                 AuditLogLevel.INFO
@@ -703,7 +703,7 @@ async def create_user(
         and created_inline_parent.email is not None
     ):
         child_line = (
-            f"{reloaded.full_name} (código: {reloaded.student_access_code})"
+            f"{reloaded.full_name} (code: {reloaded.student_access_code})"
             if reloaded.student_access_code
             else reloaded.full_name
         )
@@ -736,8 +736,8 @@ async def create_user(
                     else "users.welcome_email_fallback"
                 ),
                 message=(
-                    f"Correo de bienvenida (parent inline): "
-                    f"canal '{parent_welcome.delivery_channel}'."
+                    f"Welcome email (inline parent): "
+                    f"channel '{parent_welcome.delivery_channel}'."
                 ),
                 level=(
                     AuditLogLevel.INFO
@@ -781,7 +781,7 @@ async def update_user(
     user = await _load_user_full(db, user_id)
     if user is None:
         raise NotFoundError(
-            message="Usuario no encontrado.",
+            message="User not found.",
             details={"user_id": str(user_id)},
         )
 
@@ -790,7 +790,7 @@ async def update_user(
         and current_admin.role != UserRole.SUPERADMIN
     ):
         raise AuthorizationError(
-            message="Solo un superadmin puede modificar una cuenta superadmin.",
+            message="Only a superadmin can modify a superadmin account.",
             error_code="SUPERADMIN_REQUIRED",
         )
     if (
@@ -798,19 +798,19 @@ async def update_user(
         and current_admin.role != UserRole.SUPERADMIN
     ):
         raise AuthorizationError(
-            message="Solo un superadmin puede asignar el rol superadmin.",
+            message="Only a superadmin can assign the superadmin role.",
             error_code="SUPERADMIN_REQUIRED",
         )
 
     if user.id == current_admin.id:
         if payload.is_active is False:
             raise BadRequestError(
-                message="No puedes desactivar tu propia cuenta de administrador.",
+                message="You cannot deactivate your own administrator account.",
                 error_code="CANNOT_DEACTIVATE_SELF",
             )
         if payload.role is not None and payload.role != current_admin.role:
             raise BadRequestError(
-                message="No puedes cambiar tu propio rol de administrador.",
+                message="You cannot change your own administrator role.",
                 error_code="CANNOT_DEMOTE_SELF",
             )
 
@@ -819,7 +819,7 @@ async def update_user(
     if "email" in payload.model_fields_set:
         if payload.email is None and effective_role != UserRole.STUDENT:
             raise BadRequestError(
-                message="El correo electrónico es obligatorio para este rol.",
+                message="An email address is required for this role.",
                 error_code="EMAIL_REQUIRED_FOR_ROLE",
             )
         if payload.email is not None and (
@@ -847,7 +847,7 @@ async def update_user(
             normalized = normalize_student_access_code(payload.student_access_code)
             if len(normalized) < 3:
                 raise BadRequestError(
-                    message="El código de alumno debe tener al menos 3 caracteres.",
+                    message="The student code must be at least 3 characters long.",
                     error_code="INVALID_STUDENT_CODE",
                 )
             await _ensure_student_code_unique(db, normalized, exclude_user_id=user.id)
@@ -884,7 +884,7 @@ async def update_user(
             db,
             payload.child_student_ids,
             UserRole.STUDENT,
-            label="estudiantes",
+            label="students",
         )
         await _sync_parent_children(
             db, parent=user, student_ids=[c.id for c in children]
@@ -895,7 +895,7 @@ async def update_user(
             db,
             payload.parent_ids,
             UserRole.PARENT,
-            label="padres/tutores",
+            label="parents/guardians",
         )
         await _sync_student_parents(
             db, student=user, parent_ids=[p.id for p in parents]
@@ -906,7 +906,7 @@ async def update_user(
         category="users",
         action="users.updated",
         message=(
-            f"Cuenta actualizada (rol '{user.role.value}', activo={user.is_active})."
+            f"Account updated (role '{user.role.value}', active={user.is_active})."
         ),
         actor_user_id=current_admin.id,
         actor_role=current_admin.role.value,
@@ -939,12 +939,12 @@ async def regenerate_student_code(
     user = await _load_user_full(db, user_id)
     if user is None:
         raise NotFoundError(
-            message="Usuario no encontrado.",
+            message="User not found.",
             details={"user_id": str(user_id)},
         )
     if user.role != UserRole.STUDENT:
         raise BadRequestError(
-            message="Solo los alumnos tienen código de acceso simplificado.",
+            message="Only students have a simplified access code.",
             error_code="NOT_A_STUDENT",
         )
 
@@ -966,7 +966,7 @@ async def regenerate_student_code(
         db,
         category="users",
         action="users.student_code_regenerated",
-        message="Código de acceso de alumno regenerado.",
+        message="Student access code regenerated.",
         actor_user_id=current_admin.id,
         actor_role=current_admin.role.value,
         target_type="user",
@@ -997,7 +997,7 @@ async def delete_user(
     """Deactivate a user account safely."""
     if user_id == current_admin.id:
         raise BadRequestError(
-            message="No puedes eliminar ni desactivar tu propia cuenta activa.",
+            message="You cannot delete or deactivate your own active account.",
             error_code="CANNOT_DELETE_SELF",
         )
 
@@ -1005,7 +1005,7 @@ async def delete_user(
     user = (await db.execute(stmt)).scalar_one_or_none()
     if user is None:
         raise NotFoundError(
-            message="Usuario no encontrado.",
+            message="User not found.",
             details={"user_id": str(user_id)},
         )
 
@@ -1014,7 +1014,7 @@ async def delete_user(
         and current_admin.role != UserRole.SUPERADMIN
     ):
         raise AuthorizationError(
-            message="Solo un superadmin puede desactivar una cuenta superadmin.",
+            message="Only a superadmin can deactivate a superadmin account.",
             error_code="SUPERADMIN_REQUIRED",
         )
 
@@ -1023,7 +1023,7 @@ async def delete_user(
         db,
         category="users",
         action="users.deactivated",
-        message=f"Cuenta desactivada (rol '{user.role.value}').",
+        message=f"Account deactivated (role '{user.role.value}').",
         actor_user_id=current_admin.id,
         actor_role=current_admin.role.value,
         target_type="user",
@@ -1031,4 +1031,4 @@ async def delete_user(
         details={"role": user.role.value},
     )
     await db.commit()
-    return MessageResponse(message=f"Usuario '{user.full_name}' desactivado.")
+    return MessageResponse(message=f"User '{user.full_name}' deactivated.")

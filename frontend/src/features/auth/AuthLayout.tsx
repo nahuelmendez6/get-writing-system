@@ -12,7 +12,7 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({ children }) => {
         <div className="mx-auto w-20 h-20 rounded-full bg-white p-1 shadow-2xl shadow-black/30 mb-4 ring-4 ring-white/20 flex items-center justify-center">
           <img
             src={logoGetIdiomas}
-            alt="Logo Get Idiomas"
+            alt="Get Idiomas logo"
             className="w-full h-full rounded-full object-contain"
           />
         </div>
@@ -20,7 +20,7 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({ children }) => {
           Get Idiomas
         </h1>
         <p className="mt-2 text-sm text-sky-200/85">
-          Get 10 · Plataforma de Seguimiento Académico
+          Get 10 · Academic Tracking Platform
         </p>
       </div>
 

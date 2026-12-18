@@ -981,11 +981,11 @@ async def create_curriculum_ingestion_job(
         profile_schema = CurriculumProfileSeedSchema.model_validate(raw_meta)
     except json.JSONDecodeError as exc:
         raise BadRequestError(
-            f"El campo 'profile_metadata' no es JSON válido: {exc}"
+            f"The 'profile_metadata' field is not valid JSON: {exc}"
         ) from exc
     except ValidationError as exc:
         raise BadRequestError(
-            "Los metadatos del perfil curricular no son válidos.",
+            "The curriculum profile metadata is invalid.",
             details={
                 "errors": [
                     f"{'.'.join(str(loc) for loc in e['loc'])}: {e['msg']}"

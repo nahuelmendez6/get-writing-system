@@ -212,7 +212,7 @@ class HomeworkSessionService:
         """Resolve a primary student's homework session from a weekly magic token."""
         if not raw_token or not raw_token.strip():
             raise AuthenticationError(
-                message="Enlace semanal inválido.",
+                message="Invalid weekly link.",
                 error_code="INVALID_HOMEWORK_TOKEN",
             )
 
@@ -220,20 +220,20 @@ class HomeworkSessionService:
         record = await WeeklyAccessTokenRepository.get_by_token_hash(db, token_hash)
         if record is None:
             raise AuthenticationError(
-                message="Enlace semanal inválido o no encontrado.",
+                message="Weekly link invalid or not found.",
                 error_code="INVALID_HOMEWORK_TOKEN",
             )
 
         now = datetime.now(UTC)
         if record.revoked_at is not None:
             raise AuthenticationError(
-                message="Este enlace semanal ha sido revocado.",
+                message="This weekly link has been revoked.",
                 error_code="HOMEWORK_TOKEN_REVOKED",
             )
 
         if ensure_utc(record.expires_at) <= now:
             raise AuthenticationError(
-                message="Este enlace semanal ha expirado.",
+                message="This weekly link has expired.",
                 error_code="HOMEWORK_TOKEN_EXPIRED",
             )
 
@@ -249,7 +249,7 @@ class HomeworkSessionService:
             or not course.is_active
         ):
             raise AuthenticationError(
-                message="Sesión de deberes no disponible para este enlace.",
+                message="Homework session is not available for this link.",
                 error_code="INVALID_HOMEWORK_TOKEN",
             )
 
@@ -260,7 +260,7 @@ class HomeworkSessionService:
         )
         if enrollment is None or enrollment.status != EnrollmentStatus.ACTIVE:
             raise AuthenticationError(
-                message="Matrícula inactiva para este enlace semanal.",
+                message="Inactive enrolment for this weekly link.",
                 error_code="INVALID_HOMEWORK_TOKEN",
             )
 
@@ -349,7 +349,7 @@ class HomeworkSessionService:
                     ],
                 )
             raise NotFoundError(
-                message="Aún no tienes deberes semanales publicados.",
+                message="You do not have any published weekly homework yet.",
                 details={"student_id": str(current_user.id)},
             )
 

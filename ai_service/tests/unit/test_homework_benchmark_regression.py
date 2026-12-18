@@ -211,13 +211,13 @@ async def test_html_markdown_and_json_exporters_are_valid_and_xss_safe(
     md_out = render_teacher_review_markdown(reviewed)
 
     assert "<!DOCTYPE html>" in html_out
-    assert "USO INTERNO DOCENTE" in html_out
-    assert "Semana A" in html_out
+    assert "INTERNAL TEACHER USE ONLY" in html_out
+    assert "Week A" in html_out
     assert "<script>" not in html_out
 
-    assert "# Benchmark Pedagógico GET 3" in md_out
-    assert "[ ] Aprobado sin edición" in md_out
-    assert "Diferenciación por Banda" in md_out
+    assert "# GET 3 Pedagogical Benchmark" in md_out
+    assert "[ ] Approved without edits" in md_out
+    assert "Band Differentiation" in md_out
 
     paths = export_calibration_reports(reviewed, tmp_path)
     assert paths["html"].exists()

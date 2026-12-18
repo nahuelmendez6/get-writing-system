@@ -91,7 +91,7 @@ class ZDRClientManager:
         if target_provider == "openai" and req_payload.get("store") is True:
             logger.error("ZDR Violation: OpenAI request has store=True")
             raise ZDRViolationError(
-                "Infracción de ZDR: 'store=True' detectado en llamada a OpenAI.",
+                "ZDR violation: 'store=True' detected in OpenAI request.",
                 details={"provider": target_provider, "store": True},
             )
 
@@ -99,7 +99,7 @@ class ZDRClientManager:
         if req_headers.get("X-Zero-Data-Retention") == "false":
             logger.error("ZDR Violation: X-Zero-Data-Retention header set to false")
             raise ZDRViolationError(
-                "Infracción de ZDR: Cabecera X-Zero-Data-Retention desactivada.",
+                "ZDR violation: X-Zero-Data-Retention header is disabled.",
                 details={"provider": target_provider},
             )
 

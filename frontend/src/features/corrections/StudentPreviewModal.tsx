@@ -31,16 +31,16 @@ export const StudentPreviewModal: React.FC<StudentPreviewModalProps> = ({
   const acceptedMistakes = evalData.mistakes.filter(m => m.status !== 'rejected');
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} maxWidth="4xl" title="Vista Previa: Lo que verá el alumno">
+    <Modal isOpen={isOpen} onClose={onClose} maxWidth="4xl" title="Preview: What the student will see">
       <div className="space-y-6 max-h-[80vh] overflow-y-auto pr-2 pb-4">
         {/* Banner notification */}
         <div className="p-3 bg-blue-50 border border-blue-200 rounded-2xl flex items-center justify-between text-xs text-[#0d3471]">
           <div className="flex items-center gap-2">
-            <span className="font-bold">Simulación de Vista de Alumno:</span>
-            <span>Así se mostrará el informe de corrección una vez publicado.</span>
+            <span className="font-bold">Student View Simulation:</span>
+            <span>This is how the marking report will appear once published.</span>
           </div>
           <span className="text-[10px] font-bold bg-[#0d3471] text-white px-2 py-0.5 rounded">
-            Versión Final Estudiante
+            Final Student Version
           </span>
         </div>
 
@@ -49,16 +49,16 @@ export const StudentPreviewModal: React.FC<StudentPreviewModalProps> = ({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400 block mb-1">
-                Cambridge Assessment English • Informe Oficial
+                Cambridge Assessment English • Official Report
               </span>
               <h2 className="text-xl font-bold text-white">{submission.assignmentTitle}</h2>
               <p className="text-xs text-slate-300 mt-0.5">
-                Alumno: <strong>{submission.studentName}</strong> • {submission.courseName}
+                Student: <strong>{submission.studentName}</strong> • {submission.courseName}
               </p>
             </div>
 
             <div className="text-left sm:text-right bg-white/10 p-4 rounded-2xl border border-white/10">
-              <span className="text-[10px] uppercase font-bold text-slate-300 block">Puntuación Cambridge</span>
+              <span className="text-[10px] uppercase font-bold text-slate-300 block">Cambridge Score</span>
               <div className="flex items-baseline sm:justify-end gap-1.5 mt-0.5">
                 <span className="text-3xl font-black font-mono text-white">{totalMarks}</span>
                 <span className="text-sm font-bold text-slate-400">/ 20</span>
@@ -67,11 +67,11 @@ export const StudentPreviewModal: React.FC<StudentPreviewModalProps> = ({
                 {isB2Passing ? (
                   <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-400">
                     <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>Nivel B2 Aprobado (≥ 12/20)</span>
+                    <span>B2 Level Pass (≥ 12/20)</span>
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-400">
-                    <span>Revisión recomendada (&lt; 12/20)</span>
+                    <span>Revision recommended (&lt; 12/20)</span>
                   </span>
                 )}
               </div>
@@ -103,10 +103,10 @@ export const StudentPreviewModal: React.FC<StudentPreviewModalProps> = ({
         <div className="bg-white rounded-3xl p-5 border border-slate-200/90 shadow-2xs space-y-3">
           <div className="flex items-center justify-between pb-2 border-b border-slate-100">
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800">
-              Tu Redacción con Correcciones ({submission.wordCount} palabras)
+              Your Writing with Corrections ({submission.wordCount} words)
             </h3>
             <span className="text-[11px] text-slate-500">
-              {acceptedMistakes.length} correcciones validadas por el profesor
+              {acceptedMistakes.length} corrections validated by the teacher
             </span>
           </div>
 
@@ -124,7 +124,7 @@ export const StudentPreviewModal: React.FC<StudentPreviewModalProps> = ({
             <div className="flex items-center gap-2 pb-2 border-b border-slate-100">
               <Sparkles className="w-4 h-4 text-[#0d3471]" />
               <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800">
-                Modelo de Redacción Ejemplar (Banda 5)
+                Exemplar Writing Model (Band 5)
               </h3>
             </div>
             <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/60 text-xs text-slate-900 leading-relaxed whitespace-pre-line font-sans">
@@ -139,7 +139,7 @@ export const StudentPreviewModal: React.FC<StudentPreviewModalProps> = ({
             <div className="flex items-center gap-2">
               <MessageSquare className="w-4 h-4 text-[#0d3471]" />
               <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-                Comentarios Pedagógicos del Docente
+                Teacher's Pedagogical Feedback
               </h4>
             </div>
             <p className="text-xs text-slate-700 leading-relaxed whitespace-pre-line">
@@ -151,7 +151,7 @@ export const StudentPreviewModal: React.FC<StudentPreviewModalProps> = ({
             <div className="flex items-center gap-2">
               <Lightbulb className="w-4 h-4 text-amber-500" />
               <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-                Consejos de Mejora para la Próxima Redacción
+                Improvement Tips for Your Next Essay
               </h4>
             </div>
             <ul className="space-y-1.5 text-xs text-slate-700">

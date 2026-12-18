@@ -39,7 +39,7 @@ import {
 } from '../types/studentSession';
 
 export const DAILY_MISSION_COMPLETE_MESSAGE =
-  '¡Misión de hoy completada! Vuelve mañana para otros 10 minutos';
+  "Today's mission complete! Come back tomorrow for another 10 minutes";
 
 /**
  * Temporary feature flag enabling students to select and complete exercises
@@ -57,13 +57,13 @@ export function isPreviousDaysPracticeEnabled(): boolean {
   return true;
 }
 
-const WEEKDAY_SHORT_LABELS = ['L', 'M', 'X', 'J', 'V'] as const;
+const WEEKDAY_SHORT_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'] as const;
 const WEEKDAY_FULL_LABELS = [
-  'Lunes',
-  'Martes',
-  'Miércoles',
-  'Jueves',
-  'Viernes',
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
 ] as const;
 
 type PlayerStage = 'welcome' | 'playing' | 'review' | 'completed';
@@ -130,13 +130,13 @@ const WeeklyProgressStrip: React.FC<{
   return (
     <div
       className="grid grid-cols-5 gap-2"
-      aria-label="Progreso semanal de lunes a viernes"
+      aria-label="Weekly progress Monday to Friday"
     >
       {progress.map((day) => {
         const label =
           WEEKDAY_SHORT_LABELS[day.day_index - 1] ?? `D${day.day_index}`;
         const fullName =
-          WEEKDAY_FULL_LABELS[day.day_index - 1] ?? `Día ${day.day_index}`;
+          WEEKDAY_FULL_LABELS[day.day_index - 1] ?? `Day ${day.day_index}`;
         const isCompleted = day.status === 'completed';
         const isUnpublished = day.status === 'not_published';
         const isActive = day.day_index === activeDayIndex;
@@ -183,11 +183,11 @@ const WeeklyProgressStrip: React.FC<{
                 <Clock className="w-4 h-4" />
               ) : isSelectable && isPast ? (
                 <span className="text-[10px] font-extrabold leading-none py-0.5">
-                  Hacer
+                  Do
                 </span>
               ) : isSelectable && isToday ? (
                 <span className="text-[10px] font-extrabold leading-none py-0.5">
-                  Hoy
+                  Today
                 </span>
               ) : (
                 <span className="block w-2 h-2 rounded-full bg-current opacity-40 my-1" />
@@ -202,10 +202,10 @@ const WeeklyProgressStrip: React.FC<{
 
         if (isSelectable) {
           const statusDesc = isCompleted
-            ? 'completado'
+            ? 'completed'
             : isToday
-              ? 'hoy'
-              : 'pendiente, pulsar para hacer';
+              ? 'today'
+              : 'pending, tap to complete';
           return (
             <button
               key={`day-${day.day_index}`}
@@ -313,7 +313,7 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
           setErrorMessage(err.message);
         } else {
           setErrorMessage(
-            'No hemos podido cargar tus deberes. Inténtalo de nuevo en unos segundos.',
+            'We could not load your homework. Please try again in a few seconds.',
           );
         }
       } finally {
@@ -391,7 +391,7 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
       session.active_day_index < todayDayIndex,
   );
   const activeDayName =
-    WEEKDAY_FULL_LABELS[(session?.active_day_index ?? 1) - 1] ?? 'Hoy';
+    WEEKDAY_FULL_LABELS[(session?.active_day_index ?? 1) - 1] ?? 'Today';
   const pendingPreviousDaysCount = useMemo(
     () =>
       (session?.weekly_progress ?? []).filter(
@@ -515,7 +515,7 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
         setSubmitError(err.message);
       } else {
         setSubmitError(
-          'No se pudo comprobar tu respuesta ahora mismo. Inténtalo otra vez.',
+          'Could not check your answer right now. Please try again.',
         );
       }
     } finally {
@@ -597,10 +597,10 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
               className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-900 hover:text-emerald-700"
             >
               <ArrowLeft className="w-4 h-4" />
-              Volver al Área de Familias
+              Back to Family Portal
             </Link>
             <span className="text-[11px] font-semibold text-emerald-700">
-              Modo práctica acompañado
+              Guided practice mode
             </span>
           </div>
         )}
@@ -672,14 +672,14 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
                   }`}
                 >
                   {isReinf
-                    ? `🎯 Refuerzo: ${pack.pack_title}`
+                    ? `🎯 Reinforcement: ${pack.pack_title}`
                     : pack.pack_type === 'summer_review'
                       ? `☀️ Summer: ${pack.pack_title}`
                       : pack.pack_type === 'festivity'
-                        ? `🎉 Especial: ${pack.pack_title}`
+                        ? `🎉 Special: ${pack.pack_title}`
                         : pack.pack_type === 'friday_quiz'
-                          ? '★ Mini-Quiz del viernes'
-                          : '📚 Práctica semanal'}
+                          ? '★ Friday Mini-Quiz'
+                          : '📚 Weekly practice'}
                 </button>
               );
             })}
@@ -693,10 +693,10 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
             <p className="text-base font-bold text-slate-800">
               {requestedDayIndex !== undefined &&
               requestedDayIndex < todayDayIndex
-                ? `Preparando tus deberes del ${WEEKDAY_FULL_LABELS[requestedDayIndex - 1] ?? `día ${requestedDayIndex}`}...`
-                : 'Preparando tus deberes de hoy...'}
+                ? `Preparing your ${WEEKDAY_FULL_LABELS[requestedDayIndex - 1] ?? `day ${requestedDayIndex}`} homework...`
+                : 'Preparing today’s homework...'}
             </p>
-            <p className="text-xs text-slate-500 mt-1">Solo tardará un momento.</p>
+            <p className="text-xs text-slate-500 mt-1">This will only take a moment.</p>
           </div>
         )}
 
@@ -706,7 +706,7 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
             <AlertCircle className="w-12 h-12 text-rose-500 mx-auto" />
             <div className="space-y-1">
               <h1 className="text-lg font-extrabold text-slate-900">
-                No pudimos abrir tus deberes
+                We could not open your homework
               </h1>
               <p className="text-sm text-slate-600">{errorMessage}</p>
             </div>
@@ -716,7 +716,7 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
               className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-slate-900 text-white text-sm font-bold hover:bg-slate-800"
             >
               <RefreshCw className="w-4 h-4" />
-              Intentar de nuevo
+              Try again
             </button>
           </div>
         )}
@@ -733,12 +733,12 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
               <Sparkles className="w-12 h-12 text-sky-500 mx-auto" />
               <div className="space-y-1.5">
                 <h1 className="text-xl font-extrabold text-slate-900">
-                  ¡Hola, {session.student_first_name}!
+                  Hi, {session.student_first_name}!
                 </h1>
                 <p className="text-sm text-slate-600">
-                  Estamos terminando de preparar tus ejercicios{' '}
-                  {isViewingPreviousDay ? `del ${activeDayName}` : 'de hoy'}.
-                  Pulsa el botón en unos segundos para empezar.
+                  We are finishing up your{' '}
+                  {isViewingPreviousDay ? `${activeDayName}` : 'today’s'}{' '}
+                  exercises. Tap the button in a few seconds to start.
                 </p>
               </div>
               <WeeklyProgressStrip
@@ -756,7 +756,7 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
                 className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-sky-600 text-white text-sm font-bold hover:bg-sky-700"
               >
                 <RefreshCw className="w-4 h-4" />
-                Comprobar de nuevo
+                Check again
               </button>
             </div>
           )}
@@ -785,16 +785,16 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
                 >
                   <Sparkles className="w-3.5 h-3.5" />
                   {activePack.pack_type === 'friday_quiz'
-                    ? 'Mini-Quiz del viernes'
+                    ? 'Friday Mini-Quiz'
                     : activePack.pack_type === 'reinforcement'
-                      ? `🎯 Refuerzo de tu profe · ${activePack.estimated_minutes} min`
+                      ? `🎯 Teacher reinforcement · ${activePack.estimated_minutes} min`
                       : activePack.pack_type === 'summer_review'
-                        ? `☀️ Misión de Summer ${activePack.day_index} · ${activePack.estimated_minutes} min`
+                        ? `☀️ Summer Mission ${activePack.day_index} · ${activePack.estimated_minutes} min`
                         : activePack.pack_type === 'festivity'
-                          ? `🎉 Actividad especial · ${activePack.estimated_minutes} min`
+                          ? `🎉 Special activity · ${activePack.estimated_minutes} min`
                           : isViewingPreviousDay
-                            ? `Día anterior · ${activeDayName} · ${activePack.estimated_minutes} min`
-                            : `Día ${activePack.day_index} de 5 · ${activePack.estimated_minutes} min`}
+                            ? `Previous day · ${activeDayName} · ${activePack.estimated_minutes} min`
+                            : `Day ${activePack.day_index} of 5 · ${activePack.estimated_minutes} min`}
                 </span>
                 <h1
                   className={
@@ -803,14 +803,14 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
                       : 'text-xl sm:text-2xl font-bold text-slate-900'
                   }
                 >
-                  ¡Hola, {session.student_first_name}!
+                  Hi, {session.student_first_name}!
                 </h1>
                 <p className="text-sm sm:text-base text-slate-600">
-                  {activePack.pack_title || 'Tu práctica diaria de inglés está lista.'}
+                  {activePack.pack_title || 'Your daily English practice is ready.'}
                 </p>
                 {activePack.teacher_note && (
                   <p className="mt-2 inline-block px-4 py-2 rounded-2xl bg-indigo-50 border border-indigo-200 text-xs sm:text-sm font-semibold text-indigo-900">
-                    Nota de tu profe: “{activePack.teacher_note}”
+                    Note from your teacher: “{activePack.teacher_note}”
                   </p>
                 )}
               </div>
@@ -829,7 +829,7 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
                     <span>{session.gamification.current_streak}</span>
                   </div>
                   <p className="text-xs font-bold text-slate-600 mt-0.5">
-                    Racha actual
+                    Current streak
                   </p>
                 </div>
                 <div
@@ -844,19 +844,19 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
                     <span>{session.gamification.total_stars}</span>
                   </div>
                   <p className="text-xs font-bold text-slate-600 mt-0.5">
-                    Estrellas totales
+                    Total stars
                   </p>
                 </div>
               </div>
 
-              {/* Weekly L-V progress */}
+              {/* Weekly Mon-Fri progress */}
               <div className="space-y-2">
                 <p className="text-xs font-bold uppercase tracking-wider text-slate-500 text-center">
-                  Tu semana (Lunes – Viernes)
+                  Your week (Monday – Friday)
                 </p>
                 {allowPreviousDays && todayDayIndex > 1 && (
                   <p className="text-[11px] font-medium text-slate-500 text-center">
-                    Pulsa un día anterior para hacer ejercicios pendientes.
+                    Tap a previous day to complete pending exercises.
                   </p>
                 )}
                 <WeeklyProgressStrip
@@ -882,8 +882,8 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
               >
                 <span>
                   {isViewingPreviousDay
-                    ? `Empezar ejercicios del ${activeDayName}`
-                    : `Empezar mis ${session.session_minutes_target} minutos de hoy`}
+                    ? `Start ${activeDayName} exercises`
+                    : `Start my ${session.session_minutes_target} minutes today`}
                 </span>
                 <ArrowRight className="w-5 h-5" />
               </button>
@@ -919,12 +919,12 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
                           className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0d3471] hover:underline cursor-pointer"
                         >
                           <ArrowLeft className="w-3.5 h-3.5" />
-                          Cambiar día
+                          Change day
                         </button>
                       )}
                     <span>
                       {isViewingPreviousDay ? `${activeDayName} · ` : ''}
-                      Ejercicio {currentIndex + 1} / {exercises.length}
+                      Exercise {currentIndex + 1} / {exercises.length}
                     </span>
                   </div>
                   <div className="flex items-center gap-3">
@@ -964,7 +964,7 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
               >
                 {currentExercise.instruction_es && (
                   <div className="mb-4 px-3.5 py-2 rounded-xl bg-sky-50/80 border border-sky-200/80 text-xs font-semibold text-sky-900">
-                    Guía: {currentExercise.instruction_es}
+                    Guide: {currentExercise.instruction_es}
                   </div>
                 )}
 
@@ -986,7 +986,7 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
                   >
                     <Clock className="w-4 h-4 text-orange-600 flex-shrink-0" />
                     <span>
-                      ¡Sin prisa! Lee con calma toda la frase antes de responder.
+                      No rush! Read the whole sentence carefully before answering.
                     </span>
                   </div>
                 )}
@@ -1000,13 +1000,13 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
                     <div className="flex items-center gap-2 font-extrabold text-sm text-amber-900">
                       <Lightbulb className="w-5 h-5 text-amber-500 flex-shrink-0" />
                       <span>
-                        Intento {lastResult.attempt_number} de{' '}
+                        Attempt {lastResult.attempt_number} of{' '}
                         {lastResult.max_attempts} · {lastResult.feedback_message}
                       </span>
                     </div>
                     {lastResult.hint && (
                       <p className="text-sm font-semibold text-amber-900 pl-7">
-                        Pista: {lastResult.hint}
+                        Hint: {lastResult.hint}
                       </p>
                     )}
                     {!hintAcknowledged && (
@@ -1019,7 +1019,7 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
                           }}
                           className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold transition-colors cursor-pointer"
                         >
-                          He leído la pista, quiero volver a intentarlo
+                          I’ve read the hint, let me try again
                         </button>
                       </div>
                     )}
@@ -1057,20 +1057,20 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
                           {!lastResult.is_correct &&
                             formatRevealedAnswer(lastResult.correct_answer) && (
                               <p className="text-sm font-bold text-emerald-800">
-                                Respuesta correcta:{' '}
+                                Correct answer:{' '}
                                 {formatRevealedAnswer(lastResult.correct_answer)}
                               </p>
                             )}
                           {!lastResult.is_correct && lastResult.explanation && (
                             <p className="text-sm text-slate-800 bg-white/80 rounded-xl p-3 border border-sky-200">
-                              <strong className="text-[#0d3471]">¿Por qué?</strong>{' '}
+                              <strong className="text-[#0d3471]">Why?</strong>{' '}
                               {lastResult.explanation}
                             </p>
                           )}
                           {!lastResult.is_correct && (
                             <p className="text-xs text-sky-800 font-semibold">
-                              Repasaremos esta regla al final de la sesión para
-                              asegurarnos de que queda clara.
+                              We’ll review this rule at the end of the session to
+                              make sure it’s crystal clear.
                             </p>
                           )}
                         </div>
@@ -1092,7 +1092,7 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
                             className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-amber-200/80 text-amber-950 text-xs font-extrabold"
                           >
                             <Award className="w-3.5 h-3.5" />
-                            ¡Insignia nueva: {badge}!
+                            New badge: {badge}!
                           </span>
                         ))}
                       </div>
@@ -1109,13 +1109,13 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
                     >
                       <span>
                         {!lastResult.is_correct
-                          ? 'Entendido, continuar'
+                          ? 'Got it, continue'
                           : currentIndex + 1 >= exercises.length ||
                               lastResult.pack_completed
                             ? missedReviewQueue.length > 0
-                              ? 'Hacer repaso rápido final'
-                              : 'Ver mi recompensa'
-                            : 'Siguiente ejercicio'}
+                              ? 'Do quick final review'
+                              : 'See my reward'
+                            : 'Next exercise'}
                       </span>
                       <ArrowRight className="w-5 h-5" />
                     </button>
@@ -1135,7 +1135,7 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 text-indigo-800 text-xs font-extrabold">
                   <Lightbulb className="w-3.5 h-3.5" />
-                  Repaso de comprensión ({reviewIndex + 1} /{' '}
+                  Comprehension review ({reviewIndex + 1} /{' '}
                   {missedReviewQueue.length})
                 </span>
               </div>
@@ -1146,13 +1146,13 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
                 </h2>
                 {missedReviewQueue[reviewIndex].explanation && (
                   <p className="text-sm text-slate-700 bg-indigo-50/70 border border-indigo-100 rounded-2xl p-4">
-                    <strong className="text-indigo-900">Regla clave:</strong>{' '}
+                    <strong className="text-indigo-900">Key rule:</strong>{' '}
                     {missedReviewQueue[reviewIndex].explanation}
                   </p>
                 )}
                 {missedReviewQueue[reviewIndex].correctAnswerLabel && (
                   <p className="text-sm font-bold text-emerald-800">
-                    Forma correcta:{' '}
+                    Correct form:{' '}
                     {missedReviewQueue[reviewIndex].correctAnswerLabel}
                   </p>
                 )}
@@ -1165,7 +1165,7 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
                   onChange={(e) => setReviewConfirmed(e.target.checked)}
                   className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-600"
                 />
-                He revisado la explicación y entiendo por qué es la respuesta correcta
+                I’ve reviewed the explanation and understand why it’s the right answer
               </label>
 
               <button
@@ -1182,8 +1182,8 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
                 className="w-full min-h-[50px] rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm disabled:opacity-40 cursor-pointer"
               >
                 {reviewIndex + 1 < missedReviewQueue.length
-                  ? 'Siguiente punto de repaso'
-                  : '¡Listo! Ver mi recompensa'}
+                  ? 'Next review point'
+                  : 'All done! See my reward'}
               </button>
             </section>
           )}
@@ -1209,11 +1209,11 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
                     : 'text-xl sm:text-2xl font-bold text-slate-900'
                 }
               >
-                ¡Genial, {session.student_first_name}!
+                Well done, {session.student_first_name}!
               </h1>
               <p className="text-base sm:text-lg font-bold text-emerald-800">
                 {isViewingPreviousDay
-                  ? `¡Ejercicios del ${activeDayName} completados!`
+                  ? `${activeDayName} exercises complete!`
                   : DAILY_MISSION_COMPLETE_MESSAGE}
               </p>
             </div>
@@ -1224,7 +1224,7 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
                   +{sessionStarsEarned}
                 </p>
                 <p className="text-[11px] font-bold text-slate-600">
-                  Estrellas hoy
+                  Stars today
                 </p>
               </div>
               <div className="p-3.5 rounded-2xl bg-sky-50 border border-sky-200">
@@ -1232,14 +1232,14 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
                   {session.gamification.total_stars}
                 </p>
                 <p className="text-[11px] font-bold text-slate-600">
-                  Estrellas totales
+                  Total stars
                 </p>
               </div>
               <div className="p-3.5 rounded-2xl bg-orange-50 border border-orange-200">
                 <p className="text-xl font-black text-orange-700">
                   {session.gamification.current_streak}
                 </p>
-                <p className="text-[11px] font-bold text-slate-600">Racha</p>
+                <p className="text-[11px] font-bold text-slate-600">Streak</p>
               </div>
             </div>
 
@@ -1247,7 +1247,7 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
               session.gamification.badges.length > 0) && (
               <div className="space-y-2">
                 <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                  Tus insignias de constancia
+                  Your consistency badges
                 </p>
                 <div className="flex flex-wrap justify-center gap-2">
                   {session.gamification.badges.map((badge) => {
@@ -1273,11 +1273,11 @@ export const HomeworkPlayerPage: React.FC<HomeworkPlayerPageProps> = ({
             <div className="space-y-2">
               {allowPreviousDays && pendingPreviousDaysCount > 0 && (
                 <p className="text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
-                  Tienes {pendingPreviousDaysCount}{' '}
+                  You have {pendingPreviousDaysCount}{' '}
                   {pendingPreviousDaysCount === 1
-                    ? 'día anterior pendiente'
-                    : 'días anteriores pendientes'}
-                  . Pulsa un día en la barra para completarlo.
+                    ? 'pending previous day'
+                    : 'pending previous days'}
+                  . Tap a day on the bar to complete it.
                 </p>
               )}
               <WeeklyProgressStrip

@@ -53,19 +53,19 @@ const STATUS_BADGES: Record<
   { label: string; className: string }
 > = {
   queued: {
-    label: 'En cola',
+    label: 'Queued',
     className: 'bg-sky-50 text-sky-800 border-sky-200',
   },
   processing: {
-    label: 'Procesando IA',
+    label: 'AI Processing',
     className: 'bg-indigo-50 text-indigo-800 border-indigo-200',
   },
   ready_for_review: {
-    label: 'Listo para revisar',
+    label: 'Ready for review',
     className: 'bg-amber-50 text-amber-900 border-amber-200',
   },
   published: {
-    label: 'Publicado',
+    label: 'Published',
     className: 'bg-emerald-50 text-emerald-800 border-emerald-200',
   },
   failed: {
@@ -141,7 +141,7 @@ export const CourseDetailPage: React.FC = () => {
       setError(
         err instanceof HomeworkApiError
           ? err.message
-          : 'No se pudo cargar la información del curso.',
+          : 'Could not load course details.',
       );
     } finally {
       setLoading(false);
@@ -194,20 +194,20 @@ export const CourseDetailPage: React.FC = () => {
       showToast(
         'success',
         nextProfileId
-          ? 'Perfil curricular asignado'
-          : 'Perfil curricular desvinculado',
+          ? 'Curriculum profile assigned'
+          : 'Curriculum profile unlinked',
         nextProfileId
-          ? `El curso "${course.name}" ahora usa ${selectedProfileObj?.code ?? 'el perfil seleccionado'}.`
-          : `Se quitó el perfil curricular de "${course.name}".`,
+          ? `Course "${course.name}" now uses ${selectedProfileObj?.code ?? 'the selected profile'}.`
+          : `The curriculum profile was removed from "${course.name}".`,
       );
       await loadWorkspace();
     } catch (err) {
       showToast(
         'error',
-        'No se pudo actualizar el perfil',
+        'Could not update profile',
         err instanceof HomeworkApiError
           ? err.message
-          : 'Inténtalo de nuevo en unos segundos.',
+          : 'Please try again in a few seconds.',
       );
     } finally {
       setIsSavingProfile(false);
@@ -225,10 +225,10 @@ export const CourseDetailPage: React.FC = () => {
     } catch (err) {
       showToast(
         'error',
-        'No se pudo abrir el editor manual',
+        'Could not open manual editor',
         err instanceof Error
           ? err.message
-          : 'Error cargando el currículo para edición manual.',
+          : 'Error loading the curriculum for manual editing.',
       );
     } finally {
       setIsOpeningManualEdit(false);
@@ -254,10 +254,10 @@ export const CourseDetailPage: React.FC = () => {
     } catch (err) {
       showToast(
         'error',
-        'Error al exportar JSON',
+        'Error exporting JSON',
         err instanceof Error
           ? err.message
-          : 'No se pudo exportar el currículo en JSON.',
+          : 'Could not export the curriculum as JSON.',
       );
     } finally {
       setIsExportingJson(false);
@@ -271,10 +271,10 @@ export const CourseDetailPage: React.FC = () => {
     } catch (err) {
       showToast(
         'error',
-        'No se pudo abrir el borrador',
+        'Could not open draft',
         err instanceof Error
           ? err.message
-          : 'Error cargando el detalle del borrador.',
+          : 'Error loading draft details.',
       );
     }
   };
@@ -310,7 +310,7 @@ export const CourseDetailPage: React.FC = () => {
     return (
       <div className="bg-white rounded-2xl border border-slate-200/90 shadow-card p-12 flex flex-col items-center gap-3 text-slate-500">
         <LoadingSpinner size="lg" />
-        <span className="text-xs font-semibold">Cargando curso...</span>
+        <span className="text-xs font-semibold">Loading course...</span>
       </div>
     );
   }
@@ -320,7 +320,7 @@ export const CourseDetailPage: React.FC = () => {
       <div className="bg-white rounded-2xl border border-slate-200/90 shadow-card p-10 text-center space-y-3">
         <AlertCircle className="w-10 h-10 text-rose-500 mx-auto" />
         <p className="text-sm font-bold text-slate-800">
-          {error ?? 'Curso no encontrado.'}
+          {error ?? 'Course not found.'}
         </p>
         <div className="flex items-center justify-center gap-2">
           <Button
@@ -329,7 +329,7 @@ export const CourseDetailPage: React.FC = () => {
             onClick={() => navigate('/courses')}
             icon={<ArrowLeft className="w-4 h-4" />}
           >
-            Volver a Cursos
+            Back to Courses
           </Button>
           <Button
             variant="primary"
@@ -337,7 +337,7 @@ export const CourseDetailPage: React.FC = () => {
             onClick={() => void loadWorkspace()}
             icon={<RefreshCw className="w-4 h-4" />}
           >
-            Reintentar
+            Retry
           </Button>
         </div>
       </div>
@@ -358,11 +358,11 @@ export const CourseDetailPage: React.FC = () => {
             className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0d3471] hover:underline cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
-            Volver al curso {course.name}
+            Back to course {course.name}
           </button>
           <div className="text-xs text-slate-500">
-            Curso <strong className="text-slate-800">{course.code}</strong> ·
-            Edición manual de{' '}
+            Course <strong className="text-slate-800">{course.code}</strong> ·
+            Manual editing of{' '}
             <span className="font-mono font-semibold text-slate-700">
               {editingProfile.seed_json.profile.code}
             </span>
@@ -374,8 +374,8 @@ export const CourseDetailPage: React.FC = () => {
           onSaved={() => {
             showToast(
               'success',
-              'Currículo actualizado',
-              'Los cambios manuales se guardaron correctamente.',
+              'Curriculum updated',
+              'Manual changes were saved successfully.',
             );
             void loadWorkspace();
           }}
@@ -398,14 +398,14 @@ export const CourseDetailPage: React.FC = () => {
             className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0d3471] hover:underline cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
-            Volver al curso {course.name}
+            Back to course {course.name}
           </button>
           <div className="text-xs text-slate-500">
-            Curso <strong className="text-slate-800">{course.code}</strong> ·
+            Course <strong className="text-slate-800">{course.code}</strong> ·
             Job <span className="font-mono">{activeJob.id.slice(0, 8)}</span> ·
-            Modo{' '}
+            Mode{' '}
             <strong className="text-slate-700">
-              {activeJob.mode === 'update' ? 'Actualización' : 'Creación'}
+              {activeJob.mode === 'update' ? 'Update' : 'Creation'}
             </strong>
           </div>
         </div>
@@ -430,8 +430,8 @@ export const CourseDetailPage: React.FC = () => {
             onPublished={() => {
               showToast(
                 'success',
-                'Currículo publicado y vinculado',
-                `El currículo ha quedado publicado y asignado al curso "${course.name}".`,
+                'Curriculum published and linked',
+                `The curriculum has been published and assigned to course "${course.name}".`,
               );
               void loadWorkspace();
             }}
@@ -451,7 +451,7 @@ export const CourseDetailPage: React.FC = () => {
           className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-[#0d3471] transition-colors cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
-          Volver al listado de cursos
+          Back to courses list
         </button>
 
         {canManageCurriculum && (
@@ -460,7 +460,7 @@ export const CourseDetailPage: React.FC = () => {
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-[#0d3471]"
           >
             <FolderKanban className="w-3.5 h-3.5" />
-            Ver catálogo global de Currículos y Booklets
+            View global Curriculum & Booklets catalogue
           </Link>
         )}
       </div>
@@ -476,21 +476,21 @@ export const CourseDetailPage: React.FC = () => {
               {course.code}
             </span>
             <span className="text-[11px] text-sky-200">
-              Periodo {course.academic_period}
+              Academic period {course.academic_period}
             </span>
             {course.curriculum_profile_code ? (
               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-400/20 text-emerald-200 border border-emerald-300/30">
                 <CheckCircle2 className="w-3 h-3" />
-                Currículo: {course.curriculum_profile_code}
+                Curriculum: {course.curriculum_profile_code}
               </span>
             ) : (
               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-400/20 text-amber-200 border border-amber-300/30">
-                Sin perfil curricular asignado
+                No curriculum profile assigned
               </span>
             )}
             {!course.is_active && (
               <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-400/25 text-slate-200">
-                Inactivo
+                Inactive
               </span>
             )}
           </div>
@@ -499,10 +499,9 @@ export const CourseDetailPage: React.FC = () => {
           </h1>
           <p className="text-xs text-sky-100/85">
             {course.teachers.length > 0
-              ? `Docente(s): ${course.teachers.map((t) => t.full_name).join(', ')}`
-              : 'Sin docente asignado todavía'}{' '}
-            · {course.student_count} alumno
-            {course.student_count === 1 ? '' : 's'} matriculado
+              ? `Teacher(s): ${course.teachers.map((t) => t.full_name).join(', ')}`
+              : 'No teacher assigned yet'}{' '}
+            · {course.student_count} enrolled student
             {course.student_count === 1 ? '' : 's'}
           </p>
         </div>
@@ -515,14 +514,14 @@ export const CourseDetailPage: React.FC = () => {
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/20 text-white border border-white/15"
               >
                 <ClipboardCheck className="w-3.5 h-3.5" />
-                Deberes IA
+                AI Homework
               </Link>
               <Link
                 to="/homework/dashboard"
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/20 text-white border border-white/15"
               >
                 <BarChart3 className="w-3.5 h-3.5" />
-                Seguimiento
+                Tracking
               </Link>
             </>
           )}
@@ -533,7 +532,7 @@ export const CourseDetailPage: React.FC = () => {
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-[#061734] hover:bg-sky-50 shadow-sm cursor-pointer"
             >
               <UserPlus className="w-3.5 h-3.5" />
-              Docentes y alumnos
+              Teachers & students
             </button>
           )}
         </div>
@@ -548,12 +547,12 @@ export const CourseDetailPage: React.FC = () => {
             </span>
             <div>
               <h2 className="text-base font-bold text-slate-900">
-                Currículo, Planificación y Booklets del curso
+                Course Curriculum, Syllabus & Booklets
               </h2>
               <p className="text-xs text-slate-500">
-                Sube archivos del curso (PDF, DOCX, TXT, MD) para generar o
-                actualizar su currículo con IA, importa un JSON o vincula un
-                perfil existente.
+                Upload course files (PDF, DOCX, TXT, MD) to generate or update
+                its curriculum with AI, import JSON, or link an existing
+                profile.
               </p>
             </div>
           </div>
@@ -566,7 +565,7 @@ export const CourseDetailPage: React.FC = () => {
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-300 text-slate-700 hover:bg-slate-50 cursor-pointer"
               >
                 <FileJson className="w-4 h-4 text-[#0d3471]" />
-                Importar JSON
+                Import JSON
               </button>
               <button
                 type="button"
@@ -578,8 +577,8 @@ export const CourseDetailPage: React.FC = () => {
               >
                 <Sparkles className="w-4 h-4 text-sky-300" />
                 {assignedProfile
-                  ? 'Cargar materiales / Actualizar con IA'
-                  : 'Cargar Booklets / Planificación con IA'}
+                  ? 'Upload materials / Update with AI'
+                  : 'Upload Booklets / Syllabus with AI'}
               </button>
             </div>
           )}
@@ -591,14 +590,13 @@ export const CourseDetailPage: React.FC = () => {
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div className="space-y-1">
                 <h3 className="text-sm font-bold text-slate-900">
-                  Este curso todavía no tiene perfil curricular asignado
+                  This course does not have a curriculum profile assigned yet
                 </h3>
                 <p className="text-xs text-slate-600 max-w-2xl leading-relaxed">
-                  Puedes subir directamente los booklets, módulos bridging,
-                  phonics o guías de planificación docente para que la IA cree
-                  el currículo de este curso y lo vincule automáticamente al
-                  publicar, o bien asignar un perfil que ya exista en el
-                  catálogo.
+                  You can upload booklets, bridging modules, phonics or teaching
+                  planning guides directly so the AI creates this course&apos;s
+                  curriculum and links it automatically on publish, or assign an
+                  existing profile from the catalogue.
                 </p>
               </div>
               {canManageCurriculum && (
@@ -611,7 +609,7 @@ export const CourseDetailPage: React.FC = () => {
                   className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-[#0d3471] text-white hover:bg-[#092754] shadow-sm flex-shrink-0 cursor-pointer"
                 >
                   <Upload className="w-4 h-4" />
-                  Subir planificación / booklets
+                  Upload syllabus / booklets
                 </button>
               )}
             </div>
@@ -620,14 +618,14 @@ export const CourseDetailPage: React.FC = () => {
               <div className="pt-4 border-t border-sky-200/70 flex flex-col sm:flex-row sm:items-end gap-3">
                 <div className="flex-1">
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    O asignar un perfil curricular existente del catálogo
+                    Or assign an existing curriculum profile from the catalogue
                   </label>
                   <select
                     value={selectedProfileId}
                     onChange={(e) => setSelectedProfileId(e.target.value)}
                     className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#0d3471]"
                   >
-                    <option value="">Selecciona un perfil existente...</option>
+                    <option value="">Select an existing profile...</option>
                     {profiles.map((p) => (
                       <option key={p.id} value={p.id}>
                         {p.code} — {p.name} ({p.cefr_level})
@@ -644,7 +642,7 @@ export const CourseDetailPage: React.FC = () => {
                   onClick={() => void handleAssignExistingProfile()}
                   icon={<Link2 className="w-3.5 h-3.5" />}
                 >
-                  Vincular perfil
+                  Link profile
                 </Button>
               </div>
             )}
@@ -663,9 +661,9 @@ export const CourseDetailPage: React.FC = () => {
                       {assignedProfile.cefr_level}
                     </span>
                     <span className="text-[11px] text-slate-500">
-                      {assignedProfile.age_min}–{assignedProfile.age_max} años ·{' '}
-                      {profileTree?.units.length ?? 0} unidades · {totalItems}{' '}
-                      ítems
+                      Ages {assignedProfile.age_min}–{assignedProfile.age_max} ·{' '}
+                      {profileTree?.units.length ?? 0} units · {totalItems}{' '}
+                      items
                     </span>
                   </div>
                   <h3 className="text-sm font-bold text-slate-900 mt-1.5">
@@ -682,7 +680,7 @@ export const CourseDetailPage: React.FC = () => {
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-[#0d3471] text-white hover:bg-[#092754] cursor-pointer"
                     >
                       <Pencil className="w-3.5 h-3.5" />
-                      {isOpeningManualEdit ? 'Abriendo...' : 'Editar a mano'}
+                      {isOpeningManualEdit ? 'Opening...' : 'Edit manually'}
                     </button>
                     <button
                       type="button"
@@ -691,7 +689,7 @@ export const CourseDetailPage: React.FC = () => {
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer"
                     >
                       <Download className="w-3.5 h-3.5" />
-                      {isExportingJson ? 'Exportando...' : 'Exportar JSON'}
+                      {isExportingJson ? 'Exporting...' : 'Export JSON'}
                     </button>
                     <button
                       type="button"
@@ -702,7 +700,7 @@ export const CourseDetailPage: React.FC = () => {
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-[#0d3471]/30 text-[#0d3471] hover:bg-sky-50 cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
-                      Crear nuevo perfil desde archivos
+                      Create new profile from files
                     </button>
                   </div>
                 )}
@@ -712,14 +710,14 @@ export const CourseDetailPage: React.FC = () => {
               {canManageCurriculum && (
                 <div className="pt-3 border-t border-slate-200/80 flex flex-col sm:flex-row sm:items-center gap-2.5">
                   <label className="text-xs font-semibold text-slate-600 flex-shrink-0">
-                    Perfil asignado al curso:
+                    Assigned course profile:
                   </label>
                   <select
                     value={selectedProfileId}
                     onChange={(e) => setSelectedProfileId(e.target.value)}
                     className="flex-1 px-3 py-1.5 text-xs rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#0d3471]"
                   >
-                    <option value="">Sin perfil curricular</option>
+                    <option value="">No curriculum profile</option>
                     {profiles.map((p) => (
                       <option key={p.id} value={p.id}>
                         {p.code} — {p.name} ({p.cefr_level})
@@ -737,7 +735,7 @@ export const CourseDetailPage: React.FC = () => {
                     isLoading={isSavingProfile}
                     onClick={() => void handleAssignExistingProfile()}
                   >
-                    Guardar cambio
+                    Save change
                   </Button>
                 </div>
               )}
@@ -748,7 +746,7 @@ export const CourseDetailPage: React.FC = () => {
               <div className="space-y-2">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
                   <Layers className="w-3.5 h-3.5" />
-                  Unidades del currículo activo ({profileTree.units.length})
+                  Active curriculum units ({profileTree.units.length})
                 </h3>
                 <div className="divide-y divide-slate-100 rounded-2xl border border-slate-200 overflow-hidden">
                   {profileTree.units.map((unit) => {
@@ -779,8 +777,8 @@ export const CourseDetailPage: React.FC = () => {
                             </span>
                           </div>
                           <span className="text-[11px] text-slate-500 flex-shrink-0">
-                            T{unit.term} · {unit.unit_type} ·{' '}
-                            {unit.items.length} ítems
+                            Term {unit.term} · {unit.unit_type} ·{' '}
+                            {unit.items.length} items
                           </span>
                         </button>
                         {isOpen && (
@@ -820,7 +818,7 @@ export const CourseDetailPage: React.FC = () => {
         <section className="bg-white rounded-2xl border border-slate-200/90 shadow-card p-6 space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-bold text-slate-900">
-              Cargas de archivos e importaciones de este curso ({jobs.length})
+              File uploads & imports for this course ({jobs.length})
             </h2>
             <button
               type="button"
@@ -828,16 +826,16 @@ export const CourseDetailPage: React.FC = () => {
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
             >
               <RefreshCw className="w-3.5 h-3.5" />
-              Actualizar
+              Refresh
             </button>
           </div>
 
           {jobs.length === 0 ? (
             <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 text-xs text-slate-500 flex items-center gap-2.5">
               <Clock className="w-4 h-4 text-slate-400 flex-shrink-0" />
-              Aún no se han cargado documentos con IA para este curso. Usa el
-              botón superior para subir booklets o planificaciones y revisar el
-              borrador aquí mismo.
+              No documents have been uploaded with AI for this course yet. Use
+              the button above to upload booklets or syllabi and review the
+              draft right here.
             </div>
           ) : (
             <div className="rounded-xl border border-slate-200 overflow-hidden">
@@ -845,12 +843,12 @@ export const CourseDetailPage: React.FC = () => {
                 <table className="w-full text-left text-xs">
                   <thead className="bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500 border-b border-slate-200">
                     <tr>
-                      <th className="px-4 py-2.5 font-bold">Perfil</th>
-                      <th className="px-4 py-2.5 font-bold">Estado</th>
-                      <th className="px-4 py-2.5 font-bold">Documentos</th>
-                      <th className="px-4 py-2.5 font-bold">Fecha</th>
+                      <th className="px-4 py-2.5 font-bold">Profile</th>
+                      <th className="px-4 py-2.5 font-bold">Status</th>
+                      <th className="px-4 py-2.5 font-bold">Documents</th>
+                      <th className="px-4 py-2.5 font-bold">Date</th>
                       <th className="px-4 py-2.5 font-bold text-right">
-                        Acción
+                        Action
                       </th>
                     </tr>
                   </thead>
@@ -864,9 +862,7 @@ export const CourseDetailPage: React.FC = () => {
                               {job.target_profile_code}
                             </span>
                             <span className="ml-2 text-[10px] uppercase font-semibold text-slate-500">
-                              {job.mode === 'update'
-                                ? 'actualización'
-                                : 'nuevo'}
+                              {job.mode === 'update' ? 'update' : 'new'}
                             </span>
                           </td>
                           <td className="px-4 py-2.5">
@@ -880,10 +876,11 @@ export const CourseDetailPage: React.FC = () => {
                             </span>
                           </td>
                           <td className="px-4 py-2.5 text-slate-600">
-                            {job.source_files_meta.length} archivo(s)
+                            {job.source_files_meta.length} file
+                            {job.source_files_meta.length === 1 ? '' : 's'}
                           </td>
                           <td className="px-4 py-2.5 text-slate-500">
-                            {new Date(job.created_at).toLocaleString('es-ES')}
+                            {new Date(job.created_at).toLocaleString('en-GB')}
                           </td>
                           <td className="px-4 py-2.5 text-right">
                             <button
@@ -892,11 +889,11 @@ export const CourseDetailPage: React.FC = () => {
                               className="px-3 py-1.5 rounded-lg text-xs font-bold text-[#0d3471] bg-[#0d3471]/10 hover:bg-[#0d3471]/15 cursor-pointer"
                             >
                               {job.status === 'ready_for_review'
-                                ? 'Revisar borrador'
+                                ? 'Review draft'
                                 : job.status === 'queued' ||
                                     job.status === 'processing'
-                                  ? 'Ver progreso'
-                                  : 'Ver detalle'}
+                                  ? 'View progress'
+                                  : 'View details'}
                             </button>
                           </td>
                         </tr>
@@ -916,7 +913,7 @@ export const CourseDetailPage: React.FC = () => {
           <div className="flex items-center justify-between pb-2.5 border-b border-slate-100">
             <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
               <GraduationCap className="w-4 h-4 text-[#0d3471]" />
-              Docentes asignados ({course.teachers.length})
+              Assigned teachers ({course.teachers.length})
             </h3>
             {isAdmin && (
               <button
@@ -924,13 +921,13 @@ export const CourseDetailPage: React.FC = () => {
                 onClick={() => setMembersModalOpen(true)}
                 className="text-xs font-bold text-[#0d3471] hover:underline cursor-pointer"
               >
-                Gestionar
+                Manage
               </button>
             )}
           </div>
           {course.teachers.length === 0 ? (
             <p className="text-xs text-slate-400 py-3">
-              No hay docentes asignados a este curso.
+              No teachers are assigned to this course.
             </p>
           ) : (
             <div className="space-y-2">
@@ -959,7 +956,7 @@ export const CourseDetailPage: React.FC = () => {
           <div className="flex items-center justify-between pb-2.5 border-b border-slate-100">
             <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
               <Users className="w-4 h-4 text-sky-600" />
-              Alumnos matriculados ({course.student_count})
+              Enrolled students ({course.student_count})
             </h3>
             {isAdmin && (
               <button
@@ -967,13 +964,13 @@ export const CourseDetailPage: React.FC = () => {
                 onClick={() => setMembersModalOpen(true)}
                 className="text-xs font-bold text-[#0d3471] hover:underline cursor-pointer"
               >
-                Gestionar
+                Manage
               </button>
             )}
           </div>
           {course.students.length === 0 ? (
             <p className="text-xs text-slate-400 py-3">
-              No hay alumnos matriculados todavía.
+              No students are enrolled yet.
             </p>
           ) : (
             <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
@@ -988,13 +985,13 @@ export const CourseDetailPage: React.FC = () => {
                     </p>
                     <p className="text-[11px] text-slate-500 truncate">
                       {student.student_access_code
-                        ? `Código: ${student.student_access_code}`
-                        : student.email || 'Sin correo'}
+                        ? `Code: ${student.student_access_code}`
+                        : student.email || 'No email'}
                     </p>
                   </div>
                   {student.status === 'pre_enrolled' && (
                     <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">
-                      Pre-matrícula
+                      Pre-enrolled
                     </span>
                   )}
                 </div>
@@ -1022,8 +1019,8 @@ export const CourseDetailPage: React.FC = () => {
             onImported={() => {
               showToast(
                 'success',
-                'Currículo JSON importado y vinculado',
-                `El currículo quedó importado y asignado al curso "${course.name}".`,
+                'JSON curriculum imported and linked',
+                `The curriculum was imported and assigned to course "${course.name}".`,
               );
               void loadWorkspace();
             }}

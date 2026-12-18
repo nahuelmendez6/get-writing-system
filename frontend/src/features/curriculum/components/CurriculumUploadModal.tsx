@@ -19,8 +19,8 @@ import {
 } from '../types/curriculumIngest';
 
 const ALLOWED_EXTS = ['.pdf', '.docx', '.txt', '.md'];
-const MAX_FILE_BYTES = 15 * 1024 * 1024;
-const MAX_TOTAL_BYTES = 40 * 1024 * 1024;
+const MAX_FILE_BYTES = 25 * 1024 * 1024;
+const MAX_TOTAL_BYTES = 100 * 1024 * 1024;
 const MAX_FILES = 10;
 
 interface StagedFile {
@@ -189,26 +189,26 @@ export const CurriculumUploadModal: React.FC<CurriculumUploadModalProps> = ({
       const validExt = ALLOWED_EXTS.some((ext) => lower.endsWith(ext));
       if (!validExt) {
         setError(
-          `Formato no permitido en "${file.name}". Usa PDF, DOCX, TXT o MD.`,
+          `Unsupported format in "${file.name}". Use PDF, DOCX, TXT or MD.`,
         );
         continue;
       }
       if (file.size === 0) {
-        setError(`El archivo "${file.name}" está vacío.`);
+        setError(`The file "${file.name}" is empty.`);
         continue;
       }
       if (file.size > MAX_FILE_BYTES) {
         setError(
-          `"${file.name}" (${formatBytes(file.size)}) supera el límite de 15 MB por archivo.`,
+          `"${file.name}" (${formatBytes(file.size)}) exceeds the 25 MB per-file limit.`,
         );
         continue;
       }
       if (next.length >= MAX_FILES) {
-        setError(`Máximo ${MAX_FILES} archivos por solicitud.`);
+        setError(`Maximum ${MAX_FILES} files per request.`);
         break;
       }
       if (totalBytes + file.size > MAX_TOTAL_BYTES) {
-        setError('El tamaño conjunto supera el máximo de 40 MB por solicitud.');
+        setError('The combined file size exceeds the 100 MB limit per request.');
         break;
       }
       totalBytes += file.size;
@@ -238,20 +238,20 @@ export const CurriculumUploadModal: React.FC<CurriculumUploadModalProps> = ({
     const normalizedCode = code.trim().toUpperCase();
     if (!/^[A-Z0-9][A-Z0-9_-]{2,49}$/.test(normalizedCode)) {
       setError(
-        'El código debe tener al menos 3 caracteres en mayúsculas, números, guiones o guion bajo (ej. GET_2).',
+        'Code must be at least 3 characters using uppercase letters, numbers, hyphens or underscores (e.g. GET_2).',
       );
       return;
     }
     if (name.trim().length < 2) {
-      setError('Indica un nombre descriptivo para el nivel curricular.');
+      setError('Enter a descriptive name for the curriculum level.');
       return;
     }
     if (ageMax < ageMin) {
-      setError('La edad máxima debe ser mayor o igual que la edad mínima.');
+      setError('Maximum age must be greater than or equal to minimum age.');
       return;
     }
     if (stagedFiles.length === 0) {
-      setError('Adjunta al menos 1 documento (PDF, DOCX, TXT o MD).');
+      setError('Attach at least 1 document (PDF, DOCX, TXT or MD).');
       return;
     }
 
@@ -282,7 +282,7 @@ export const CurriculumUploadModal: React.FC<CurriculumUploadModalProps> = ({
       setError(
         err instanceof Error
           ? err.message
-          : 'No se pudo iniciar la carga curricular con IA.',
+          : 'Could not start AI curriculum upload.',
       );
     } finally {
       setIsSubmitting(false);
@@ -307,12 +307,12 @@ export const CurriculumUploadModal: React.FC<CurriculumUploadModalProps> = ({
             <div>
               <h2 className="text-base font-bold leading-tight">
                 {isUpdateMode
-                  ? `Actualizar currículo ${existingProfile?.code} con nuevos materiales`
-                  : 'Cargar Booklet / Planificación con IA'}
+                  ? `Update curriculum ${existingProfile?.code} with new materials`
+                  : 'Upload Booklet / Syllabus with AI'}
               </h2>
               <p className="text-[11px] text-sky-200">
-                Retención cero: los archivos se anonimizan (ZDR) y se eliminan al
-                terminar la extracción.
+                Zero data retention: files are anonymised (ZDR) and deleted as
+                soon as extraction completes.
               </p>
             </div>
           </div>
@@ -329,9 +329,9 @@ export const CurriculumUploadModal: React.FC<CurriculumUploadModalProps> = ({
         <form onSubmit={handleSubmit} className="overflow-y-auto p-6 space-y-6">
           {courseContext && (
             <div className="rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-xs text-sky-900">
-              <strong className="font-bold">Vinculación automática al curso:</strong>{' '}
-              al revisar y publicar este borrador, el perfil curricular se asignará
-              automáticamente a{' '}
+              <strong className="font-bold">Automatic course linking:</strong>{' '}
+              once you review and publish this draft, the curriculum profile
+              will be automatically assigned to{' '}
               <span className="font-bold">{courseContext.name}</span> (
               <span className="font-mono">{courseContext.code}</span>).
             </div>
@@ -348,10 +348,10 @@ export const CurriculumUploadModal: React.FC<CurriculumUploadModalProps> = ({
           <div>
             <div className="flex items-center justify-between mb-2">
               <label className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                1. Documentos fuente (.pdf, .docx, .txt, .md)
+                1. Source documents (.pdf, .docx, .txt, .md)
               </label>
               <span className="text-[11px] text-slate-500">
-                {stagedFiles.length}/{MAX_FILES} archivos · {formatBytes(totalBytes)} / 40 MB
+                {stagedFiles.length}/{MAX_FILES} files · {formatBytes(totalBytes)} / 100 MB
               </span>
             </div>
 
@@ -375,11 +375,11 @@ export const CurriculumUploadModal: React.FC<CurriculumUploadModalProps> = ({
             >
               <UploadCloud className="w-8 h-8 text-[#0d3471] mx-auto mb-2" />
               <p className="text-xs font-semibold text-slate-800">
-                Arrastra aquí los booklets, módulos bridging o guías docentes
+                Drag and drop booklets, bridging modules or teacher guides here
               </p>
               <p className="text-[11px] text-slate-500 mt-1">
-                o haz clic para seleccionar (máx. 15 MB por archivo · PDF digital,
-                DOCX, TXT o MD)
+                or click to select (max 25 MB per file · digital PDF,
+                DOCX, TXT or MD)
               </p>
               <input
                 ref={fileInputRef}
@@ -439,7 +439,7 @@ export const CurriculumUploadModal: React.FC<CurriculumUploadModalProps> = ({
                           )
                         }
                         className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
-                        title="Quitar archivo"
+                        title="Remove file"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -453,13 +453,13 @@ export const CurriculumUploadModal: React.FC<CurriculumUploadModalProps> = ({
           {/* Profile Metadata */}
           <div className="space-y-4">
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">
-              2. Metadatos del perfil curricular
+              2. Curriculum profile metadata
             </h3>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Código del perfil *
+                  Profile code *
                 </label>
                 <div className="relative">
                   <input
@@ -468,7 +468,7 @@ export const CurriculumUploadModal: React.FC<CurriculumUploadModalProps> = ({
                     disabled={isUpdateMode}
                     value={code}
                     onChange={(e) => setCode(e.target.value.toUpperCase())}
-                    placeholder="Ej. GET_2"
+                    placeholder="e.g. GET_2"
                     className={`w-full rounded-xl border px-3 py-2 text-xs font-mono font-bold ${
                       isUpdateMode
                         ? 'bg-slate-100 border-slate-200 text-slate-600 cursor-not-allowed pr-9'
@@ -483,35 +483,35 @@ export const CurriculumUploadModal: React.FC<CurriculumUploadModalProps> = ({
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Nivel CEFR / Cambridge *
+                  CEFR / Cambridge level *
                 </label>
                 <input
                   type="text"
                   required
                   value={cefrLevel}
                   onChange={(e) => setCefrLevel(e.target.value)}
-                  placeholder="Ej. Pre-A1, A1, A2"
+                  placeholder="e.g. Pre-A1, A1, A2"
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-[#0d3471] focus:outline-none"
                 />
               </div>
 
               <div className="sm:col-span-2">
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Nombre completo del nivel *
+                  Full level name *
                 </label>
                 <input
                   type="text"
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Ej. GET 2 (Team Up Now 2 + Pre-A1 Starters)"
+                  placeholder="e.g. GET 2 (Team Up Now 2 + Pre-A1 Starters)"
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-[#0d3471] focus:outline-none"
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Edad mínima
+                  Minimum age
                 </label>
                 <input
                   type="number"
@@ -525,7 +525,7 @@ export const CurriculumUploadModal: React.FC<CurriculumUploadModalProps> = ({
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Edad máxima
+                  Maximum age
                 </label>
                 <input
                   type="number"
@@ -540,7 +540,7 @@ export const CurriculumUploadModal: React.FC<CurriculumUploadModalProps> = ({
               <div className="sm:col-span-2 grid grid-cols-3 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Minutos / sesión
+                    Minutes / session
                   </label>
                   <input
                     type="number"
@@ -553,7 +553,7 @@ export const CurriculumUploadModal: React.FC<CurriculumUploadModalProps> = ({
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Ejercicios diarios
+                    Daily exercises
                   </label>
                   <input
                     type="number"
@@ -566,7 +566,7 @@ export const CurriculumUploadModal: React.FC<CurriculumUploadModalProps> = ({
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Ejercicios viernes
+                    Friday exercises
                   </label>
                   <input
                     type="number"
@@ -583,7 +583,7 @@ export const CurriculumUploadModal: React.FC<CurriculumUploadModalProps> = ({
             {/* Archetypes */}
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-2">
-                Arquetipos cerrados permitidos (sin chat libre)
+                Allowed closed archetypes (no free chat)
               </label>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 {ALL_ARCHETYPES.map((arch) => {
@@ -614,7 +614,7 @@ export const CurriculumUploadModal: React.FC<CurriculumUploadModalProps> = ({
             <div className="grid grid-cols-1 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Guía de tono (inglés británico y edad)
+                  Tone guidelines (British English & age)
                 </label>
                 <input
                   type="text"
@@ -625,13 +625,13 @@ export const CurriculumUploadModal: React.FC<CurriculumUploadModalProps> = ({
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Instrucciones adicionales para la IA (opcional)
+                  Additional instructions for AI (optional)
                 </label>
                 <textarea
                   rows={2}
                   value={additionalInstructions}
                   onChange={(e) => setAdditionalInstructions(e.target.value)}
-                  placeholder="Ej. Agrupa el vocabulario por trimestre y vincula cada Bridging Module con su unidad del booklet."
+                  placeholder="e.g. Group vocabulary by term and pair each Bridging Module with its booklet unit."
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-900 resize-none"
                 />
               </div>
@@ -645,7 +645,7 @@ export const CurriculumUploadModal: React.FC<CurriculumUploadModalProps> = ({
               onClick={onClose}
               className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
             >
-              Cancelar
+              Cancel
             </button>
             <button
               type="submit"
@@ -654,10 +654,10 @@ export const CurriculumUploadModal: React.FC<CurriculumUploadModalProps> = ({
             >
               <Sparkles className="w-4 h-4" />
               {isSubmitting
-                ? 'Enviando documentos...'
+                ? 'Uploading documents...'
                 : isUpdateMode
-                  ? 'Procesar actualización con IA'
-                  : 'Analizar y generar borrador con IA'}
+                  ? 'Process update with AI'
+                  : 'Analyse and generate draft with AI'}
             </button>
           </div>
         </form>

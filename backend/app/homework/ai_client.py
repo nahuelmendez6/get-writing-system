@@ -142,7 +142,7 @@ class HomeworkAIServiceClient:
                 },
             )
             raise HomeworkAIServiceError(
-                "Tiempo de espera agotado al contactar ai_service.",
+                "Request timed out while contacting ai_service.",
                 retryable=True,
             ) from exc
         except httpx.HTTPError as exc:
@@ -155,7 +155,7 @@ class HomeworkAIServiceClient:
                 },
             )
             raise HomeworkAIServiceError(
-                "No se pudo conectar con ai_service para generar deberes.",
+                "Could not connect to ai_service to generate homework.",
                 retryable=True,
             ) from exc
 
@@ -170,7 +170,7 @@ class HomeworkAIServiceClient:
                 },
             )
             raise HomeworkAIServiceError(
-                f"ai_service devolvió HTTP {response.status_code}.",
+                f"ai_service returned HTTP {response.status_code}.",
                 status_code=response.status_code,
                 retryable=retryable,
             )
@@ -188,7 +188,7 @@ class HomeworkAIServiceClient:
                 },
             )
             raise HomeworkAIServiceError(
-                "La respuesta de ai_service no cumple el contrato HomeworkPackOutput.",
+                "The response from ai_service does not match the HomeworkPackOutput contract.",
                 status_code=response.status_code,
                 retryable=False,
             ) from exc
@@ -220,7 +220,7 @@ class HomeworkAIServiceClient:
                 extra={"level_name": request.level_name},
             )
             raise HomeworkAIServiceError(
-                "Tiempo de espera agotado al generar el resumen familiar.",
+                "Request timed out while generating the family summary.",
                 retryable=True,
             ) from exc
         except httpx.HTTPError as exc:
@@ -232,14 +232,14 @@ class HomeworkAIServiceClient:
                 },
             )
             raise HomeworkAIServiceError(
-                "No se pudo conectar con ai_service para el resumen familiar.",
+                "Could not connect to ai_service for the family summary.",
                 retryable=True,
             ) from exc
 
         if response.status_code >= 400:
             retryable = response.status_code >= 500 or response.status_code == 429
             raise HomeworkAIServiceError(
-                f"ai_service devolvió HTTP {response.status_code} en family-summary.",
+                f"ai_service returned HTTP {response.status_code} on family-summary.",
                 status_code=response.status_code,
                 retryable=retryable,
             )
@@ -249,7 +249,7 @@ class HomeworkAIServiceClient:
             return FamilySummaryOutput.model_validate(raw_body)
         except (ValueError, ValidationError) as exc:
             raise HomeworkAIServiceError(
-                "La respuesta de ai_service no cumple el contrato FamilySummaryOutput.",
+                "The response from ai_service does not match the FamilySummaryOutput contract.",
                 status_code=response.status_code,
                 retryable=False,
             ) from exc
@@ -288,7 +288,7 @@ class HomeworkAIServiceClient:
                 },
             )
             raise HomeworkAIServiceError(
-                "Tiempo de espera agotado al procesar los documentos curriculares.",
+                "Request timed out while processing curriculum documents.",
                 retryable=True,
             ) from exc
         except httpx.HTTPError as exc:
@@ -300,7 +300,7 @@ class HomeworkAIServiceClient:
                 },
             )
             raise HomeworkAIServiceError(
-                "No se pudo conectar con ai_service para ingerir el currículo.",
+                "Could not connect to ai_service to ingest the curriculum.",
                 retryable=True,
             ) from exc
 
@@ -315,7 +315,7 @@ class HomeworkAIServiceClient:
             except Exception:
                 pass
             raise HomeworkAIServiceError(
-                f"ai_service devolvió HTTP {response.status_code} en "
+                f"ai_service returned HTTP {response.status_code} on "
                 f"curriculum/ingest{detail_msg}.",
                 status_code=response.status_code,
                 retryable=retryable,
@@ -326,7 +326,7 @@ class HomeworkAIServiceClient:
             return CurriculumIngestAIResponse.model_validate(raw_body)
         except (ValueError, ValidationError) as exc:
             raise HomeworkAIServiceError(
-                "La respuesta de ai_service no cumple CurriculumIngestAIResponse.",
+                "The response from ai_service does not match CurriculumIngestAIResponse.",
                 status_code=response.status_code,
                 retryable=False,
             ) from exc

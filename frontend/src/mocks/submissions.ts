@@ -144,12 +144,12 @@ To conclude, despite the lack of social interaction, I truly believe that flexib
         {
           id: 'mst-6',
           original: 'face to face',
-          correction: 'face to face (sin guiones)',
+          correction: 'face to face (no hyphens)',
           type: 'punctuation',
-          explanation: 'Falso positivo de la IA descartado por el profesor: En inglés "face to face" funciona como locución adverbial tras el verbo ("see each other face to face") y va SIN guiones. Solo se guiona si actúa de adjetivo compuesto atributivo ante sustantivo ("a face-to-face meeting").',
+          explanation: 'AI false positive dismissed by teacher: In English, "face to face" functions as an adverbial phrase after the verb ("see each other face to face") and takes NO hyphens. It is only hyphenated when used as an attributive compound adjective before a noun ("a face-to-face meeting").',
           impactLevel: 'minor',
           status: 'rejected',
-          rejectionReason: 'Falso positivo IA: Locución adverbial pospuesta correcta sin guiones'
+          rejectionReason: 'AI false positive: Post-verbal adverbial phrase is correct without hyphens'
         }
       ],
       scores: {
@@ -160,10 +160,10 @@ To conclude, despite the lack of social interaction, I truly believe that flexib
         totalMarks: 16,
         overallGrade: 8.0,
         bandRationales: {
-          content: 'Banda 4 (Justificación): Carlos responde con solvencia a los dos puntos requeridos: concilia tiempo de desplazamiento ("people save a lot of time") y el impacto en el trabajo en equipo ("difficult to create a strong teamwork culture"). El punto de opinión propia ("hybrid models") se menciona en la conclusión pero se beneficiaría de un desarrollo argumentativo más detallado para alcanzar la Banda 5.',
-          communicativeAchievement: 'Banda 4 (Justificación): Respeta el registro formal exigido en el ensayo Cambridge B2 ("In my opinion", "On the other hand", "To conclude") y sostiene la atención del lector; se aprecian deslices informales menores por contracciones ("don\'t must", "don\'t see").',
-          organisation: 'Banda 4 (Justificación): Estructura clara en 4 párrafos bien jerarquizados (introducción, ventajas, inconvenientes, conclusión). Conectores discursivos adecuados (Firstly, On the other hand, To conclude).',
-          language: 'Banda 4 (Justificación): Buen repertorio léxico específico ("crowded trains", "teamwork culture", "social interaction", "hybrid models"). Errores no impiden la comprensión ("working from home have", "don\'t must") y son catalogables como slips.'
+          content: 'Band 4 (Justification): Carlos addresses both required points confidently: reconciling commuting time ("people save a lot of time") and the impact on teamwork ("difficult to create a strong teamwork culture"). The own-idea point ("hybrid models") is mentioned in the conclusion but would benefit from deeper argumentative development to reach Band 5.',
+          communicativeAchievement: 'Band 4 (Justification): Maintains the formal register required in a Cambridge B2 essay ("In my opinion", "On the other hand", "To conclude") and holds the target reader\'s attention; minor informal slips appear through contractions ("don\'t must", "don\'t see").',
+          organisation: 'Band 4 (Justification): Clear 4-paragraph structure with logical progression (introduction, advantages, disadvantages, conclusion). Appropriate discourse linkers (Firstly, On the other hand, To conclude).',
+          language: 'Band 4 (Justification): Good topic-specific lexical range ("crowded trains", "teamwork culture", "social interaction", "hybrid models"). Errors do not impede comprehension ("working from home have", "don\'t must") and can be classed as slips.'
         },
         grammar: 8.0,
         vocabulary: 8.0,
@@ -180,13 +180,13 @@ To conclude, despite the lack of social interaction, I truly believe that flexib
         overallGrade: 8.0,
       },
       suggestedOverallGrade: 8.0,
-      generalFeedback: `Very solid B2 essay structure with well-organized paragraphs and clear topic sentences. Your arguments on work-life balance and team isolation are convincing and directly answer the prompt.
+      generalFeedback: `Very solid B2 essay structure with well-organised paragraphs and clear topic sentences. Your arguments on work-life balance and team isolation are convincing and directly answer the prompt.
 
 Cambridge Evaluation: 16 / 20 marks (Demonstrates solid Cambridge B2 standard; pass mark threshold is 12/20).
 
 Key areas to refine:
 1. Pay closer attention to subject-verb agreement with singular subjects (gerunds and demonstratives).
-2. Practice modal verb negation: remember that "don't must" is grammatically invalid in English; use "don't have to" or "do not have to".
+2. Practise modal verb negation: remember that "don't must" is grammatically invalid in English; use "don't have to" or "do not have to".
 3. Maintain a formal register by avoiding informal contractions like "don't".`,
       recommendations: [
         'Review modal verbs of obligation and absence of obligation (must vs have to vs need to).',
@@ -195,14 +195,14 @@ Key areas to refine:
       ],
       aiConfidence: 95,
       reviewedByTeacher: true,
-      teacherNotes: 'Revisada la propuesta de la IA. Descartada la sugerencia errónea de "face-to-face" ya que Carlos lo usa como adverbio. Las 4 bandas de calificación en 4 puntos son justas y fieles a los descriptores Cambridge FCE.',
+      teacherNotes: 'Reviewed AI proposal. Dismissed the erroneous "face-to-face" suggestion since Carlos uses it adverbially. Band 4 across all 4 criteria is fair and faithful to Cambridge FCE descriptors.',
       changeLog: [
         {
           id: 'chg-101',
           timestamp: '2026-10-28T16:22:15Z',
           category: 'score',
           author: 'AI Assessment Engine',
-          description: 'Propuesta inicial calculada: Content: 4, Comm: 4, Org: 4, Lang: 4 (Total: 16/20).',
+          description: 'Initial proposal calculated: Content: 4, Comm: 4, Org: 4, Lang: 4 (Total: 16/20).',
           newValue: '16/20'
         },
         {
@@ -210,23 +210,23 @@ Key areas to refine:
           timestamp: '2026-10-28T16:26:40Z',
           category: 'mistake_rejected',
           author: 'Prof. Laura Morales',
-          description: 'Sugerencia rechazada: "face to face" -> "face-to-face". El profesor determinó que es un falso positivo de la IA.',
+          description: 'Suggestion dismissed: "face to face" -> "face-to-face". The teacher determined this was an AI false positive.',
           previousValue: 'face-to-face',
-          newValue: 'Rechazado (mantiene texto del alumno)'
+          newValue: 'Dismissed (keeps student text)'
         },
         {
           id: 'chg-103',
           timestamp: '2026-10-28T16:27:10Z',
           category: 'mistake_accepted',
           author: 'Prof. Laura Morales',
-          description: 'Sugerencia validada: "don\'t must" -> "do not have to".',
-          newValue: 'Aceptado'
+          description: 'Suggestion validated: "don\'t must" -> "do not have to".',
+          newValue: 'Accepted'
         }
       ],
       contentChecklist: [
-        { id: 'c1', label: 'Nota 1: Conciliación y tiempo de viaje', covered: true, notes: 'Bien argumentado en párrafo 2' },
-        { id: 'c2', label: 'Nota 2: Comunicación y trabajo en equipo', covered: true, notes: 'Bien tratado en párrafo 3' },
-        { id: 'c3', label: 'Nota 3: Idea propia del alumno', covered: true, notes: 'Menciona modelo híbrido en conclusión' }
+        { id: 'c1', label: 'Note 1: Work-life balance and commuting time', covered: true, notes: 'Well argued in paragraph 2' },
+        { id: 'c2', label: 'Note 2: Communication and teamwork', covered: true, notes: 'Well covered in paragraph 3' },
+        { id: 'c3', label: 'Note 3: Student\'s own idea', covered: true, notes: 'Mentions hybrid model in conclusion' }
       ],
       updatedAt: '2026-10-28T16:28:00Z'
     }
@@ -298,10 +298,10 @@ Carlos Gomez`,
         totalMarks: 19,
         overallGrade: 9.5,
         bandRationales: {
-          content: 'Banda 5: Responde con máxima precisión a todos los puntos requeridos (fechas, número de habitación, los 3 problemas específicos y solicitud de compensación). El lector queda plenamente informado.',
-          communicativeAchievement: 'Banda 5: Tono impecable, cortés y asertivo; cumple a la perfección el propósito comunicativo formal.',
-          organisation: 'Banda 4: Estructura clara y buenos conectores ("Furthermore", "To make matters worse", "Given these circumstances").',
-          language: 'Banda 5: Vocabulario formal sofisticado empleado con total precisión ("dissatisfaction", "ongoing construction work", "inconvenience caused").'
+          content: 'Band 5: Addresses all required points with precision (dates, room number, all 3 specific issues, and request for compensation). The target reader is fully informed.',
+          communicativeAchievement: 'Band 5: Impeccable, polite, and assertive tone; fulfils the formal communicative purpose seamlessly.',
+          organisation: 'Band 4: Clear structure and effective cohesive devices ("Furthermore", "To make matters worse", "Given these circumstances").',
+          language: 'Band 5: Sophisticated formal vocabulary used with high precision ("dissatisfaction", "ongoing construction work", "inconvenience caused").'
         },
         grammar: 9.5,
         vocabulary: 9.5,
@@ -407,10 +407,10 @@ Carlos Gomez`,
         totalMarks: 11,
         overallGrade: 5.5,
         bandRationales: {
-          content: 'Banda 2 (Insuficiente por longitud): La reseña cuenta con tan solo 56 palabras frente al mínimo obligatorio de 150 palabras. No desarrolla la valoración de las actuaciones de los actores requerida explícitamente en el enunciado. El lector queda solo mínimamente informado.',
-          communicativeAchievement: 'Banda 3: Cumple las convenciones básicas de una reseña con tono adecuado ("strongly recommend this film"), pero la extrema brevedad limita la efectividad comunicativa.',
-          organisation: 'Banda 3: La estructura secuencial es coherente pero no está dividida en párrafos diferenciados como exige una reseña.',
-          language: 'Banda 3: Vocabulario básico apropiado ("soundtrack", "tense atmosphere"), pero deslices en concordancia de sujeto ("effects was") y propósito ("for watch").'
+          content: 'Band 2 (Insufficient length): The review is only 56 words compared to the required minimum of 150 words. It omits the evaluation of the actors\' performances explicitly requested in the prompt. The target reader is only minimally informed.',
+          communicativeAchievement: 'Band 3: Meets the basic conventions of a review with an appropriate tone ("strongly recommend this film"), but extreme brevity limits communicative effectiveness.',
+          organisation: 'Band 3: Sequential flow is coherent, but the text is not divided into distinct paragraphs as expected in a review.',
+          language: 'Band 3: Appropriate basic vocabulary ("soundtrack", "tense atmosphere"), with slips in subject-verb agreement ("effects was") and infinitive of purpose ("for watch").'
         },
         grammar: 6.0,
         vocabulary: 6.0,
@@ -434,11 +434,11 @@ Carlos Gomez`,
       ],
       aiConfidence: 94,
       reviewedByTeacher: true,
-      teacherNotes: 'Requiere revisión por parte del alumno para alcanzar la longitud mínima reglamentaria (150 palabras).',
+      teacherNotes: 'Requires revision by the student to meet the mandatory minimum length (150 words).',
       contentChecklist: [
-        { id: 'c401', label: 'Sinopsis de la trama (sin spoilers)', covered: true, notes: 'Mencionada brevemente' },
-        { id: 'c402', label: 'Valoración de actuaciones de los actores', covered: false, notes: 'Omitido completamente' },
-        { id: 'c403', label: 'Recomendación final justificada', covered: true, notes: 'Presente al final' }
+        { id: 'c401', label: 'Plot synopsis (spoiler-free)', covered: true, notes: 'Briefly mentioned' },
+        { id: 'c402', label: 'Evaluation of actors\' performances', covered: false, notes: 'Completely omitted' },
+        { id: 'c403', label: 'Justified final recommendation', covered: true, notes: 'Present at the end' }
       ],
       updatedAt: '2026-10-30T15:00:00Z'
     }
@@ -491,10 +491,10 @@ In conclusion, higher education must embrace artificial intelligence proactively
         totalMarks: 20,
         overallGrade: 10.0,
         bandRationales: {
-          content: 'Banda 5: Tarea completada con total solvencia argumentativa; lector plenamente informado con ideas perspicaces y bien articuladas.',
-          communicativeAchievement: 'Banda 5: Comunica ideas complejas con total fluidez y naturalidad; registro académico C1 impecable.',
-          organisation: 'Banda 5: Coherencia y progresión lógica ejemplar entre párrafos mediante marcadores discursivos avanzados.',
-          language: 'Banda 5: Repertorio léxico sofisticado y variado ("proliferation", "ignited intense debate", "transformative potential", "obsolete").'
+          content: 'Band 5: Task fulfilled with complete argumentative command; target reader is fully informed with insightful, well-articulated ideas.',
+          communicativeAchievement: 'Band 5: Communicates complex ideas with effortless fluency and naturalness; impeccable C1 academic register.',
+          organisation: 'Band 5: Exemplary coherence and logical progression across paragraphs using advanced discourse markers.',
+          language: 'Band 5: Sophisticated and varied lexical repertoire ("proliferation", "ignited intense debate", "transformative potential", "obsolete").'
         },
         grammar: 10.0,
         vocabulary: 10.0,

@@ -36,16 +36,16 @@ export const PublishWeeklyLogModal: React.FC<PublishWeeklyLogModalProps> = ({
 }) => {
   const trimmedNotes = teacherNotes.trim();
   const modalTitle = targetScopeLabel
-    ? `Confirmar publicación: ${targetScopeLabel}`
-    : 'Confirmar publicación semanal';
+    ? `Confirm publication: ${targetScopeLabel}`
+    : 'Confirm weekly publication';
   const modalSubtitle = targetScopeLabel
-    ? `Revisa los contenidos que se publicarán para ${targetScopeLabel}. Podrás seguir añadiendo y publicando el resto de los días cuando quieras.`
-    : 'Revisa el resumen de los contenidos trabajados antes de publicar los deberes de esta semana.';
+    ? `Review the content to be published for ${targetScopeLabel}. You can continue adding and publishing the remaining days whenever you like.`
+    : 'Review the summary of covered content before publishing this week’s homework.';
   const buttonText =
     confirmLabel ??
     (targetScopeLabel
-      ? `Publicar ${targetScopeLabel}`
-      : 'Publicar deberes de la semana');
+      ? `Publish ${targetScopeLabel}`
+      : 'Publish weekly homework');
 
   return (
     <Modal
@@ -66,24 +66,24 @@ export const PublishWeeklyLogModal: React.FC<PublishWeeklyLogModalProps> = ({
             </span>
           </div>
           <p className="text-xs text-slate-600">
-            Se publicará{' '}
+            Publishing{' '}
             <strong>
-              {targetScopeLabel ? targetScopeLabel : 'la semana completa'}
+              {targetScopeLabel ? targetScopeLabel : 'the full week'}
             </strong>{' '}
-            con{' '}
+            with{' '}
             <strong className="text-[#0d3471]">
               {selectedItems.length}{' '}
-              {selectedItems.length === 1 ? 'ítem curricular' : 'ítems curriculares'}
+              {selectedItems.length === 1 ? 'curriculum item' : 'curriculum items'}
             </strong>
-            . Al confirmar, quedará registrado como <strong>Publicado</strong> y
-            listo para la generación asíncrona de packs.
+            . Once confirmed, it will be marked as <strong>Published</strong>{' '}
+            and queued for asynchronous pack generation.
           </p>
         </div>
 
         {/* Selected items list */}
         <div>
           <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
-            Contenidos incluidos ({selectedItems.length})
+            Included content ({selectedItems.length})
           </h4>
           <ul className="max-h-52 overflow-y-auto divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
             {selectedItems.map((item) => (
@@ -108,7 +108,7 @@ export const PublishWeeklyLogModal: React.FC<PublishWeeklyLogModalProps> = ({
           <div className="rounded-xl border border-blue-100 bg-blue-50/50 p-3">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-[#0d3471] mb-1">
               <FileText className="w-3.5 h-3.5" />
-              Foco o error frecuente de esta semana
+              Focus or common error this week
             </div>
             <p className="text-xs text-slate-700 whitespace-pre-wrap">
               {trimmedNotes}
@@ -136,7 +136,7 @@ export const PublishWeeklyLogModal: React.FC<PublishWeeklyLogModalProps> = ({
             onClick={onClose}
             disabled={isSubmitting}
           >
-            Cancelar
+            Cancel
           </Button>
           <Button
             type="button"

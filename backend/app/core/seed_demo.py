@@ -57,14 +57,14 @@ DEMO_ACCOUNTS: tuple[SeedAccountSpec, ...] = (
     SeedAccountSpec(
         email="superadmin@getidiomas.com",
         first_name="SuperAdmin",
-        full_name="Administrador General del Sistema",
+        full_name="System Super Administrator",
         initial_dni="00000001",
         role=UserRole.SUPERADMIN,
     ),
     SeedAccountSpec(
         email="admin@getidiomas.com",
-        first_name="Dirección",
-        full_name="Dirección Get Idiomas",
+        first_name="Management",
+        full_name="Get Idiomas Management",
         initial_dni="10000001",
         role=UserRole.ADMIN,
     ),
@@ -82,7 +82,7 @@ DEMO_ACCOUNTS: tuple[SeedAccountSpec, ...] = (
         initial_dni="30000001",
         role=UserRole.STUDENT,
         birth_date=date(2017, 4, 12),
-        school_grade="3º Primaria",
+        school_grade="Year 3 Primary",
         student_access_code="GET3-LUCAS-01",
         learning_band=LearningBand.CORE,
     ),
@@ -93,7 +93,7 @@ DEMO_ACCOUNTS: tuple[SeedAccountSpec, ...] = (
         initial_dni="30000002",
         role=UserRole.STUDENT,
         birth_date=date(2017, 9, 3),
-        school_grade="3º Primaria",
+        school_grade="Year 3 Primary",
         student_access_code="GET3-MIA-01",
         learning_band=LearningBand.SUPPORT,
     ),
@@ -104,7 +104,7 @@ DEMO_ACCOUNTS: tuple[SeedAccountSpec, ...] = (
         initial_dni="30000003",
         role=UserRole.STUDENT,
         birth_date=date(2016, 11, 20),
-        school_grade="4º Primaria",
+        school_grade="Year 4 Primary",
         student_access_code="GET3-HUGO-01",
         learning_band=LearningBand.PLUS,
     ),
@@ -266,7 +266,7 @@ async def seed_demo_data(
                 ParentStudentLink(
                     parent_id=parent_user.id,
                     student_id=lucas_user.id,
-                    relationship_label="Madre",
+                    relationship_label="Mother",
                 )
             )
             await db.flush()

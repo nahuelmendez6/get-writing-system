@@ -74,7 +74,7 @@ def _render_base_layout(
     )
 
     return f"""<!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -128,7 +128,7 @@ def _render_base_layout(
           <tr>
             <td style="background-color:#f8fafc;border-top:1px solid #e2e8f0;padding:18px 28px;">
               <p style="margin:0 0 6px 0;font-size:12px;font-weight:700;color:#0d3471;">
-                Get Idiomas &middot; Plataforma Get 10
+                Get Idiomas &middot; Get 10 Platform
               </p>
               <p style="margin:0;font-size:11px;color:#64748b;line-height:1.5;">
                 {_esc(footer_note)}
@@ -166,7 +166,7 @@ def render_welcome_credentials_html(
             <tr>
               <td style="padding:8px 0;border-bottom:1px solid #dbeafe;">
                 <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:#475569;margin-bottom:4px;">
-                  Usuario (correo electr&oacute;nico)
+                  Username (email address)
                 </div>
                 <div style="font-family:{_MONO_STACK};font-size:14px;font-weight:700;color:#0f172a;word-break:break-all;">
                   {_esc(login_email)}
@@ -182,7 +182,7 @@ def render_welcome_credentials_html(
             <tr>
               <td style="padding:10px 0;{('border-bottom:1px solid #dbeafe;' if student_access_code else '')}">
                 <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:#475569;margin-bottom:6px;">
-                  Contrase&ntilde;a inicial
+                  Initial password
                 </div>
                 <span style="display:inline-block;padding:6px 14px;border-radius:10px;background-color:#ffffff;border:1px solid #9ac4ea;font-family:{_MONO_STACK};font-size:16px;font-weight:800;color:#0d3471;letter-spacing:0.8px;">
                   {_esc(initial_password)}
@@ -198,7 +198,7 @@ def render_welcome_credentials_html(
             <tr>
               <td style="padding:10px 0 2px 0;">
                 <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:#475569;margin-bottom:6px;">
-                  C&oacute;digo de acceso r&aacute;pido de alumno
+                  Quick student access code
                 </div>
                 <span style="display:inline-block;padding:6px 14px;border-radius:10px;background-color:#fef2f2;border:1px solid #fecaca;font-family:{_MONO_STACK};font-size:16px;font-weight:800;color:#c81414;letter-spacing:0.8px;">
                   {_esc(student_access_code)}
@@ -219,7 +219,7 @@ def render_welcome_credentials_html(
           <tr>
             <td style="padding:14px 18px;">
               <div style="font-size:12px;font-weight:800;color:#065f46;margin-bottom:6px;">
-                Alumnos vinculados
+                Linked students
               </div>
               <ul style="margin:0;padding-left:18px;">
                 {child_items}
@@ -234,7 +234,7 @@ def render_welcome_credentials_html(
         cta_buttons.append(
             f"""
             <a href="{_esc(student_code_url)}" style="display:inline-block;padding:12px 22px;border-radius:12px;background-color:#c81414;color:#ffffff;font-size:13px;font-weight:700;text-decoration:none;margin:4px 6px 4px 0;">
-              Entrar con c&oacute;digo r&aacute;pido
+              Sign in with quick code
             </a>
             """
         )
@@ -242,7 +242,7 @@ def render_welcome_credentials_html(
             cta_buttons.append(
                 f"""
                 <a href="{_esc(login_url)}" style="display:inline-block;padding:12px 22px;border-radius:12px;background-color:#0d3471;color:#ffffff;font-size:13px;font-weight:700;text-decoration:none;margin:4px 0;">
-                  Entrar con correo y contrase&ntilde;a
+                  Sign in with email and password
                 </a>
                 """
             )
@@ -250,7 +250,7 @@ def render_welcome_credentials_html(
         cta_buttons.append(
             f"""
             <a href="{_esc(login_url)}" style="display:inline-block;padding:12px 24px;border-radius:12px;background-color:#0d3471;color:#ffffff;font-size:13px;font-weight:700;text-decoration:none;margin:4px 6px 4px 0;">
-              Acceder a Get Idiomas
+              Sign in to Get Idiomas
             </a>
             """
         )
@@ -258,7 +258,7 @@ def render_welcome_credentials_html(
             cta_buttons.append(
                 f"""
                 <a href="{_esc(student_code_url)}" style="display:inline-block;padding:11px 18px;border-radius:12px;background-color:#ffffff;border:1px solid #cbd5e1;color:#0d3471;font-size:13px;font-weight:700;text-decoration:none;margin:4px 0;">
-                  Acceso alumnos (c&oacute;digo)
+                  Student access (code)
                 </a>
                 """
             )
@@ -269,7 +269,7 @@ def render_welcome_credentials_html(
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-top:20px;background-color:#fffbeb;border:1px solid #fde68a;border-radius:14px;">
           <tr>
             <td style="padding:12px 16px;font-size:12px;color:#92400e;line-height:1.5;">
-              <strong>Consejo de seguridad:</strong> por tu privacidad, te recomendamos cambiar tu contrase&ntilde;a tras tu primer inicio de sesi&oacute;n.
+              <strong>Security tip:</strong> for your privacy, we recommend changing your password after signing in for the first time.
             </td>
           </tr>
         </table>
@@ -277,10 +277,10 @@ def render_welcome_credentials_html(
 
     content_html = f"""
       <p style="margin:0 0 12px 0;font-size:16px;font-weight:700;color:#0f172a;">
-        &iexcl;Hola {_esc(greeting_name)}!
+        Hello {_esc(greeting_name)}!
       </p>
       <p style="margin:0 0 18px 0;font-size:14px;color:#334155;line-height:1.6;">
-        Te damos la bienvenida a <strong>Get Idiomas</strong>. Ya tienes activa tu cuenta con perfil de <strong>{_esc(role_label)}</strong>. A continuaci&oacute;n encontrarás tus credenciales de acceso:
+        Welcome to <strong>Get Idiomas</strong>. Your <strong>{_esc(role_label)}</strong> account is now active. Below are your login credentials:
       </p>
 
       <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f0f5fc;border:1px solid #c5dcf3;border-left:4px solid #0d3471;border-radius:14px;">
@@ -303,15 +303,15 @@ def render_welcome_credentials_html(
     """
 
     return _render_base_layout(
-        preheader=f"Tus credenciales de acceso a Get Idiomas ({role_label}).",
-        header_badge=f"Bienvenida · {role_label}",
-        header_title="Tus credenciales de acceso",
-        header_subtitle="Get Idiomas · Sistema educativo Get 10",
+        preheader=f"Your Get Idiomas login credentials ({role_label}).",
+        header_badge=f"Welcome · {role_label}",
+        header_title="Your login credentials",
+        header_subtitle="Get Idiomas · Get 10 Educational System",
         content_html=content_html,
         footer_note=(
-            "Este correo fue enviado automáticamente al dar de alta tu cuenta en "
-            "Get Idiomas. Si no esperabas este mensaje, contacta con la dirección "
-            "de la academia."
+            "This email was sent automatically when your Get Idiomas account was "
+            "created. If you were not expecting this message, please contact the "
+            "academy office."
         ),
         has_logo=has_logo,
     )
@@ -334,7 +334,7 @@ def render_family_summary_html(
 
     sections = [
         (
-            "Qu&eacute; hemos trabajado esta semana",
+            "What we worked on this week",
             what_worked,
             "#f0f5fc",
             "#c5dcf3",
@@ -342,7 +342,7 @@ def render_family_summary_html(
             "#0d3471",
         ),
         (
-            "Constancia y esfuerzo",
+            "Consistency and effort",
             effort,
             "#ecfdf5",
             "#a7f3d0",
@@ -350,7 +350,7 @@ def render_family_summary_html(
             "#065f46",
         ),
         (
-            "Fortalezas y siguientes pasos",
+            "Strengths and next steps",
             strengths,
             "#f0f9ff",
             "#bae6fd",
@@ -358,7 +358,7 @@ def render_family_summary_html(
             "#075985",
         ),
         (
-            "Idea de 2 minutos en casa",
+            "2-minute idea at home",
             home_tip,
             "#fffbeb",
             "#fde68a",
@@ -390,10 +390,10 @@ def render_family_summary_html(
 
     content_html = f"""
       <p style="margin:0 0 10px 0;font-size:15px;font-weight:700;color:#0f172a;">
-        Hola familia,
+        Dear family,
       </p>
       <p style="margin:0 0 18px 0;font-size:14px;color:#334155;line-height:1.6;">
-        Os compartimos el resumen semanal de ingl&eacute;s de <strong>{_esc(student_first_name)}</strong> correspondiente al nivel <strong>{_esc(level_name)}</strong> ({_esc(week_label)}):
+        Here is <strong>{_esc(student_first_name)}</strong>&rsquo;s weekly English summary for level <strong>{_esc(level_name)}</strong> ({_esc(week_label)}):
       </p>
 
       {''.join(cards_html)}
@@ -402,14 +402,14 @@ def render_family_summary_html(
         <tr>
           <td align="center">
             <a href="{_esc(report_url)}" style="display:inline-block;padding:13px 26px;border-radius:12px;background-color:#c81414;color:#ffffff;font-size:14px;font-weight:700;text-decoration:none;">
-              Ver informe completo interactivo
+              View full interactive report
             </a>
           </td>
         </tr>
         <tr>
           <td align="center" style="padding-top:10px;">
             <span style="font-size:11px;color:#64748b;">
-              Acceso directo desde m&oacute;vil, sin necesidad de contrase&ntilde;a.
+              Direct mobile access, no password required.
             </span>
           </td>
         </tr>
@@ -418,16 +418,16 @@ def render_family_summary_html(
 
     return _render_base_layout(
         preheader=(
-            f"Resumen semanal de inglés de {student_first_name} "
+            f"Weekly English summary for {student_first_name} "
             f"({level_name} · {week_label})."
         ),
-        header_badge=f"Informe Familiar · {level_name}",
-        header_title=f"Resumen semanal de {student_first_name}",
+        header_badge=f"Family Report · {level_name}",
+        header_title=f"{student_first_name}'s weekly summary",
         header_subtitle=week_label,
         content_html=content_html,
         footer_note=(
-            "Informe pedagógico semanal revisado por el equipo docente de Get Idiomas. "
-            "Gracias por acompañar su aprendizaje en casa."
+            "Weekly educational report reviewed by the Get Idiomas teaching team. "
+            "Thank you for supporting their learning at home."
         ),
         has_logo=has_logo,
     )
@@ -447,29 +447,29 @@ def render_communication_copy_html(
 ) -> str:
     """Render branded HTML email copy for teacher <-> family communications."""
     private_pill = (
-        '<span style="display:inline-block;padding:3px 9px;border-radius:999px;background-color:#fef3c7;color:#92400e;border:1px solid #fde68a;font-size:11px;font-weight:700;margin-left:6px;">Privado</span>'
+        '<span style="display:inline-block;padding:3px 9px;border-radius:999px;background-color:#fef3c7;color:#92400e;border:1px solid #fde68a;font-size:11px;font-weight:700;margin-left:6px;">Private</span>'
         if is_private
         else ""
     )
     student_row = (
-        f'<div style="font-size:12px;color:#475569;margin-top:4px;"><strong>Alumno/a:</strong> {_esc(student_name)}</div>'
+        f'<div style="font-size:12px;color:#475569;margin-top:4px;"><strong>Student:</strong> {_esc(student_name)}</div>'
         if student_name
         else ""
     )
 
     content_html = f"""
       <p style="margin:0 0 14px 0;font-size:14px;color:#334155;line-height:1.6;">
-        Has recibido una nueva comunicaci&oacute;n en la plataforma <strong>Get Idiomas</strong>:
+        You have received a new message on the <strong>Get Idiomas</strong> platform:
       </p>
 
       <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;margin-bottom:16px;">
         <tr>
           <td style="padding:14px 18px;">
             <div style="font-size:12px;color:#475569;">
-              <strong>De:</strong> {_esc(sender_name)} {private_pill}
+              <strong>From:</strong> {_esc(sender_name)} {private_pill}
             </div>
             <div style="font-size:12px;color:#475569;margin-top:4px;">
-              <strong>Curso:</strong> {_esc(course_name)} ({_esc(course_code)})
+              <strong>Course:</strong> {_esc(course_name)} ({_esc(course_code)})
             </div>
             {student_row}
             <div style="font-size:14px;font-weight:800;color:#0d3471;margin-top:10px;">
@@ -489,20 +489,20 @@ def render_communication_copy_html(
 
       <div style="margin-top:22px;text-align:left;">
         <a href="{_esc(portal_login_url)}" style="display:inline-block;padding:12px 24px;border-radius:12px;background-color:#0d3471;color:#ffffff;font-size:13px;font-weight:700;text-decoration:none;">
-          Leer y responder en Get Idiomas
+          Read and reply on Get Idiomas
         </a>
       </div>
     """
 
     return _render_base_layout(
-        preheader=f"Nuevo mensaje de {sender_name}: {subject}",
-        header_badge=f"Comunicaciones · {course_code}",
+        preheader=f"New message from {sender_name}: {subject}",
+        header_badge=f"Messages · {course_code}",
         header_title=subject,
-        header_subtitle=f"{course_name} · De {sender_name}",
+        header_subtitle=f"{course_name} · From {sender_name}",
         content_html=content_html,
         footer_note=(
-            "Esta es una copia informativa de un mensaje enviado en Get Idiomas. "
-            "Para responder, accede a la plataforma desde el botón superior."
+            "This is an informational copy of a message sent on Get Idiomas. "
+            "To reply, please sign in to the platform using the button above."
         ),
         has_logo=has_logo,
     )

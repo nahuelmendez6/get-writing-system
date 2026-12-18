@@ -12,11 +12,11 @@ from datetime import date, timedelta
 from app.core.config import settings
 from app.homework.models import HomeworkPackKind, StudentGamificationStats
 
-BADGE_FIRST_STEP = "Primer paso"
-BADGE_THREE_DAY_STREAK = "3 días seguidos"
-BADGE_FULL_WEEK = "Semana completa"
-BADGE_NEVER_GIVE_UP = "Sin rendirse"
-BADGE_FRIDAY_CHAMPION = "Campeón del viernes"
+BADGE_FIRST_STEP = "First Step"
+BADGE_THREE_DAY_STREAK = "3 Days in a Row"
+BADGE_FULL_WEEK = "Full Week"
+BADGE_NEVER_GIVE_UP = "Never Give Up"
+BADGE_FRIDAY_CHAMPION = "Friday Champion"
 
 STARS_EXERCISE_CORRECT = 2
 STARS_EXERCISE_EFFORT_COMPLETE = 1

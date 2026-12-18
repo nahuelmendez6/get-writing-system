@@ -74,11 +74,11 @@ const WEEKDAYS_META: ReadonlyArray<{
   label: string;
   fullLabel: string;
 }> = [
-  { index: 1, short: 'L', label: 'Lunes', fullLabel: 'Lunes (Día 1)' },
-  { index: 2, short: 'M', label: 'Martes', fullLabel: 'Martes (Día 2)' },
-  { index: 3, short: 'X', label: 'Miércoles', fullLabel: 'Miércoles (Día 3)' },
-  { index: 4, short: 'J', label: 'Jueves', fullLabel: 'Jueves (Día 4)' },
-  { index: 5, short: 'V', label: 'Viernes ★', fullLabel: 'Viernes (Mini-Quiz)' },
+  { index: 1, short: 'Mon', label: 'Monday', fullLabel: 'Monday (Day 1)' },
+  { index: 2, short: 'Tue', label: 'Tuesday', fullLabel: 'Tuesday (Day 2)' },
+  { index: 3, short: 'Wed', label: 'Wednesday', fullLabel: 'Wednesday (Day 3)' },
+  { index: 4, short: 'Thu', label: 'Thursday', fullLabel: 'Thursday (Day 4)' },
+  { index: 5, short: 'Fri', label: 'Friday ★', fullLabel: 'Friday (Mini-Quiz)' },
 ];
 
 function emptyDayItemsMap(): Record<WeekdayIndex, string[]> {
@@ -226,7 +226,7 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
       const message =
         err instanceof HomeworkApiError
           ? err.message
-          : 'No se pudo cargar el catálogo curricular de Deberes IA.';
+          : 'Could not load the AI Homework curriculum catalogue.';
       setPageError(message);
     } finally {
       setIsBootstrapping(false);
@@ -264,7 +264,7 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
       const message =
         err instanceof HomeworkApiError
           ? err.message
-          : 'No se pudo cargar el árbol curricular del curso.';
+          : 'Could not load the course curriculum tree.';
       setPageError(message);
     } finally {
       setIsLoadingWorkspace(false);
@@ -426,7 +426,7 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
     if (publishTargetScope === 'week') return teacherNotes;
     const daily = dayNotesByDay[publishTargetScope].trim();
     const weekly = teacherNotes.trim();
-    if (weekly && daily) return `${weekly}\n\nFoco del día: ${daily}`;
+    if (weekly && daily) return `${weekly}\n\nDaily focus: ${daily}`;
     return daily || weekly;
   }, [dayNotesByDay, publishTargetScope, teacherNotes]);
 
@@ -509,7 +509,7 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
     }
     setIsDirty(true);
     setSuccessNotice(
-      `Seleccionados ${unique.length} contenidos clave de todo el año (T1+T2+T3+Summer).`,
+      `Selected ${unique.length} key items from the entire year (T1+T2+T3+Summer).`,
     );
   };
 
@@ -522,7 +522,7 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
         ? allUniqueItemIds
         : filteredUnits.flatMap((u) => u.items.map((i) => i.id));
     if (itemsToUse.length === 0) {
-      setActionError('Selecciona al menos un contenido para publicar esta actividad especial.');
+      setActionError('Select at least one curriculum item to publish this special activity.');
       return;
     }
     setIsPublishingSeasonal(true);
@@ -536,31 +536,31 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
           ? ` (T${termFilter})`
           : '';
       const planTitle = isSummerPlan
-        ? `Summer · Resumen Anual (${profileTree?.code ?? 'Nivel'})`
-        : `Especial ${meta.label}${termSuffix}`;
+        ? `Summer · Annual Review (${profileTree?.code ?? 'Level'})`
+        : `${meta.label} Special${termSuffix}`;
       const published = await apiClient.upsertSeasonalPlan({
         course_id: isSummerPlan ? null : (selectedCourseId || null),
         curriculum_profile_id: selectedProfileId,
         period_type: activeSeasonalPeriod,
         title: planTitle,
         description: isSummerPlan
-          ? 'Actividades de repaso integral de todo lo visto en el año (también disponible para alumnos nuevos pre-matriculados).'
-          : `Actividades temáticas de ${meta.label}.`,
+          ? 'Comprehensive review activities covering everything learnt during the year (also available for pre-enrolled new students).'
+          : `Themed ${meta.label} activities.`,
         curriculum_item_ids: itemsToUse,
         total_sessions: isSummerPlan ? summerSessions : 2,
         is_published: true,
         open_for_pre_enrolled: isSummerPlan ? summerOpenPreEnrolled : false,
       });
-      const msg = `Plan "${published.title}" publicado correctamente (${published.curriculum_item_ids.length} contenidos).`;
+      const msg = `Plan "${published.title}" published successfully (${published.curriculum_item_ids.length} items).`;
       setSuccessNotice(msg);
-      showToast('success', 'Actividad especial publicada', msg);
+      showToast('success', 'Special activity published', msg);
     } catch (err) {
       const message =
         err instanceof HomeworkApiError
           ? err.message
-          : 'No se pudo publicar la actividad especial.';
+          : 'Could not publish the special activity.';
       setActionError(message);
-      showToast('error', 'Error al publicar', message);
+      showToast('error', 'Error publishing', message);
     } finally {
       setIsPublishingSeasonal(false);
     }
@@ -639,7 +639,7 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
       throw new HomeworkApiError(
         400,
         'COURSE_REQUIRED',
-        'Selecciona un curso antes de guardar el parte semanal.',
+        'Select a course before saving the weekly log.',
       );
     }
 
@@ -711,10 +711,10 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
       const saved = await persistWeeklyLog();
       const notice =
         saved.status === 'published'
-          ? 'Cambios del parte publicado guardados correctamente.'
-          : 'Borrador semanal guardado correctamente.';
+          ? 'Changes to the published weekly log saved successfully.'
+          : 'Weekly draft saved successfully.';
       setSuccessNotice(notice);
-      showToast('success', 'Parte guardado', notice);
+      showToast('success', 'Log saved', notice);
       // Refresh tree coverage badges quietly
       if (selectedProfileId) {
         const refreshedTree = await apiClient.getProfileTree(
@@ -727,9 +727,9 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
       const message =
         err instanceof HomeworkApiError
           ? err.message
-          : 'No se pudo guardar el borrador semanal.';
+          : 'Could not save the weekly draft.';
       setActionError(message);
-      showToast('error', 'Error al guardar', message);
+      showToast('error', 'Error saving', message);
     } finally {
       setIsSavingDraft(false);
     }
@@ -761,10 +761,10 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
           ? null
           : WEEKDAYS_META.find((d) => d.index === publishTargetScope);
       const message = targetDayMeta
-        ? `${targetDayMeta.fullLabel} de la semana ${formatWeekRangeLabel(weekStartDate)} publicado correctamente.`
-        : `Parte de la semana ${formatWeekRangeLabel(weekStartDate)} publicado (${published.curriculum_item_ids.length} ítems).`;
+        ? `${targetDayMeta.fullLabel} of week ${formatWeekRangeLabel(weekStartDate)} published successfully.`
+        : `Weekly log for ${formatWeekRangeLabel(weekStartDate)} published (${published.curriculum_item_ids.length} items).`;
       setSuccessNotice(message);
-      showToast('success', 'Deberes publicados', message);
+      showToast('success', 'Homework published', message);
 
       if (selectedProfileId) {
         const refreshedTree = await apiClient.getProfileTree(
@@ -777,9 +777,9 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
       const message =
         err instanceof HomeworkApiError
           ? err.message
-          : 'No se pudo publicar el parte semanal.';
+          : 'Could not publish the weekly log.';
       setPublishError(message);
-      showToast('error', 'Error al publicar', message);
+      showToast('error', 'Error publishing', message);
     } finally {
       setIsPublishing(false);
     }
@@ -807,7 +807,7 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-                  Deberes IA — Visto esta semana
+                  AI Homework — Covered This Week
                 </h1>
                 {activeWeekLog ? (
                   <span
@@ -820,19 +820,19 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
                     }`}
                   >
                     {isFullWeekPublished
-                      ? 'Semana publicada'
+                      ? 'Week published'
                       : hasPartialPublish
-                        ? `Publicado (${publishedDays.length}/5 días)`
-                        : 'Borrador'}
+                        ? `Published (${publishedDays.length}/5 days)`
+                        : 'Draft'}
                   </span>
                 ) : (
                   <span className="text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full border bg-slate-100 text-slate-600 border-slate-200">
-                    Sin iniciar
+                    Not started
                   </span>
                 )}
               </div>
               <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-                Marca los contenidos vistos por día o para toda la semana y publica de forma flexible.
+                Tick the topics covered per day or for the full week and publish flexibly.
               </p>
             </div>
           </div>
@@ -845,7 +845,7 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-white hover:border-[#0d3471]/40 transition-colors shadow-2xs"
           >
             <BarChart3 className="w-4 h-4 text-[#0d3471]" />
-            Seguimiento y Familias
+            Tracking & Families
           </Link>
           <span data-tour="hw-bands-btn" className="inline-flex">
             <Button
@@ -856,7 +856,7 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
               disabled={!selectedCourseId}
               onClick={() => setIsBandsDrawerOpen(true)}
             >
-              Bandas del curso
+              Course Bands
               {rosterStudentCount !== null && (
                 <span className="ml-1 px-1.5 py-0.5 text-[11px] rounded-full bg-slate-100 text-slate-700 font-semibold">
                   {rosterStudentCount}
@@ -878,7 +878,7 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
             htmlFor="homework-course-select"
             className="block text-xs font-semibold text-slate-700 mb-1.5"
           >
-            Curso
+            Course
           </label>
           <select
             id="homework-course-select"
@@ -898,7 +898,7 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
             className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0d3471] focus:border-[#0d3471] disabled:bg-slate-50"
           >
             {courseOptions.length === 0 ? (
-              <option value="">Sin cursos disponibles</option>
+              <option value="">No courses available</option>
             ) : (
               courseOptions.map((course) => (
                 <option key={course.id} value={course.id}>
@@ -916,7 +916,7 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
               htmlFor="homework-profile-select"
               className="block text-xs font-semibold text-slate-700 mb-1.5"
             >
-              Nivel curricular
+              Curriculum level
             </label>
             <select
               id="homework-profile-select"
@@ -939,13 +939,13 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
             htmlFor="homework-week-input"
             className="block text-xs font-semibold text-slate-700 mb-1.5"
           >
-            Semana activa (lunes)
+            Active week (Monday)
           </label>
           <div className="flex flex-wrap items-center gap-2">
             <div className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-50/70 p-0.5">
               <button
                 type="button"
-                aria-label="Semana anterior"
+                aria-label="Previous week"
                 onClick={() =>
                   setWeekStartDate((prev) => shiftMondayIsoDate(prev, -1))
                 }
@@ -958,11 +958,11 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
                 onClick={() => setWeekStartDate(getCurrentMondayIsoDate())}
                 className="px-2.5 py-1 text-xs font-semibold text-slate-700 hover:text-[#0d3471] cursor-pointer"
               >
-                Esta semana
+                This week
               </button>
               <button
                 type="button"
-                aria-label="Semana siguiente"
+                aria-label="Next week"
                 onClick={() =>
                   setWeekStartDate((prev) => shiftMondayIsoDate(prev, 1))
                 }
@@ -1005,7 +1005,7 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
           <button
             type="button"
             onClick={() => setActionError(null)}
-            aria-label="Cerrar aviso de error"
+            aria-label="Dismiss error alert"
             className="text-red-500 hover:text-red-800 cursor-pointer"
           >
             <X className="w-4 h-4" />
@@ -1023,7 +1023,7 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
           <button
             type="button"
             onClick={() => setSuccessNotice(null)}
-            aria-label="Cerrar aviso de éxito"
+            aria-label="Dismiss success notice"
             className="text-emerald-600 hover:text-emerald-900 cursor-pointer"
           >
             <X className="w-4 h-4" />
@@ -1036,7 +1036,7 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
         <div className="bg-white rounded-2xl border border-slate-200 p-14 flex flex-col items-center justify-center gap-3 text-slate-500">
           <LoadingSpinner size="lg" />
           <p className="text-sm font-medium">
-            Cargando catálogo curricular y parte semanal...
+            Loading curriculum catalogue and weekly log...
           </p>
         </div>
       ) : pageError ? (
@@ -1049,7 +1049,7 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
           </div>
           <div className="space-y-1 max-w-md mx-auto">
             <h2 className="text-base font-semibold text-slate-900">
-              No se pudo cargar la vista semanal
+              Could not load the weekly view
             </h2>
             <p className="text-sm text-slate-600">{pageError}</p>
           </div>
@@ -1066,15 +1066,15 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
               }
             }}
           >
-            Reintentar
+            Retry
           </Button>
         </div>
       ) : !profileTree || profileTree.units.length === 0 ? (
         <EmptyState
           icon={BookOpen}
-          title="Sin contenidos curriculares disponibles"
-          description="Todavía no hay unidades curriculares cargadas para este nivel. Ejecuta el seed curricular para poblar el catálogo."
-          actionLabel="Recargar catálogo"
+          title="No curriculum items available"
+          description="There are no curriculum units loaded for this level yet. Upload or import a curriculum to populate the catalogue."
+          actionLabel="Reload catalogue"
           onAction={() => {
             void bootstrap();
           }}
@@ -1088,15 +1088,15 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="text-xs font-bold text-slate-800">
-                ¿Qué vas a marcar y publicar?
+                What would you like to mark and publish?
               </div>
               <span className="text-[11px] text-slate-500">
-                Puedes trabajar por días sueltos o marcar toda la semana a la vez.
+                You can work day by day or mark the entire week at once.
               </span>
             </div>
             <div
               role="tablist"
-              aria-label="Alcance semanal o por día"
+              aria-label="Weekly or daily scope"
               className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2"
             >
               {/* Full week tab */}
@@ -1112,7 +1112,7 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
                 }`}
               >
                 <div className="w-full flex items-center justify-between gap-1">
-                  <span className="text-xs font-extrabold">Toda la semana</span>
+                  <span className="text-xs font-extrabold">Full week</span>
                   {isFullWeekPublished && (
                     <CheckCircle2
                       className={`w-3.5 h-3.5 flex-shrink-0 ${
@@ -1129,7 +1129,7 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
                   }`}
                 >
                   {allUniqueItemIds.length}{' '}
-                  {allUniqueItemIds.length === 1 ? 'ítem' : 'ítems'}
+                  {allUniqueItemIds.length === 1 ? 'item' : 'items'}
                   {hasPartialPublish ? ` · ${publishedDays.length}/5 pub.` : ''}
                 </span>
               </button>
@@ -1188,12 +1188,12 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
                       }`}
                     >
                       {dayCount > 0
-                        ? `${dayCount} ${dayCount === 1 ? 'ítem' : 'ítems'}`
+                        ? `${dayCount} ${dayCount === 1 ? 'item' : 'items'}`
                         : dayMeta.index === 5
-                          ? 'Repaso semanal'
+                          ? 'Weekly review'
                           : weekItemIds.length > 0
-                            ? 'Hereda semana'
-                            : 'Sin marcar'}
+                            ? 'Inherits week'
+                            : 'Unmarked'}
                     </span>
                   </button>
                 );
@@ -1217,15 +1217,15 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
                     type="search"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Buscar por tema, código o vocabulario (ej. mustn't, BM1, shopping)..."
-                    aria-label="Buscar contenidos curriculares"
+                    placeholder="Search by topic, code, or vocabulary (e.g. mustn't, BM1, shopping)..."
+                    aria-label="Search curriculum items"
                     className="w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-9 pr-9 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0d3471]"
                   />
                   {searchQuery && (
                     <button
                       type="button"
                       onClick={() => setSearchQuery('')}
-                      aria-label="Limpiar búsqueda"
+                      aria-label="Clear search"
                       className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
                     >
                       <X className="w-4 h-4" />
@@ -1255,7 +1255,7 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
                       }`}
                     >
                       {term === 'all' ? (
-                        'Todos'
+                        'All'
                       ) : term === 4 ? (
                         <>
                           <Sun className="w-3.5 h-3.5" />
@@ -1273,13 +1273,13 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
               {termFilter !== 'all' && termNestedFestivities.length > 0 && (
                 <div
                   role="tablist"
-                  aria-label="Pestañas anidadas de festividades y vacaciones"
+                  aria-label="Nested festivity and holiday tabs"
                   className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-100"
                 >
                   <span className="text-[11px] font-bold text-slate-400 uppercase mr-1">
                     {termFilter === 4
-                      ? 'Vacaciones:'
-                      : `Trimestre ${termFilter}:`}
+                      ? 'Holidays:'
+                      : `Term ${termFilter}:`}
                   </span>
                   {termFilter !== 4 ? (
                     <>
@@ -1294,7 +1294,7 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
                             : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                         }`}
                       >
-                        Todo T{termFilter}
+                        All T{termFilter}
                       </button>
                       <button
                         type="button"
@@ -1307,7 +1307,7 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
                             : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                         }`}
                       >
-                        Contenidos regulares
+                        Regular content
                       </button>
                     </>
                   ) : (
@@ -1326,7 +1326,7 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
                             : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                         }`}
                       >
-                        Todo Summer
+                        All Summer
                       </button>
                     )
                   )}
@@ -1385,10 +1385,10 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
                         {activeSeasonalPeriod === 'summer' ? (
                           <>
                             <Sun className="w-4 h-4 text-orange-600" />
-                            Plan Especial de Summer (Resumen Anual)
+                            Summer Special Plan (Annual Review)
                           </>
                         ) : (
-                          `${activeSeasonMeta.emoji} Actividades Especiales de ${activeSeasonMeta.label}${
+                          `${activeSeasonMeta.emoji} ${activeSeasonMeta.label} Special Activities${
                             termFilter === 1 || termFilter === 2 || termFilter === 3
                               ? ` (T${termFilter})`
                               : ''
@@ -1397,8 +1397,8 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
                       </h3>
                       <p className="text-xs text-slate-600">
                         {activeSeasonalPeriod === 'summer'
-                          ? 'Resumen integrador de todo lo visto en el año. También accesible para alumnos nuevos pre-matriculados antes del inicio del curso.'
-                          : `Publica un pack temático de ${activeSeasonMeta.label} disponible para todo el grupo.`}
+                          ? 'Comprehensive review of everything covered during the year. Also accessible to pre-enrolled new students before the course begins.'
+                          : `Publish a themed ${activeSeasonMeta.label} activity pack for the whole group.`}
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -1409,7 +1409,7 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
                           size="sm"
                           onClick={handleSelectAnnualSummaryItems}
                         >
-                          Seleccionar resumen anual (T1+T2+T3)
+                          Select annual summary (T1+T2+T3)
                         </Button>
                       )}
                       <Button
@@ -1421,8 +1421,8 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
                         onClick={() => void handlePublishSeasonalPlan()}
                       >
                         {activeSeasonalPeriod === 'summer'
-                          ? 'Publicar Plan de Summer'
-                          : `Publicar ${activeSeasonMeta.label}`}
+                          ? 'Publish Summer Plan'
+                          : `Publish ${activeSeasonMeta.label}`}
                       </Button>
                     </div>
                   </div>
@@ -1430,7 +1430,7 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
                   {activeSeasonalPeriod === 'summer' && (
                     <div className="flex flex-wrap items-center gap-4 pt-1 border-t border-orange-200/70 text-xs">
                       <label className="inline-flex items-center gap-2 font-semibold text-slate-700">
-                        Misiones de Summer:
+                        Summer missions:
                         <select
                           value={summerSessions}
                           onChange={(e) => setSummerSessions(Number(e.target.value))}
@@ -1438,7 +1438,7 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
                         >
                           {[5, 8, 10, 12, 15].map((n) => (
                             <option key={n} value={n}>
-                              {n} sesiones
+                              {n} sessions
                             </option>
                           ))}
                         </select>
@@ -1452,7 +1452,7 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
                           }
                           className="rounded border-orange-300 text-orange-600 focus:ring-orange-500"
                         />
-                        Habilitar también para alumnos nuevos pre-matriculados
+                        Also enable for pre-enrolled new students
                       </label>
                     </div>
                   )}
@@ -1476,21 +1476,21 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
                     <span className="text-slate-400">·</span>
                     <span>
                       {filteredUnits.reduce((acc, u) => acc + u.items.length, 0)}{' '}
-                      actividades
+                      activities
                     </span>
                   </div>
                 ) : (
                   <div
                     role="tablist"
-                    aria-label="Filtrar por tipo de unidad"
+                    aria-label="Filter by unit type"
                     className="flex flex-wrap items-center gap-1.5"
                   >
                     {(
                       [
-                        { key: 'all', label: 'Todos', count: unitTypeCounts.all },
+                        { key: 'all', label: 'All', count: unitTypeCounts.all },
                         {
                           key: 'book',
-                          label: 'Libro / Booklet',
+                          label: 'Book / Booklet',
                           count: unitTypeCounts.book,
                         },
                         {
@@ -1545,7 +1545,7 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
                     }
                     className="text-slate-500 hover:text-[#0d3471] font-medium cursor-pointer"
                   >
-                    Expandir todo
+                    Expand all
                   </button>
                   <span className="text-slate-300">·</span>
                   <button
@@ -1553,7 +1553,7 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
                     onClick={() => setExpandedUnitIds(new Set())}
                     className="text-slate-500 hover:text-[#0d3471] font-medium cursor-pointer"
                   >
-                    Colapsar
+                    Collapse
                   </button>
                 </div>
               </div>
@@ -1563,9 +1563,9 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
             {filteredUnits.length === 0 ? (
               <EmptyState
                 icon={Search}
-                title="Sin coincidencias en el currículo"
-                description="No hay ítems que coincidan con el filtro o búsqueda actual."
-                actionLabel="Limpiar filtros"
+                title="No matching curriculum items"
+                description="No items match the current filter or search query."
+                actionLabel="Clear filters"
                 onAction={() => {
                   setUnitTypeFilter('all');
                   setTermFilter('all');
@@ -1612,13 +1612,13 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
                   <Sparkles className="w-4 h-4 text-[#0d3471]" />
                   <h2 className="text-sm font-bold text-slate-900">
                     {activeDayMeta
-                      ? `Resumen · ${activeDayMeta.label}`
-                      : 'Resumen de la semana'}
+                      ? `Summary · ${activeDayMeta.label}`
+                      : 'Weekly summary'}
                   </h2>
                 </div>
                 <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#0d3471]/10 text-[#0d3471]">
                   {activeScopeEffectiveIds.length}{' '}
-                  {activeScopeEffectiveIds.length === 1 ? 'ítem' : 'ítems'}
+                  {activeScopeEffectiveIds.length === 1 ? 'item' : 'items'}
                 </span>
               </div>
 
@@ -1627,18 +1627,18 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
                 <div className="rounded-xl bg-sky-50/70 border border-sky-200/80 px-3 py-2 text-[11px] text-sky-900 leading-relaxed">
                   {activeDayMeta.index === 5 ? (
                     <span>
-                      El <strong>Mini-Quiz del viernes</strong> combina
-                      automáticamente los{' '}
-                      <strong>{activeScopeEffectiveIds.length}</strong>{' '}
-                      contenidos marcados durante la semana. También puedes
-                      marcar ítems extra específicos para el viernes.
+                      The <strong>Friday Mini-Quiz</strong> automatically
+                      combines all{' '}
+                      <strong>{activeScopeEffectiveIds.length}</strong> items
+                      marked during the week. You can also tick extra items
+                      specifically for Friday.
                     </span>
                   ) : (
                     <span>
-                      Marca los temas vistos el{' '}
+                      Tick the topics covered on{' '}
                       <strong>{activeDayMeta.label}</strong>
                       {weekItemIds.length > 0
-                        ? ` (+ ${weekItemIds.length} heredados de "Toda la semana")`
+                        ? ` (+ ${weekItemIds.length} inherited from "Full week")`
                         : ''}
                       .
                     </span>
@@ -1651,11 +1651,11 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
                 <p className="text-xs text-slate-500 bg-slate-50 border border-dashed border-slate-200 rounded-xl p-3">
                   {activeDayMeta
                     ? activeScopeEffectiveIds.length > 0
-                      ? `Este día ya cuenta con ${activeScopeEffectiveIds.length} contenido(s) heredados de la semana. Puedes añadir ítems específicos para ${activeDayMeta.label} o publicarlo directamente.`
-                      : `Marca al menos un ítem del árbol curricular para ${activeDayMeta.label}.`
+                      ? `This day already has ${activeScopeEffectiveIds.length} item(s) inherited from the week. You can add items specific to ${activeDayMeta.label} or publish directly.`
+                      : `Tick at least one curriculum item for ${activeDayMeta.label}.`
                     : allUniqueItemIds.length > 0
-                      ? `Tienes ${allUniqueItemIds.length} ítem(s) marcados por días concretos. Puedes añadir contenidos generales para toda la semana o publicar directamente.`
-                      : 'Marca al menos un ítem del árbol curricular para preparar los deberes de esta semana.'}
+                      ? `You have ${allUniqueItemIds.length} item(s) marked on specific days. You can add general items for the full week or publish directly.`
+                      : 'Tick at least one curriculum item to prepare this week’s homework.'}
                 </p>
               ) : (
                 <div className="space-y-2">
@@ -1671,7 +1671,7 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
                         <button
                           type="button"
                           onClick={() => handleToggleItem(item.id)}
-                          aria-label={`Quitar ${item.code}`}
+                          aria-label={`Remove ${item.code}`}
                           className="text-[#0d3471]/60 hover:text-[#c81414] cursor-pointer"
                         >
                           <X className="w-3 h-3" />
@@ -1696,8 +1696,8 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
                       className="text-[11px] font-medium text-slate-500 hover:text-[#c81414] cursor-pointer"
                     >
                       {activeDayMeta
-                        ? `Limpiar selección de ${activeDayMeta.label}`
-                        : 'Limpiar selección'}
+                        ? `Clear ${activeDayMeta.label} selection`
+                        : 'Clear selection'}
                     </button>
                   )}
                 </div>
@@ -1709,7 +1709,7 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
                   publishedDays.length > 0) && (
                   <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 space-y-1.5">
                     <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                      Estado por día (L–V)
+                      Status by day (Mon–Fri)
                     </div>
                     <div className="grid grid-cols-5 gap-1">
                       {WEEKDAYS_META.map((meta) => {
@@ -1727,7 +1727,7 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
                                   ? 'bg-amber-50 text-amber-800 border-amber-200'
                                   : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300'
                             }`}
-                            title={`${meta.fullLabel}: ${isPub ? 'Publicado' : 'Pendiente'}${cnt > 0 ? ` (${cnt} ítems propios)` : ''}`}
+                            title={`${meta.fullLabel}: ${isPub ? 'Published' : 'Pending'}${cnt > 0 ? ` (${cnt} specific items)` : ''}`}
                           >
                             <div>{meta.short}</div>
                             <div className="text-[9px] font-semibold">
@@ -1748,8 +1748,8 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
                     className="text-xs font-semibold text-slate-700"
                   >
                     {activeDayMeta
-                      ? `Foco o nota para ${activeDayMeta.label}`
-                      : 'Foco o error frecuente de esta semana'}
+                      ? `Focus or note for ${activeDayMeta.label}`
+                      : 'Weekly focus or common mistake'}
                   </label>
                   <span className="text-[11px] text-slate-400">
                     {(activeScope === 'week'
@@ -1783,8 +1783,8 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
                   }}
                   placeholder={
                     activeDayMeta
-                      ? `Opcional: foco o error frecuente trabajado el ${activeDayMeta.label}...`
-                      : "Opcional: ej. Insistir en la diferencia entre mustn't y don't have to..."
+                      ? `Optional: focus or common mistake covered on ${activeDayMeta.label}...`
+                      : "Optional: e.g. Emphasise the difference between mustn't and don't have to..."
                   }
                   className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0d3471] resize-y"
                 />
@@ -1804,7 +1804,7 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
                     void handleSaveDraft();
                   }}
                 >
-                  {isPublishedWeek ? 'Guardar cambios' : 'Guardar borrador'}
+                  {isPublishedWeek ? 'Save changes' : 'Save draft'}
                 </Button>
 
                 {activeDayMeta ? (
@@ -1813,8 +1813,8 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
                       <div className="rounded-xl border border-emerald-200 bg-emerald-50/80 px-3.5 py-2.5 text-xs text-emerald-800 flex items-center gap-2">
                         <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
                         <span>
-                          <strong>{activeDayMeta.label}</strong> ya está
-                          publicado para los alumnos.
+                          <strong>{activeDayMeta.label}</strong> is already
+                          published for students.
                         </span>
                       </div>
                     ) : (
@@ -1836,7 +1836,7 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
                           setIsPublishModalOpen(true);
                         }}
                       >
-                        Publicar {activeDayMeta.label}
+                        Publish {activeDayMeta.label}
                       </Button>
                     )}
 
@@ -1860,8 +1860,8 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
                         }}
                       >
                         {hasPartialPublish
-                          ? `Publicar resto de la semana (${5 - publishedDays.length} días)`
-                          : 'Publicar semana completa'}
+                          ? `Publish rest of week (${5 - publishedDays.length} days)`
+                          : 'Publish full week'}
                       </Button>
                     )}
                   </>
@@ -1869,17 +1869,17 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
                   <div className="rounded-xl border border-emerald-200 bg-emerald-50/80 px-3.5 py-2.5 text-xs text-emerald-800 flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
                     <span>
-                      Semana publicada el{' '}
+                      Week published on{' '}
                       <strong>
                         {activeWeekLog?.published_at
                           ? new Date(activeWeekLog.published_at).toLocaleString(
-                              'es-ES',
+                              'en-GB',
                               {
                                 dateStyle: 'short',
                                 timeStyle: 'short',
                               },
                             )
-                          : 'hoy'}
+                          : 'today'}
                       </strong>
                       .
                     </span>
@@ -1904,8 +1904,8 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
                     }}
                   >
                     {hasPartialPublish
-                      ? `Publicar resto de la semana (${5 - publishedDays.length} días)`
-                      : 'Publicar deberes de la semana'}
+                      ? `Publish rest of week (${5 - publishedDays.length} days)`
+                      : 'Publish weekly homework'}
                   </Button>
                 )}
 
@@ -1915,7 +1915,7 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
                     className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-[#0d3471]/30 bg-sky-50/70 px-3.5 py-2 text-xs font-bold text-[#0d3471] hover:bg-sky-100/80 transition-colors"
                   >
                     <BookOpen className="w-3.5 h-3.5" />
-                    Ver y editar ejercicios generados
+                    View & edit generated exercises
                   </Link>
                 )}
               </div>
@@ -1933,7 +1933,7 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
         courseName={
           selectedCourse
             ? `${selectedCourse.code} — ${selectedCourse.name}`
-            : 'Curso seleccionado'
+            : 'Selected course'
         }
         weekStartDate={weekStartDate}
         selectedItems={publishModalItemsDetailed}
@@ -1943,10 +1943,10 @@ export const WeeklyLogChecklistPage: React.FC<WeeklyLogChecklistPageProps> = ({
         targetScopeLabel={publishTargetDayMeta?.fullLabel ?? null}
         confirmLabel={
           publishTargetDayMeta
-            ? `Publicar ${publishTargetDayMeta.label}`
+            ? `Publish ${publishTargetDayMeta.label}`
             : hasPartialPublish
-              ? `Publicar resto de la semana (${5 - publishedDays.length} días)`
-              : 'Publicar deberes de la semana'
+              ? `Publish rest of week (${5 - publishedDays.length} days)`
+              : 'Publish weekly homework'
         }
       />
 

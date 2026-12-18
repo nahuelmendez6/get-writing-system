@@ -46,8 +46,8 @@ import type {
   WeeklyFamilySummaryTeacher,
 } from '../types/monitoring';
 
-const DAY_HEADERS = ['L', 'M', 'X', 'J'] as const;
-const WEEKDAY_NAMES = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'];
+const DAY_HEADERS = ['Mon', 'Tue', 'Wed', 'Thu'] as const;
+const WEEKDAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
 
 type DashboardTab = 'matrix' | 'packs' | 'families' | 'communications';
 
@@ -160,7 +160,7 @@ export const HomeworkCourseDashboardPage: React.FC<
         setError(
           err instanceof HomeworkApiError
             ? err.message
-            : 'No se pudieron cargar los cursos disponibles.',
+            : 'Could not load available courses.',
         );
         setLoading(false);
       } finally {
@@ -208,13 +208,13 @@ export const HomeworkCourseDashboardPage: React.FC<
       setGeneratedPacks([]);
       if (err instanceof HomeworkApiError && err.status === 404) {
         setEmptyWeekMessage(
-          'Este curso todavía no tiene un parte semanal publicado. Publica la primera semana desde Deberes IA para activar el seguimiento.',
+          'This course does not have a published weekly log yet. Publish the first week from AI Homework to activate tracking.',
         );
       } else {
         setError(
           err instanceof HomeworkApiError
             ? err.message
-            : 'No se pudo cargar el panel de seguimiento de deberes.',
+            : 'Could not load the homework tracking dashboard.',
         );
       }
     } finally {
@@ -267,7 +267,7 @@ export const HomeworkCourseDashboardPage: React.FC<
       setMirrorError(
         err instanceof HomeworkApiError
           ? err.message
-          : 'No se pudo cargar la Vista Espejo del alumno.',
+          : 'Could not load the Student Mirror.',
       );
     } finally {
       setMirrorLoading(false);
@@ -302,7 +302,7 @@ export const HomeworkCourseDashboardPage: React.FC<
       setCopyFeedbackError(
         err instanceof HomeworkApiError
           ? err.message
-          : 'No se pudo generar el enlace semanal del alumno.',
+          : 'Could not generate the student’s weekly link.',
       );
     } finally {
       setCopyingStudentId(null);
@@ -314,19 +314,19 @@ export const HomeworkCourseDashboardPage: React.FC<
     payload: HomeworkPackUpdatePayload,
   ): Promise<HomeworkPackUpdateResponse> => {
     if (!client.updateHomeworkPack) {
-      throw new Error('Edición de ejercicios no disponible en este cliente.');
+      throw new Error('Exercise editing is not available in this client.');
     }
     const res = await client.updateHomeworkPack(packId, payload);
     const updatedCount = res.updated_pack_ids.length;
     const skippedCount = res.skipped_started_pack_ids.length;
     setReinforcementNotice(
       updatedCount > 1
-        ? `Ejercicios guardados y aplicados a ${updatedCount} packs de la banda ${res.pack.band_snapshot.toUpperCase()}${
+        ? `Exercises saved and applied to ${updatedCount} packs in band ${res.pack.band_snapshot.toUpperCase()}${
             skippedCount > 0
-              ? ` (${skippedCount} ya iniciado(s) sin cambios)`
+              ? ` (${skippedCount} already started, left unchanged)`
               : ''
           }.`
-        : `Ejercicios del pack "${res.pack.pack_title}" guardados correctamente.`,
+        : `Exercises for pack "${res.pack.pack_title}" saved successfully.`,
     );
 
     if (dashboard && client.listCourseGeneratedPacks) {
@@ -404,12 +404,12 @@ export const HomeworkCourseDashboardPage: React.FC<
           </span>
           <div>
             <h1 className="text-xl sm:text-2xl font-bold text-slate-900">
-              Seguimiento Semanal y Familias (Deberes IA)
+              Tracking & Families (AI Homework)
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
               {dashboard
-                ? `${dashboard.course_name} · Semana del ${dashboard.week_start_date}`
-                : 'Supervisión grupal, Vista Espejo e informes familiares'}
+                ? `${dashboard.course_name} · Week of ${dashboard.week_start_date}`
+                : 'Group oversight, Student Mirror and family reports'}
             </p>
           </div>
         </div>
@@ -417,7 +417,7 @@ export const HomeworkCourseDashboardPage: React.FC<
         <div className="flex flex-wrap items-center gap-2.5">
           {courses.length > 0 && (
             <select
-              aria-label="Seleccionar curso"
+              aria-label="Select course"
               value={selectedCourseId}
               onChange={(e) => setSelectedCourseId(e.target.value)}
               className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-600 focus:bg-white"
@@ -434,7 +434,7 @@ export const HomeworkCourseDashboardPage: React.FC<
             className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-700 hover:bg-white hover:border-[#0d3471]/40 transition-colors shadow-2xs"
           >
             <ClipboardCheck className="w-4 h-4 text-[#0d3471]" />
-            Checklist semanal
+            Weekly Checklist
           </Link>
         </div>
       </div>
@@ -444,7 +444,7 @@ export const HomeworkCourseDashboardPage: React.FC<
         <div className="bg-white border border-slate-200/90 rounded-2xl p-10 text-center shadow-card">
           <Loader2 className="w-8 h-8 text-sky-600 animate-spin mx-auto mb-2" />
           <p className="text-sm font-semibold text-slate-600">
-            Cargando seguimiento semanal...
+            Loading weekly tracking...
           </p>
         </div>
       )}
@@ -459,11 +459,11 @@ export const HomeworkCourseDashboardPage: React.FC<
         <div className="bg-white border border-slate-200/90 rounded-2xl p-10 text-center space-y-3 shadow-card">
           <BookOpen className="w-10 h-10 text-slate-300 mx-auto" />
           <p className="text-sm font-bold text-slate-800">
-            No tienes cursos asignados todavía
+            You do not have any assigned courses yet
           </p>
           <p className="text-xs text-slate-500">
-            Solicita a Dirección la asignación a un curso o créalo desde el
-            módulo de Cursos.
+            Ask Management to assign you to a course or create one in the
+            Courses module.
           </p>
         </div>
       )}
@@ -473,7 +473,7 @@ export const HomeworkCourseDashboardPage: React.FC<
           <ClipboardCheck className="w-10 h-10 text-[#0d3471]/60 mx-auto" />
           <div className="space-y-1 max-w-md mx-auto">
             <h2 className="text-base font-bold text-slate-900">
-              Aún no hay semana publicada en este curso
+              No week published for this course yet
             </h2>
             <p className="text-xs text-slate-600">{emptyWeekMessage}</p>
           </div>
@@ -482,7 +482,7 @@ export const HomeworkCourseDashboardPage: React.FC<
             className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#0d3471] text-white text-xs font-bold hover:bg-[#092654]"
           >
             <ClipboardCheck className="w-4 h-4" />
-            Ir a Deberes IA y publicar semana
+            Go to AI Homework and publish week
           </Link>
         </div>
       )}
@@ -504,7 +504,7 @@ export const HomeworkCourseDashboardPage: React.FC<
             onClick={() => setReinforcementNotice(null)}
             className="text-emerald-700 hover:text-emerald-950 font-bold cursor-pointer"
           >
-            Cerrar
+            Close
           </button>
         </div>
       )}
@@ -514,25 +514,25 @@ export const HomeworkCourseDashboardPage: React.FC<
           {/* Top Active Alerts section */}
           <section
             data-tour="dash-alerts"
-            aria-label="Alertas activas"
+            aria-label="Active alerts"
             className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-card space-y-3"
           >
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Bell className="w-4 h-4 text-[#c81414]" />
                 <h2 className="text-sm font-bold text-slate-900">
-                  Alertas activas ({activeAlerts.length})
+                  Active alerts ({activeAlerts.length})
                 </h2>
               </div>
               <span className="text-xs text-slate-500">
-                Individuales y grupales (miércoles 20:00 / sábado 10:00)
+                Individual & group (Wednesday 20:00 / Saturday 10:00)
               </span>
             </div>
 
             {activeAlerts.length === 0 ? (
               <p className="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-3.5 py-2.5 font-semibold inline-flex items-center gap-1.5">
                 <CheckCircle2 className="w-4 h-4" />
-                Sin alertas pendientes esta semana.
+                No pending alerts this week.
               </p>
             ) : (
               <div className="space-y-2">
@@ -556,10 +556,10 @@ export const HomeworkCourseDashboardPage: React.FC<
                       <div className="text-xs sm:text-sm">
                         <span className="font-bold mr-2 uppercase text-[11px]">
                           {alert.alert_type === 'high_error_group'
-                            ? 'Alerta grupal'
+                            ? 'Group alert'
                             : alert.alert_type === 'inactive_student'
-                              ? 'Inactividad'
-                              : 'Alto error'}
+                              ? 'Inactivity'
+                              : 'High error'}
                         </span>
                         <span>{alert.message}</span>
                       </div>
@@ -570,7 +570,7 @@ export const HomeworkCourseDashboardPage: React.FC<
                       onClick={() => void handleResolveAlert(alert.id)}
                       className="px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-bold text-slate-800 hover:bg-slate-50 disabled:opacity-50"
                     >
-                      Marcar como vista
+                      Mark as seen
                     </button>
                   </div>
                 ))}
@@ -578,7 +578,7 @@ export const HomeworkCourseDashboardPage: React.FC<
             )}
           </section>
 
-          {/* Tabs: Seguimiento semanal, Ejercicios generados, Resúmenes para familias, Comunicaciones */}
+          {/* Tabs: Weekly matrix, Generated exercises, Family summaries, Communications */}
           <div
             data-tour="dash-tabs"
             className="inline-flex flex-wrap items-center gap-1.5 bg-white p-1.5 rounded-2xl border border-slate-200/90 shadow-xs"
@@ -594,7 +594,7 @@ export const HomeworkCourseDashboardPage: React.FC<
               }`}
             >
               <Users className="w-4 h-4" />
-              Matriz semanal ({dashboard.students.length})
+              Weekly matrix ({dashboard.students.length})
             </button>
             <button
               type="button"
@@ -607,7 +607,7 @@ export const HomeworkCourseDashboardPage: React.FC<
               }`}
             >
               <FileEdit className="w-4 h-4" />
-              Ejercicios generados ({generatedPacks.length})
+              Generated exercises ({generatedPacks.length})
             </button>
             <button
               type="button"
@@ -620,7 +620,7 @@ export const HomeworkCourseDashboardPage: React.FC<
               }`}
             >
               <Mail className="w-4 h-4" />
-              Resúmenes para familias ({summaries.length})
+              Family Summaries ({summaries.length})
             </button>
             <button
               type="button"
@@ -636,7 +636,7 @@ export const HomeworkCourseDashboardPage: React.FC<
               }`}
             >
               <MessageSquare className="w-4 h-4" />
-              Comunicaciones
+              Communications
             </button>
           </div>
 
@@ -646,16 +646,16 @@ export const HomeworkCourseDashboardPage: React.FC<
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="bg-slate-100/80 border-b border-slate-200 text-[11px] font-extrabold uppercase tracking-wider text-slate-600">
-                      <th className="px-4 py-3">Alumno</th>
-                      <th className="px-3 py-3">Banda privada</th>
+                      <th className="px-4 py-3">Student</th>
+                      <th className="px-3 py-3">Private band</th>
                       {DAY_HEADERS.map((d) => (
                         <th key={d} className="px-2 py-3 text-center">
                           {d}
                         </th>
                       ))}
-                      <th className="px-3 py-3 text-center">Quiz Viernes</th>
-                      <th className="px-3 py-3 text-center">Racha</th>
-                      <th className="px-4 py-3 text-right">Acciones</th>
+                      <th className="px-3 py-3 text-center">Friday Quiz</th>
+                      <th className="px-3 py-3 text-center">Streak</th>
+                      <th className="px-4 py-3 text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 text-sm">
@@ -675,7 +675,7 @@ export const HomeworkCourseDashboardPage: React.FC<
                               className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 text-xs font-bold text-emerald-800 hover:bg-emerald-100 cursor-pointer"
                             >
                               <MessageSquare className="w-3.5 h-3.5" />
-                              Mensaje
+                              Message
                             </button>
                             <button
                               type="button"
@@ -689,7 +689,7 @@ export const HomeworkCourseDashboardPage: React.FC<
                               className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 text-xs font-bold text-indigo-800 hover:bg-indigo-100 cursor-pointer"
                             >
                               <Target className="w-3.5 h-3.5" />
-                              Refuerzo
+                              Reinforcement
                             </button>
                             <button
                               type="button"
@@ -700,7 +700,7 @@ export const HomeworkCourseDashboardPage: React.FC<
                             </button>
                             {row.active_alerts_count > 0 && (
                               <span className="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-extrabold">
-                                {row.active_alerts_count} alerta
+                                {row.active_alerts_count} alert
                                 {row.active_alerts_count > 1 ? 's' : ''}
                               </span>
                             )}
@@ -755,12 +755,12 @@ export const HomeworkCourseDashboardPage: React.FC<
                               {copiedStudentId === row.student_id ? (
                                 <>
                                   <Check className="w-3.5 h-3.5 text-emerald-600" />
-                                  Copiado
+                                  Copied
                                 </>
                               ) : (
                                 <>
                                   <Copy className="w-3.5 h-3.5" />
-                                  Copiar enlace semanal
+                                  Copy weekly link
                                 </>
                               )}
                             </button>
@@ -773,7 +773,7 @@ export const HomeworkCourseDashboardPage: React.FC<
                               className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 text-xs font-bold text-emerald-800 hover:bg-emerald-100 cursor-pointer"
                             >
                               <MessageSquare className="w-3.5 h-3.5" />
-                              Mensaje
+                              Message
                             </button>
                             <button
                               type="button"
@@ -787,7 +787,7 @@ export const HomeworkCourseDashboardPage: React.FC<
                               className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 text-xs font-bold text-indigo-800 hover:bg-indigo-100 cursor-pointer"
                             >
                               <Target className="w-3.5 h-3.5" />
-                              Refuerzo
+                              Reinforcement
                             </button>
                             <button
                               type="button"
@@ -795,7 +795,7 @@ export const HomeworkCourseDashboardPage: React.FC<
                               className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#0d3471] text-white text-xs font-bold hover:bg-[#092654]"
                             >
                               <Eye className="w-3.5 h-3.5" />
-                              Vista Espejo
+                              Student Mirror
                             </button>
                           </div>
                         </td>
@@ -811,7 +811,7 @@ export const HomeworkCourseDashboardPage: React.FC<
               <div className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-card flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="text-xs font-bold text-slate-500 mr-1">
-                    Día:
+                    Day:
                   </span>
                   {(['all', 1, 2, 3, 4, 5] as const).map((day) => (
                     <button
@@ -825,7 +825,7 @@ export const HomeworkCourseDashboardPage: React.FC<
                       }`}
                     >
                       {day === 'all'
-                        ? 'Todos'
+                        ? 'All'
                         : `${WEEKDAY_NAMES[day - 1]}${day === 5 ? ' ★' : ''}`}
                     </button>
                   ))}
@@ -833,7 +833,7 @@ export const HomeworkCourseDashboardPage: React.FC<
 
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="text-xs font-bold text-slate-500 mr-1">
-                    Banda:
+                    Band:
                   </span>
                   {(['all', 'support', 'core', 'plus'] as const).map((band) => (
                     <button
@@ -846,7 +846,7 @@ export const HomeworkCourseDashboardPage: React.FC<
                           : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                       }`}
                     >
-                      {band === 'all' ? 'Todas' : band}
+                      {band === 'all' ? 'All' : band}
                     </button>
                   ))}
                 </div>
@@ -856,11 +856,11 @@ export const HomeworkCourseDashboardPage: React.FC<
                 <div className="bg-white border border-slate-200/90 rounded-2xl p-10 text-center space-y-2 shadow-card">
                   <FileEdit className="w-8 h-8 text-slate-300 mx-auto" />
                   <p className="text-sm font-bold text-slate-800">
-                    No hay ejercicios generados para el filtro seleccionado
+                    No generated exercises match the selected filter
                   </p>
                   <p className="text-xs text-slate-500">
-                    Cuando publiques la semana o un día desde Deberes IA, los
-                    packs generados aparecerán aquí para revisarlos y editarlos.
+                    When you publish a week or a day from AI Homework, the
+                    generated packs will appear here for you to review and edit.
                   </p>
                 </div>
               ) : (
@@ -868,7 +868,7 @@ export const HomeworkCourseDashboardPage: React.FC<
                   {filteredGeneratedPacks.map((pack) => {
                     const dayName =
                       WEEKDAY_NAMES[pack.day_index - 1] ??
-                      `Día ${pack.day_index}`;
+                      `Day ${pack.day_index}`;
                     const isCompleted = pack.status === 'completed';
                     return (
                       <div
@@ -901,9 +901,9 @@ export const HomeworkCourseDashboardPage: React.FC<
                             </div>
                             <p className="text-xs text-slate-600 mt-1">
                               <strong>
-                                {pack.pack_title || 'Pack de práctica'}
+                                {pack.pack_title || 'Practice pack'}
                               </strong>{' '}
-                              · {pack.exercises_json.length} ejercicios · ~
+                              · {pack.exercises_json.length} exercises · ~
                               {pack.estimated_minutes} min · {pack.target_date}
                             </p>
                           </div>
@@ -913,8 +913,8 @@ export const HomeworkCourseDashboardPage: React.FC<
                             disabled={isCompleted}
                             title={
                               isCompleted
-                                ? 'Este pack ya fue completado por el alumno'
-                                : 'Editar los ejercicios de este pack'
+                                ? 'This pack has already been completed by the student'
+                                : 'Edit the exercises in this pack'
                             }
                             onClick={() =>
                               setEditingPack({
@@ -925,7 +925,7 @@ export const HomeworkCourseDashboardPage: React.FC<
                             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-[#0d3471] text-white hover:bg-[#092754] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                           >
                             <Pencil className="w-3.5 h-3.5" />
-                            {isCompleted ? 'Completado' : 'Editar ejercicios'}
+                            {isCompleted ? 'Completed' : 'Edit exercises'}
                           </button>
                         </div>
 
@@ -944,12 +944,12 @@ export const HomeworkCourseDashboardPage: React.FC<
                                   {ex.hint && (
                                     <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200/80 text-amber-900">
                                       <Lightbulb className="w-3 h-3 text-amber-600" />
-                                      <strong>Pista:</strong> {ex.hint}
+                                      <strong>Hint:</strong> {ex.hint}
                                     </span>
                                   )}
                                   {ex.explanation && (
                                     <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-slate-600">
-                                      <strong>Explicación:</strong>{' '}
+                                      <strong>Explanation:</strong>{' '}
                                       {String(ex.explanation)}
                                     </span>
                                   )}
@@ -1037,7 +1037,7 @@ export const HomeworkCourseDashboardPage: React.FC<
           monitoringClient={client}
           onSent={(pack) => {
             setReinforcementNotice(
-              `Refuerzo "${pack.pack_title}" (${pack.exercise_count} ejercicios) enviado a ${reinforcementTarget.studentName}.`,
+              `Reinforcement "${pack.pack_title}" (${pack.exercise_count} exercises) sent to ${reinforcementTarget.studentName}.`,
             );
           }}
         />

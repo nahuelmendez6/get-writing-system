@@ -28,7 +28,7 @@ class MistakeAnnotation(BaseModel):
     )
     explanation: str = Field(
         ...,
-        description="Pedagogical explanation in Spanish explaining why it is an error",
+        description="Pedagogical explanation in British English explaining why it is an error",
     )
 
 
@@ -121,7 +121,7 @@ class PedagogicalFeedback(BaseModel):
 
     overall_feedback: str = Field(
         ...,
-        description="Overall qualitative assessment summary in Spanish",
+        description="Overall qualitative assessment summary in British English",
     )
     strengths: list[str] = Field(
         ...,

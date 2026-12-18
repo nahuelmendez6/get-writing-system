@@ -100,7 +100,7 @@ export const PhonicsSoundMatchCard: React.FC<PhonicsSoundMatchCardProps> = ({
           disabled={selectedIndex === null || submitting}
           className="w-full min-h-[54px] rounded-2xl text-base font-bold bg-violet-600 hover:bg-violet-700 text-white transition-all disabled:opacity-40"
         >
-          {submitting ? 'Comprobando...' : 'Comprobar sonido'}
+          {submitting ? 'Checking...' : 'Check sound'}
         </button>
       )}
     </div>

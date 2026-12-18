@@ -31,7 +31,7 @@ class AppException(Exception):
 class BadRequestError(AppException):
     def __init__(
         self,
-        message: str = "Solicitud inválida",
+        message: str = "Invalid request",
         error_code: str = "BAD_REQUEST",
         details: dict[str, Any] | None = None,
     ) -> None:
@@ -46,7 +46,7 @@ class BadRequestError(AppException):
 class AuthenticationError(AppException):
     def __init__(
         self,
-        message: str = "Credenciales de autenticación inválidas o ausentes",
+        message: str = "Invalid or missing authentication credentials",
         error_code: str = "UNAUTHORIZED",
         details: dict[str, Any] | None = None,
     ) -> None:
@@ -62,7 +62,7 @@ class AuthenticationError(AppException):
 class AuthorizationError(AppException):
     def __init__(
         self,
-        message: str = "No tienes permisos para acceder a este recurso",
+        message: str = "You do not have permission to access this resource",
         error_code: str = "FORBIDDEN",
         details: dict[str, Any] | None = None,
     ) -> None:
@@ -77,7 +77,7 @@ class AuthorizationError(AppException):
 class NotFoundError(AppException):
     def __init__(
         self,
-        message: str = "Recurso no encontrado",
+        message: str = "Resource not found",
         details: dict[str, Any] | None = None,
     ) -> None:
         super().__init__(
@@ -91,7 +91,7 @@ class NotFoundError(AppException):
 class ConflictError(AppException):
     def __init__(
         self,
-        message: str = "Conflicto con el estado actual del recurso",
+        message: str = "Conflict with the current state of the resource",
         error_code: str = "CONFLICT",
         details: dict[str, Any] | None = None,
     ) -> None:
@@ -106,7 +106,7 @@ class ConflictError(AppException):
 class RateLimitError(AppException):
     def __init__(
         self,
-        message: str = "Demasiadas solicitudes. Inténtalo de nuevo más tarde.",
+        message: str = "Too many requests. Please try again later.",
         error_code: str = "RATE_LIMIT_EXCEEDED",
         details: dict[str, Any] | None = None,
     ) -> None:
@@ -121,7 +121,7 @@ class RateLimitError(AppException):
 class DatabaseConnectionError(AppException):
     def __init__(
         self,
-        message: str = "Error de conexión con la base de datos",
+        message: str = "Database connection error",
         details: dict[str, Any] | None = None,
     ) -> None:
         super().__init__(
@@ -173,7 +173,7 @@ def setup_exception_handlers(app: FastAPI) -> None:
         message = (
             exc.detail
             if isinstance(exc.detail, str)
-            else "Error HTTP procesando la solicitud."
+            else "HTTP error processing the request."
         )
 
         logger.warning(
@@ -203,7 +203,7 @@ def setup_exception_handlers(app: FastAPI) -> None:
         payload = StandardErrorResponse(
             detail=ErrorDetail(
                 error_code="VALIDATION_ERROR",
-                message="Error de validación en los datos de la petición.",
+                message="Request data validation error.",
                 details={"errors": exc.errors()},
             )
         )
@@ -226,7 +226,7 @@ def setup_exception_handlers(app: FastAPI) -> None:
         payload = StandardErrorResponse(
             detail=ErrorDetail(
                 error_code="INTERNAL_SERVER_ERROR",
-                message="Ha ocurrido un error inesperado.",
+                message="An unexpected error has occurred.",
                 details={},
             )
         )

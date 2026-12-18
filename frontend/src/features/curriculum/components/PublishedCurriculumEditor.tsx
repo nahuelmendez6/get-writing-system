@@ -36,15 +36,15 @@ import type {
 } from '../types/curriculumIngest';
 
 const UNIT_TYPE_OPTIONS: { value: CurriculumUnitType; label: string }[] = [
-  { value: 'book', label: 'Booklet / Libro' },
+  { value: 'book', label: 'Book / Booklet' },
   { value: 'bridging', label: 'Bridging' },
   { value: 'phonics', label: 'Phonics' },
-  { value: 'festivity', label: 'Festividad' },
+  { value: 'festivity', label: 'Festivity' },
   { value: 'summer_review', label: 'Summer Review' },
 ];
 
 const SEASON_TAG_OPTIONS: { value: string; label: string }[] = [
-  { value: '', label: 'Ninguna (contenido regular)' },
+  { value: '', label: 'None (regular content)' },
   ...SEASONAL_CATALOG.map((entry) => ({
     value: entry.tag,
     label: `${entry.emoji} ${entry.label} (${entry.defaultTerm === 4 ? 'Summer' : `T${entry.defaultTerm}`})`,
@@ -52,8 +52,8 @@ const SEASON_TAG_OPTIONS: { value: string; label: string }[] = [
 ];
 
 const ITEM_TYPE_OPTIONS: { value: CurriculumItemType; label: string }[] = [
-  { value: 'vocabulary', label: 'Vocabulario' },
-  { value: 'grammar', label: 'Gramática' },
+  { value: 'vocabulary', label: 'Vocabulary' },
+  { value: 'grammar', label: 'Grammar' },
   { value: 'bridging', label: 'Bridging' },
   { value: 'phonics', label: 'Phonics' },
   { value: 'reading_writing', label: 'Reading & Writing' },
@@ -61,19 +61,19 @@ const ITEM_TYPE_OPTIONS: { value: CurriculumItemType; label: string }[] = [
 ];
 
 const HINT_LANGUAGE_OPTIONS: { value: CurriculumHintLanguage; label: string }[] = [
-  { value: 'es', label: 'Español (recomendado Primaria)' },
-  { value: 'bilingual', label: 'Bilingüe (ES + EN)' },
-  { value: 'en', label: 'Inglés (Teens / niveles altos)' },
+  { value: 'es', label: 'Spanish (recommended for Primary)' },
+  { value: 'bilingual', label: 'Bilingual (ES + EN)' },
+  { value: 'en', label: 'English (Teens / higher levels)' },
 ];
 
 const ALL_ARCHETYPES: { value: AllowedArchetype; label: string }[] = [
-  { value: 'multiple_choice', label: 'Opción múltiple' },
-  { value: 'dialogue_response', label: 'Respuesta en diálogo' },
-  { value: 'fill_blank_bank', label: 'Rellenar con banco' },
-  { value: 'word_unscramble', label: 'Ordenar palabras' },
-  { value: 'bucket_sort', label: 'Clasificar en columnas' },
-  { value: 'short_text_cloze', label: 'Texto breve con huecos' },
-  { value: 'phonics_sound_match', label: 'Phonics (sonido)' },
+  { value: 'multiple_choice', label: 'Multiple choice' },
+  { value: 'dialogue_response', label: 'Dialogue response' },
+  { value: 'fill_blank_bank', label: 'Fill in the blank (bank)' },
+  { value: 'word_unscramble', label: 'Word unscramble' },
+  { value: 'bucket_sort', label: 'Sort into columns' },
+  { value: 'short_text_cloze', label: 'Short text cloze' },
+  { value: 'phonics_sound_match', label: 'Phonics (sound)' },
 ];
 
 type BandKey = 'support' | 'core' | 'plus';
@@ -128,7 +128,7 @@ const ChipListEditor: React.FC<ChipListEditorProps> = ({
               type="button"
               onClick={() => onChange(items.filter((_, i) => i !== idx))}
               className="text-slate-400 hover:text-rose-600 cursor-pointer"
-              aria-label={`Eliminar ${entry}`}
+              aria-label={`Remove ${entry}`}
             >
               <X className="w-3 h-3" />
             </button>
@@ -154,7 +154,7 @@ const ChipListEditor: React.FC<ChipListEditorProps> = ({
           onClick={handleAdd}
           className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 cursor-pointer"
         >
-          Añadir
+          Add
         </button>
       </div>
     </div>
@@ -247,7 +247,7 @@ export const PublishedCurriculumEditor: React.FC<
 
   const handleSave = async () => {
     if (jsonSyntaxError) {
-      setActionError('Corrige la sintaxis del JSON antes de guardar.');
+      setActionError('Fix the JSON syntax before saving.');
       return;
     }
     setIsSaving(true);
@@ -271,27 +271,27 @@ export const PublishedCurriculumEditor: React.FC<
 
       const r = res.load_report;
       const parts: string[] = [];
-      if (r.profile_action === 'updated') parts.push('perfil actualizado');
-      if (r.units_created > 0) parts.push(`+${r.units_created} u. creadas`);
-      if (r.units_updated > 0) parts.push(`${r.units_updated} u. actualizadas`);
+      if (r.profile_action === 'updated') parts.push('profile updated');
+      if (r.units_created > 0) parts.push(`+${r.units_created} units created`);
+      if (r.units_updated > 0) parts.push(`${r.units_updated} units updated`);
       if (res.deleted_unit_codes.length > 0)
-        parts.push(`${res.deleted_unit_codes.length} u. eliminadas`);
-      if (r.items_created > 0) parts.push(`+${r.items_created} ítems creados`);
-      if (r.items_updated > 0) parts.push(`${r.items_updated} ítems actualizados`);
+        parts.push(`${res.deleted_unit_codes.length} units deleted`);
+      if (r.items_created > 0) parts.push(`+${r.items_created} items created`);
+      if (r.items_updated > 0) parts.push(`${r.items_updated} items updated`);
       if (res.deleted_item_codes.length > 0)
-        parts.push(`${res.deleted_item_codes.length} ítems eliminados`);
+        parts.push(`${res.deleted_item_codes.length} items deleted`);
 
       setSaveSummary(
         parts.length > 0
-          ? `Cambios guardados en el currículo (${parts.join(', ')}).`
-          : 'Currículo guardado sin cambios pendientes.',
+          ? `Curriculum changes saved (${parts.join(', ')}).`
+          : 'Curriculum saved with no pending changes.',
       );
       onSaved?.(res);
     } catch (err) {
       setActionError(
         err instanceof Error
           ? err.message
-          : 'No se pudieron guardar los cambios del currículo.',
+          : 'Could not save curriculum changes.',
       );
     } finally {
       setIsSaving(false);
@@ -375,7 +375,7 @@ export const PublishedCurriculumEditor: React.FC<
     }
     const newUnit: CurriculumUnitSeed = {
       code,
-      title: `Unit ${num}: Nuevo tema`,
+      title: `Unit ${num}: New topic`,
       unit_type: 'book',
       term: 1,
       season_tag: null,
@@ -384,7 +384,7 @@ export const PublishedCurriculumEditor: React.FC<
       items: [
         {
           code: itemCode,
-          title: 'Nuevo contenido curricular',
+          title: 'New curriculum item',
           item_type: 'vocabulary',
           target_content: { vocabulary: [], structures: [] },
           common_traps: [],
@@ -403,7 +403,7 @@ export const PublishedCurriculumEditor: React.FC<
     const unit = draft.units[unitIdx];
     if (!unit || protectedUnitSet.has(unit.code)) return;
     if (draft.units.length <= 1) {
-      setActionError('Un currículo publicado debe conservar al menos una unidad.');
+      setActionError('A published curriculum must keep at least one unit.');
       return;
     }
     const removedItemCodes = new Set(unit.items.map((i) => i.code));
@@ -464,7 +464,7 @@ export const PublishedCurriculumEditor: React.FC<
     }
     const newItem: CurriculumItemSeed = {
       code,
-      title: 'Nuevo ítem curricular',
+      title: 'New curriculum item',
       item_type: 'vocabulary',
       target_content: { vocabulary: [], structures: [] },
       common_traps: [],
@@ -482,7 +482,7 @@ export const PublishedCurriculumEditor: React.FC<
     if (!unit || !item || protectedItemSet.has(item.code)) return;
     if (unit.items.length <= 1) {
       setActionError(
-        `La unidad "${unit.code}" debe conservar al menos 1 ítem. Si quieres quitarla completa, elimina la unidad.`,
+        `Unit "${unit.code}" must keep at least 1 item. To remove it completely, delete the unit instead.`,
       );
       return;
     }
@@ -514,12 +514,12 @@ export const PublishedCurriculumEditor: React.FC<
         setJsonSyntaxError(null);
       } else {
         setJsonSyntaxError(
-          'El JSON debe incluir las claves "profile" y "units".',
+          'JSON must include both "profile" and "units" keys.',
         );
       }
     } catch (err) {
       setJsonSyntaxError(
-        err instanceof Error ? err.message : 'Error de sintaxis JSON',
+        err instanceof Error ? err.message : 'JSON syntax error',
       );
     }
   };
@@ -540,21 +540,21 @@ export const PublishedCurriculumEditor: React.FC<
                 {draft.profile.cefr_level}
               </span>
               <span className="text-[11px] text-slate-500">
-                {draft.units.length} unidades · {totalItems} ítems
+                {draft.units.length} units · {totalItems} items
               </span>
               {dirty && (
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">
-                  Cambios sin guardar
+                  Unsaved changes
                 </span>
               )}
             </div>
             <h2 className="text-base font-extrabold text-slate-900 mt-1.5">
-              Edición manual: {draft.profile.name}
+              Manual editor: {draft.profile.name}
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Modifica libremente metadatos, unidades, vocabulario, estructuras,
-              errores frecuentes y scaffolding. Los ítems ya usados en partes
-              semanales pueden editarse pero están protegidos frente a borrado.
+              Freely edit metadata, units, vocabulary, structures, common traps
+              and scaffolding. Items already used in weekly logs can be edited
+              but are protected against deletion.
             </p>
           </div>
 
@@ -565,8 +565,8 @@ export const PublishedCurriculumEditor: React.FC<
           >
             <Settings2 className="w-3.5 h-3.5 text-[#0d3471]" />
             {showProfileMeta
-              ? 'Ocultar configuración del perfil'
-              : 'Configuración del perfil'}
+              ? 'Hide profile settings'
+              : 'Profile settings'}
           </button>
         </div>
 
@@ -576,7 +576,7 @@ export const PublishedCurriculumEditor: React.FC<
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <div className="md:col-span-2">
                 <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                  Nombre del currículo
+                  Curriculum name
                 </label>
                 <input
                   type="text"
@@ -587,7 +587,7 @@ export const PublishedCurriculumEditor: React.FC<
               </div>
               <div>
                 <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                  Nivel CEFR / Cambridge
+                  CEFR / Cambridge level
                 </label>
                 <input
                   type="text"
@@ -603,7 +603,7 @@ export const PublishedCurriculumEditor: React.FC<
             <div className="grid grid-cols-2 md:grid-cols-6 gap-3">
               <div>
                 <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                  Edad mín.
+                  Min age
                 </label>
                 <input
                   type="number"
@@ -621,7 +621,7 @@ export const PublishedCurriculumEditor: React.FC<
               </div>
               <div>
                 <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                  Edad máx.
+                  Max age
                 </label>
                 <input
                   type="number"
@@ -639,7 +639,7 @@ export const PublishedCurriculumEditor: React.FC<
               </div>
               <div>
                 <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                  Minutos/día
+                  Minutes/day
                 </label>
                 <input
                   type="number"
@@ -657,7 +657,7 @@ export const PublishedCurriculumEditor: React.FC<
               </div>
               <div>
                 <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                  Ej. diarios
+                  Daily ex.
                 </label>
                 <input
                   type="number"
@@ -675,7 +675,7 @@ export const PublishedCurriculumEditor: React.FC<
               </div>
               <div>
                 <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                  Ej. Viernes
+                  Friday ex.
                 </label>
                 <input
                   type="number"
@@ -693,7 +693,7 @@ export const PublishedCurriculumEditor: React.FC<
               </div>
               <div>
                 <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                  Idioma pistas
+                  Hint language
                 </label>
                 <select
                   value={draft.profile.hint_language ?? 'es'}
@@ -716,7 +716,7 @@ export const PublishedCurriculumEditor: React.FC<
 
             <div className="space-y-1.5">
               <label className="block text-[11px] font-bold text-slate-600">
-                Arquetipos de ejercicio permitidos
+                Allowed exercise archetypes
               </label>
               <div className="flex flex-wrap gap-1.5">
                 {ALL_ARCHETYPES.map((arch) => {
@@ -743,7 +743,7 @@ export const PublishedCurriculumEditor: React.FC<
 
             <div>
               <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                Directrices de tono e inglés británico
+                Tone & British English guidelines
               </label>
               <textarea
                 rows={2}
@@ -793,7 +793,7 @@ export const PublishedCurriculumEditor: React.FC<
               }`}
             >
               <Layers className="w-3.5 h-3.5" />
-              Editor visual ({draft.units.length} unidades)
+              Visual editor ({draft.units.length} units)
             </button>
             <button
               type="button"
@@ -805,7 +805,7 @@ export const PublishedCurriculumEditor: React.FC<
               }`}
             >
               <Code2 className="w-3.5 h-3.5" />
-              JSON avanzado
+              Advanced JSON
             </button>
           </div>
 
@@ -816,7 +816,7 @@ export const PublishedCurriculumEditor: React.FC<
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-[#0d3471] text-white hover:bg-[#092754] cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
-              Añadir unidad
+              Add unit
             </button>
           )}
         </div>
@@ -859,15 +859,15 @@ export const PublishedCurriculumEditor: React.FC<
                       </span>
                       <span className="text-[11px] text-slate-500 flex-shrink-0">
                         · T{unit.term} · {unit.unit_type} · {unit.items.length}{' '}
-                        ítems
+                        items
                       </span>
                       {isProtectedUnit && (
                         <span
-                          title="Contiene ítems ya utilizados en partes semanales (editable, no borrable)"
+                          title="Contains items already used in weekly logs (editable, not deletable)"
                           className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 flex-shrink-0"
                         >
                           <Lock className="w-2.5 h-2.5" />
-                          En uso
+                          In use
                         </span>
                       )}
                     </button>
@@ -877,7 +877,7 @@ export const PublishedCurriculumEditor: React.FC<
                         type="button"
                         disabled={uIdx === 0}
                         onClick={() => moveUnit(uIdx, -1)}
-                        aria-label="Subir unidad"
+                        aria-label="Move unit up"
                         className="p-1 rounded hover:bg-slate-200 text-slate-500 disabled:opacity-30 cursor-pointer"
                       >
                         <ArrowUp className="w-3.5 h-3.5" />
@@ -886,7 +886,7 @@ export const PublishedCurriculumEditor: React.FC<
                         type="button"
                         disabled={uIdx === draft.units.length - 1}
                         onClick={() => moveUnit(uIdx, 1)}
-                        aria-label="Bajar unidad"
+                        aria-label="Move unit down"
                         className="p-1 rounded hover:bg-slate-200 text-slate-500 disabled:opacity-30 cursor-pointer"
                       >
                         <ArrowDown className="w-3.5 h-3.5" />
@@ -896,11 +896,11 @@ export const PublishedCurriculumEditor: React.FC<
                         disabled={isProtectedUnit}
                         title={
                           isProtectedUnit
-                            ? 'No se puede eliminar porque contiene ítems usados en partes semanales'
-                            : 'Eliminar unidad'
+                            ? 'Cannot be deleted because it contains items used in weekly logs'
+                            : 'Delete unit'
                         }
                         onClick={() => deleteUnit(uIdx)}
-                        aria-label="Eliminar unidad"
+                        aria-label="Delete unit"
                         className="p-1 rounded hover:bg-rose-100 text-slate-500 hover:text-rose-700 disabled:opacity-30 cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -914,7 +914,7 @@ export const PublishedCurriculumEditor: React.FC<
                       <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
                         <div className="md:col-span-3">
                           <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                            Código unidad {isExistingUnit && '(en BD)'}
+                            Unit code {isExistingUnit && '(in DB)'}
                           </label>
                           <input
                             type="text"
@@ -933,7 +933,7 @@ export const PublishedCurriculumEditor: React.FC<
                         </div>
                         <div className="md:col-span-5">
                           <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                            Título de la unidad
+                            Unit title
                           </label>
                           <input
                             type="text"
@@ -949,7 +949,7 @@ export const PublishedCurriculumEditor: React.FC<
                         </div>
                         <div className="md:col-span-2">
                           <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                            Tipo
+                            Type
                           </label>
                           <select
                             value={unit.unit_type}
@@ -997,7 +997,7 @@ export const PublishedCurriculumEditor: React.FC<
                         </div>
                         <div className="md:col-span-2">
                           <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                            Trimestre
+                            Term
                           </label>
                           <select
                             value={unit.term}
@@ -1020,7 +1020,7 @@ export const PublishedCurriculumEditor: React.FC<
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                         <div>
                           <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                            Festividad / Vacación (tab anidada)
+                            Festivity / Holiday (nested tab)
                           </label>
                           <div className="flex gap-1.5">
                             <select
@@ -1077,7 +1077,7 @@ export const PublishedCurriculumEditor: React.FC<
                                 </option>
                               ))}
                               <option value="__custom__">
-                                🎉 Otra festividad (personalizada)...
+                                🎉 Other festivity (custom)...
                               </option>
                             </select>
                             {unit.season_tag &&
@@ -1087,7 +1087,7 @@ export const PublishedCurriculumEditor: React.FC<
                                 <input
                                   type="text"
                                   value={unit.season_tag}
-                                  placeholder="ej. diwali"
+                                  placeholder="e.g. diwali"
                                   onChange={(e) =>
                                     updateUnit(uIdx, (u) => ({
                                       ...u,
@@ -1104,7 +1104,7 @@ export const PublishedCurriculumEditor: React.FC<
                         </div>
                         <div>
                           <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                            Unidad emparejada (opcional)
+                            Paired unit (optional)
                           </label>
                           <select
                             value={unit.paired_unit_code ?? ''}
@@ -1116,7 +1116,7 @@ export const PublishedCurriculumEditor: React.FC<
                             }
                             className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white"
                           >
-                            <option value="">Ninguna</option>
+                            <option value="">None</option>
                             {allUnitCodes
                               .filter((code) => code !== unit.code)
                               .map((code) => (
@@ -1132,7 +1132,7 @@ export const PublishedCurriculumEditor: React.FC<
                       <div className="space-y-3 pt-2 border-t border-slate-100">
                         <div className="flex items-center justify-between">
                           <h4 className="text-xs font-bold text-slate-700">
-                            Ítems curriculares ({unit.items.length})
+                            Curriculum items ({unit.items.length})
                           </h4>
                           <button
                             type="button"
@@ -1140,7 +1140,7 @@ export const PublishedCurriculumEditor: React.FC<
                             className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-sky-50 text-[#0d3471] border border-sky-200 hover:bg-sky-100 cursor-pointer"
                           >
                             <Plus className="w-3 h-3" />
-                            Añadir ítem
+                            Add item
                           </button>
                         </div>
 
@@ -1169,11 +1169,11 @@ export const PublishedCurriculumEditor: React.FC<
                                   </span>
                                   {isProtectedItem && (
                                     <span
-                                      title="Usado en partes semanales o historial (puedes editarlo, no eliminarlo)"
+                                      title="Used in weekly logs or history (editable, not deletable)"
                                       className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200"
                                     >
                                       <Lock className="w-2.5 h-2.5" />
-                                      En uso
+                                      In use
                                     </span>
                                   )}
                                 </div>
@@ -1182,7 +1182,7 @@ export const PublishedCurriculumEditor: React.FC<
                                     type="button"
                                     disabled={iIdx === 0}
                                     onClick={() => moveItem(uIdx, iIdx, -1)}
-                                    aria-label="Subir ítem"
+                                    aria-label="Move item up"
                                     className="p-1 rounded hover:bg-slate-200 text-slate-500 disabled:opacity-30 cursor-pointer"
                                   >
                                     <ArrowUp className="w-3.5 h-3.5" />
@@ -1191,7 +1191,7 @@ export const PublishedCurriculumEditor: React.FC<
                                     type="button"
                                     disabled={iIdx === unit.items.length - 1}
                                     onClick={() => moveItem(uIdx, iIdx, 1)}
-                                    aria-label="Bajar ítem"
+                                    aria-label="Move item down"
                                     className="p-1 rounded hover:bg-slate-200 text-slate-500 disabled:opacity-30 cursor-pointer"
                                   >
                                     <ArrowDown className="w-3.5 h-3.5" />
@@ -1201,11 +1201,11 @@ export const PublishedCurriculumEditor: React.FC<
                                     disabled={isProtectedItem}
                                     title={
                                       isProtectedItem
-                                        ? 'Ítem en uso en partes semanales (no eliminable)'
-                                        : 'Eliminar ítem'
+                                        ? 'Item in use in weekly logs (cannot be deleted)'
+                                        : 'Delete item'
                                     }
                                     onClick={() => deleteItem(uIdx, iIdx)}
-                                    aria-label="Eliminar ítem"
+                                    aria-label="Delete item"
                                     className="p-1 rounded hover:bg-rose-100 text-slate-500 hover:text-rose-700 disabled:opacity-30 cursor-pointer"
                                   >
                                     <Trash2 className="w-3.5 h-3.5" />
@@ -1216,7 +1216,7 @@ export const PublishedCurriculumEditor: React.FC<
                               <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5">
                                 <div className="md:col-span-3">
                                   <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                                    Código ítem
+                                    Item code
                                   </label>
                                   <input
                                     type="text"
@@ -1235,7 +1235,7 @@ export const PublishedCurriculumEditor: React.FC<
                                 </div>
                                 <div className="md:col-span-6">
                                   <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                                    Título visible en checklist
+                                    Title shown in checklist
                                   </label>
                                   <input
                                     type="text"
@@ -1251,7 +1251,7 @@ export const PublishedCurriculumEditor: React.FC<
                                 </div>
                                 <div className="md:col-span-3">
                                   <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                                    Tipo pedagógico
+                                    Pedagogical type
                                   </label>
                                   <select
                                     value={item.item_type}
@@ -1275,9 +1275,9 @@ export const PublishedCurriculumEditor: React.FC<
 
                               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                                 <ChipListEditor
-                                  label="Vocabulario objetivo"
+                                  label="Target vocabulary"
                                   items={vocabList}
-                                  placeholder="Añadir palabra o expresión..."
+                                  placeholder="Add word or expression..."
                                   onChange={(next) =>
                                     updateItem(uIdx, iIdx, (it) => ({
                                       ...it,
@@ -1289,9 +1289,9 @@ export const PublishedCurriculumEditor: React.FC<
                                   }
                                 />
                                 <ChipListEditor
-                                  label="Estructuras gramaticales"
+                                  label="Grammar structures"
                                   items={structuresList}
-                                  placeholder="Añadir estructura..."
+                                  placeholder="Add structure..."
                                   onChange={(next) =>
                                     updateItem(uIdx, iIdx, (it) => ({
                                       ...it,
@@ -1305,9 +1305,9 @@ export const PublishedCurriculumEditor: React.FC<
                               </div>
 
                               <ChipListEditor
-                                label="Errores frecuentes / trampas (common_traps)"
+                                label="Common errors / traps (common_traps)"
                                 items={trapsList}
-                                placeholder="Ej. Confundir mustn't con don't have to..."
+                                placeholder="e.g. Confusing mustn't with don't have to..."
                                 onChange={(next) =>
                                   updateItem(uIdx, iIdx, (it) => ({
                                     ...it,
@@ -1320,7 +1320,7 @@ export const PublishedCurriculumEditor: React.FC<
                               <div className="space-y-1.5">
                                 <div className="flex items-center justify-between gap-2">
                                   <label className="text-[11px] font-bold text-slate-600">
-                                    Scaffolding por banda pedagógica
+                                    Scaffolding by pedagogical band
                                   </label>
                                   <div className="inline-flex rounded-lg bg-slate-200/70 p-0.5">
                                     {(['support', 'core', 'plus'] as const).map(
@@ -1361,7 +1361,7 @@ export const PublishedCurriculumEditor: React.FC<
                                       },
                                     }))
                                   }
-                                  placeholder={`Instrucciones de diferenciación para banda ${activeBand}...`}
+                                  placeholder={`Differentiation instructions for ${activeBand} band...`}
                                   className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
                                 />
                               </div>
@@ -1370,7 +1370,7 @@ export const PublishedCurriculumEditor: React.FC<
                               {allItemCodes.length > 1 && (
                                 <div className="space-y-1">
                                   <label className="block text-[11px] font-bold text-slate-600">
-                                    Recicla ítems previos (SRS)
+                                    Recycles previous items (SRS)
                                   </label>
                                   <div className="flex flex-wrap gap-1 max-h-20 overflow-y-auto">
                                     {allItemCodes
@@ -1423,7 +1423,7 @@ export const PublishedCurriculumEditor: React.FC<
           <div className="p-4 space-y-2">
             {jsonSyntaxError && (
               <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
-                <strong>Error JSON:</strong> {jsonSyntaxError}
+                <strong>JSON Error:</strong> {jsonSyntaxError}
               </div>
             )}
             <textarea
@@ -1445,13 +1445,13 @@ export const PublishedCurriculumEditor: React.FC<
           className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-300 text-slate-700 hover:bg-slate-50 cursor-pointer"
         >
           <Download className="w-4 h-4" />
-          Descargar JSON
+          Download JSON
         </button>
 
         <div className="flex items-center gap-2.5">
           {dirty && (
             <span className="text-[11px] font-semibold text-amber-700">
-              Tienes cambios pendientes por guardar
+              You have unsaved changes
             </span>
           )}
           <button
@@ -1461,7 +1461,7 @@ export const PublishedCurriculumEditor: React.FC<
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold bg-[#0d3471] hover:bg-[#092754] text-white shadow-sm disabled:opacity-50 cursor-pointer"
           >
             <Save className="w-4 h-4" />
-            {isSaving ? 'Guardando...' : 'Guardar cambios en el currículo'}
+            {isSaving ? 'Saving...' : 'Save curriculum changes'}
           </button>
         </div>
       </div>

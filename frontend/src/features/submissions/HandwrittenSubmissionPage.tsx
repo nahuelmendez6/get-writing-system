@@ -139,7 +139,7 @@ To conclude, despite the lack of social interaction, I truly believe that flexib
       });
       reloadAll();
       setIsProcessing(false);
-      showToast('success', 'Manuscript Processed', 'The text has been digitized and preliminary Cambridge assessment generated.');
+      showToast('success', 'Manuscript Processed', 'The text has been digitised and a preliminary Cambridge assessment has been generated.');
       navigate(`/corrections/${newSub.id}`);
     } catch (err: any) {
       setIsProcessing(false);
@@ -194,7 +194,7 @@ To conclude, despite the lack of social interaction, I truly believe that flexib
               {role === 'teacher' ? 'Upload Student Handwritten Essay' : 'Submit Handwritten Essay'}
             </h1>
             <p className="text-xs text-slate-500 mt-0.5">
-              Optical digitization and analytical pre-assessment based on Cambridge criteria
+              Optical digitisation and analytical pre-assessment based on Cambridge criteria
             </p>
           </div>
         </div>
@@ -240,7 +240,7 @@ To conclude, despite the lack of social interaction, I truly believe that flexib
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-semibold text-slate-700 flex items-center gap-1">
                     <Sliders className="w-3.5 h-3.5 text-[#0d3471]" />
-                    <span>Modalidad de Corrección (Prompt Calibrado)</span>
+                    <span>Correction Mode (Calibrated Prompt)</span>
                   </label>
                   <span className="text-[10px] font-bold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
                     {activePromptConfig.badge}
@@ -281,7 +281,7 @@ To conclude, despite the lack of social interaction, I truly believe that flexib
                     </span>
                   )}
                   <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200">
-                    Tope Estándar: Máx 4/5
+                    Standard Cap: Max 4/5
                   </span>
                 </div>
               </div>

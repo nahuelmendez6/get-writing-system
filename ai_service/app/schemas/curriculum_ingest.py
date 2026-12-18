@@ -276,7 +276,7 @@ class CurriculumProfileSeedSchema(BaseModel):
         description="CEFR / Cambridge level descriptor",
     )
     hint_language: Literal["es", "en", "bilingual"] = Field(
-        default="es",
+        default="en",
         description="Language for student hints, guides, and system explanations",
     )
     session_minutes_target: int = Field(

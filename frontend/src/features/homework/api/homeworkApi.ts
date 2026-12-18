@@ -106,42 +106,42 @@ export function parseHomeworkApiError(
     return new HomeworkApiError(
       401,
       'UNAUTHORIZED',
-      'Tu sesión ha expirado o no estás autenticado. Inicia sesión nuevamente.',
+      'Your session has expired or you are not authenticated. Please log in again.',
     );
   }
   if (status === 403) {
     return new HomeworkApiError(
       403,
       'FORBIDDEN',
-      'No tienes permisos para acceder a este curso o acción docente.',
+      'You do not have permission to access this course or teacher action.',
     );
   }
   if (status === 404) {
     return new HomeworkApiError(
       404,
       'RESOURCE_NOT_FOUND',
-      'El recurso solicitado no existe o fue eliminado.',
+      'The requested resource does not exist or has been deleted.',
     );
   }
   if (status === 409) {
     return new HomeworkApiError(
       409,
       'CONFLICT',
-      'Conflicto de estado: revisa si la semana ya existe o si faltan ítems por seleccionar.',
+      'State conflict: check whether the week already exists or if items still need to be selected.',
     );
   }
   if (status === 422) {
     return new HomeworkApiError(
       422,
       'VALIDATION_ERROR',
-      'Hay errores de validación en los datos enviados.',
+      'There are validation errors in the submitted data.',
     );
   }
 
   return new HomeworkApiError(
     status,
     `HTTP_${status}`,
-    'No se pudo completar la operación con el servidor de Deberes IA.',
+    'Could not complete the operation with the AI Homework server.',
   );
 }
 
@@ -196,7 +196,7 @@ export class HttpHomeworkApiClient implements HomeworkApiClient {
       throw new HomeworkApiError(
         0,
         'NETWORK_ERROR',
-        'No se ha podido conectar con el servidor. Comprueba tu conexión e inténtalo de nuevo.',
+        'Could not connect to the server. Please check your connection and try again.',
       );
     }
 

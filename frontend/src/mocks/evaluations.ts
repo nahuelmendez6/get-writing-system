@@ -20,7 +20,7 @@ export function generateMockAIEvaluation(submissionId: string, text: string): Ev
       correction: 'every day',
       type: 'spelling',
       code: '[SP]',
-      explanation: '[SP] Error ortográfico/léxico: Usa "every day" como locución adverbial de tiempo. "Everyday" es adjetivo.',
+      explanation: '[SP] Spelling/lexical error: Use "every day" as an adverbial phrase of time. "Everyday" is an adjective.',
       impactLevel: 'minor',
       status: 'pending'
     });
@@ -34,7 +34,7 @@ export function generateMockAIEvaluation(submissionId: string, text: string): Ev
       correction: 'has many',
       type: 'grammar',
       code: '[GR]',
-      explanation: '[GR] Concordancia sujeto-verbo: El sujeto gerundio ("working from home") es singular y requiere "has".',
+      explanation: '[GR] Subject-verb agreement: The gerund subject ("working from home") is singular and requires "has".',
       impactLevel: 'moderate',
       status: 'pending'
     });
@@ -48,7 +48,7 @@ export function generateMockAIEvaluation(submissionId: string, text: string): Ev
       correction: 'do not have to',
       type: 'grammar',
       code: '[WT] / [INF]',
-      explanation: '[WT] / [INF] Error de modalidad y registro: En inglés la ausencia de obligación se expresa con "do not have to", nunca con "don\'t must". Cero contracciones en redacciones formales.',
+      explanation: '[WT] / [INF] Modal verb and register error: Lack of obligation in English is expressed with "do not have to", never "don\'t must". Avoid contractions in formal essays.',
       impactLevel: 'major',
       status: 'pending'
     });
@@ -62,7 +62,7 @@ export function generateMockAIEvaluation(submissionId: string, text: string): Ev
       correction: 'to watch',
       type: 'grammar',
       code: '[GR]',
-      explanation: '[GR] Infinitivo de propósito: Usa "to + infinitivo" en vez de "for + verbo base" (interferencia L1).',
+      explanation: '[GR] Infinitive of purpose: Use "to + infinitive" rather than "for + base verb" (L1 interference).',
       impactLevel: 'moderate',
       status: 'pending'
     });
@@ -76,7 +76,7 @@ export function generateMockAIEvaluation(submissionId: string, text: string): Ev
       correction: 'special effects were',
       type: 'grammar',
       code: '[GR]',
-      explanation: '[GR] Concordancia sujeto-verbo: "Special effects" es plural y exige "were".',
+      explanation: '[GR] Subject-verb agreement: "Special effects" is plural and requires "were".',
       impactLevel: 'minor',
       status: 'pending'
     });
@@ -90,7 +90,7 @@ export function generateMockAIEvaluation(submissionId: string, text: string): Ev
       correction: words[0] || 'However',
       type: 'style',
       code: '✓ Target Grammar',
-      explanation: 'Uso apropiado de conector discursivo formal para estructurar párrafos.',
+      explanation: 'Appropriate use of a formal discourse linker to structure paragraphs.',
       impactLevel: 'minor',
       status: 'accepted'
     });
@@ -127,7 +127,7 @@ export function generateMockAIEvaluation(submissionId: string, text: string): Ev
       content: contentScore === 4 
         ? `Band 4 Justification: All primary task points were covered clearly. Minor gap in supporting elaboration on the final argument prevents a full Band 5.`
         : contentScore === 2
-        ? `Band 2 Justification: Severe brevity (${wordCount} words vs prompt requirement) limits task fulfillment. Prompt points are touched upon superficially.`
+        ? `Band 2 Justification: Severe brevity (${wordCount} words vs prompt requirement) limits task fulfilment. Prompt points are touched upon superficially.`
         : undefined,
       communicativeAchievement: commScore === 4
         ? `Band 4 Justification: The register is consistently formal and holds the target reader's attention well; minor colloquial slips.`
@@ -181,7 +181,7 @@ export function generateMockAIEvaluation(submissionId: string, text: string): Ev
       { id: 'p3', label: 'Point 3: Own idea (Hybrid model solution)', covered: wordCount >= 120, notes: 'Covered in conclusion' }
     ],
     checklistAudit: {
-      'word_count': `${wordCount} palabras (Target: 140–190)`,
+      'word_count': `${wordCount} words (Target: 140–190)`,
       'impersonal_tone': 'Passed',
       'contractions': sampleMistakes.some(m => m.code?.includes('INF')) ? 'Failed' : 'Passed',
       'paragraphing': 'Passed (>=2 sentences per paragraph)',
@@ -198,10 +198,10 @@ export function generateMockAIEvaluation(submissionId: string, text: string): Ev
       }
     ],
     praiseHighlights: [
-      "✓ Uso apropiado de estructura de contraste ('On the other hand')",
-      "✓ Propuesta fundamentada en el párrafo de conclusión"
+      "✓ Appropriate use of contrast structure ('On the other hand')",
+      "✓ Well-reasoned proposal in the concluding paragraph"
     ],
-    c1LevelUpGoal: "Meta de Nivel: Incorporar inversión sintáctica ('Not only... but also...') y sustituir fillers informales por colocaciones académicas precisas.",
+    c1LevelUpGoal: "Level-Up Goal: Incorporate syntactic inversion ('Not only... but also...') and replace informal fillers with precise academic collocations.",
     correctionMode: 'b2_essay',
     updatedAt: new Date().toISOString()
   };

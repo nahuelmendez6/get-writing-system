@@ -117,7 +117,7 @@ class InlineParentCreateSchema(BaseModel):
     def _strip_required(cls, value: str) -> str:
         cleaned = value.strip()
         if not cleaned:
-            raise ValueError("El campo no puede estar vacío.")
+            raise ValueError("This field cannot be empty.")
         return cleaned
 
     @field_validator("relationship_label")
@@ -142,11 +142,11 @@ class StudentParentAssignmentSchema(BaseModel):
     def _validate_exactly_one(self) -> Self:
         if self.existing_parent_id is None and self.create_parent is None:
             raise ValueError(
-                "Debes indicar un padre existente o los datos para crear uno nuevo."
+                "You must specify an existing parent or details to create a new one."
             )
         if self.existing_parent_id is not None and self.create_parent is not None:
             raise ValueError(
-                "Indica solo un padre existente o los datos de uno nuevo, no ambos."
+                "Specify either an existing parent or details for a new one, not both."
             )
         return self
 
@@ -164,8 +164,8 @@ class AdminUserCreateRequest(BaseModel):
         min_length=4,
         max_length=64,
         description=(
-            "DNI o contraseña inicial manual (mín. 4 caracteres). Si se omite en "
-            "usuarios con correo, se genera una contraseña inicial automática."
+            "ID number or manual initial password (min. 4 characters). If omitted for "
+            "users with an email address, an initial password is generated automatically."
         ),
     )
     role: UserRole
@@ -181,8 +181,8 @@ class AdminUserCreateRequest(BaseModel):
     send_welcome_email: bool = Field(
         default=True,
         description=(
-            "Enviar automáticamente por correo el usuario y la contraseña inicial "
-            "si la cuenta tiene correo electrónico asociado."
+            "Automatically send the username and initial password by email "
+            "if the account has an associated email address."
         ),
     )
 
@@ -198,7 +198,7 @@ class AdminUserCreateRequest(BaseModel):
     def _strip_non_empty(cls, value: str) -> str:
         cleaned = value.strip()
         if not cleaned:
-            raise ValueError("El campo no puede estar vacío.")
+            raise ValueError("This field cannot be empty.")
         return cleaned
 
     @field_validator("dni", "school_grade", "student_access_code")
@@ -216,11 +216,11 @@ class AdminUserCreateRequest(BaseModel):
             and not self.email
         ):
             raise ValueError(
-                "El correo electrónico es obligatorio para docentes y administradores."
+                "An email address is required for teachers and administrators."
             )
         if self.role == UserRole.PARENT and not self.email:
             raise ValueError(
-                "El correo electrónico es obligatorio para las cuentas de padres."
+                "An email address is required for parent accounts."
             )
         return self
 
@@ -242,7 +242,7 @@ class AdminUserUpdateRequest(BaseModel):
         default=None,
         min_length=4,
         max_length=128,
-        description="Nueva contraseña opcional.",
+        description="Optional new password.",
     )
     course_ids: list[uuid.UUID] | None = None
     enrollment_status: EnrollmentStatus | None = None
@@ -264,7 +264,7 @@ class AdminUserUpdateRequest(BaseModel):
             return None
         cleaned = value.strip()
         if not cleaned:
-            raise ValueError("El campo no puede estar vacío.")
+            raise ValueError("This field cannot be empty.")
         return cleaned
 
     @field_validator("school_grade", "student_access_code")

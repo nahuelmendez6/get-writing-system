@@ -143,7 +143,7 @@ async def test_rubric_eval_node_length_penalty_too_short() -> None:
     # Content score reflects the penalty
     content_criterion = next(c for c in rubric["criteria"] if c["name"] == "Content")
     assert content_criterion["score"] < 4.0
-    assert "por debajo del límite mínimo" in content_criterion["justification"]
+    assert "below the minimum permitted limit" in content_criterion["justification"]
 
 
 @pytest.mark.asyncio

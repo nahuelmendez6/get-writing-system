@@ -76,7 +76,7 @@ export const BucketSortCard: React.FC<BucketSortCardProps> = ({
           }`}
         >
           <span className="block text-[11px] font-extrabold uppercase tracking-wider text-indigo-600">
-            Caja A
+            Bucket A
           </span>
           <span className="text-sm font-bold leading-snug">
             {exercise.bucket_a_label}
@@ -90,7 +90,7 @@ export const BucketSortCard: React.FC<BucketSortCardProps> = ({
           }`}
         >
           <span className="block text-[11px] font-extrabold uppercase tracking-wider text-teal-600">
-            Caja B
+            Bucket B
           </span>
           <span className="text-sm font-bold leading-snug">
             {exercise.bucket_b_label}
@@ -175,7 +175,7 @@ export const BucketSortCard: React.FC<BucketSortCardProps> = ({
 
               {itemGrade && !itemGrade.is_correct && itemGrade.expected_bucket && (
                 <p className="mt-2 text-xs font-semibold text-emerald-800">
-                  Caja correcta: Caja {itemGrade.expected_bucket} (
+                  Correct bucket: Bucket {itemGrade.expected_bucket} (
                   {itemGrade.expected_bucket === 'A'
                     ? exercise.bucket_a_label
                     : exercise.bucket_b_label}
@@ -198,7 +198,7 @@ export const BucketSortCard: React.FC<BucketSortCardProps> = ({
               : 'min-h-[46px] rounded-xl text-sm bg-[#0d3471] hover:bg-[#092654] text-white'
           } disabled:opacity-40 disabled:cursor-not-allowed`}
         >
-          {submitting ? 'Comprobando...' : 'Comprobar clasificación'}
+          {submitting ? 'Checking...' : 'Check sorting'}
         </button>
       )}
     </div>

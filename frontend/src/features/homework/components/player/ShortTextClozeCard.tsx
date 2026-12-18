@@ -142,7 +142,7 @@ export const ShortTextClozeCard: React.FC<ShortTextClozeCardProps> = ({
             >
               <div className="flex items-center justify-between gap-2 mb-2">
                 <span className="text-xs font-extrabold uppercase tracking-wider text-slate-600">
-                  Hueco [{gap.gap_number}]
+                  Gap [{gap.gap_number}]
                 </span>
                 {gap.options === null && (
                   <span
@@ -151,7 +151,7 @@ export const ShortTextClozeCard: React.FC<ShortTextClozeCardProps> = ({
                     }`}
                   >
                     {wordCount} / {gap.max_words}{' '}
-                    {gap.max_words === 1 ? 'palabra' : 'palabras'}
+                    {gap.max_words === 1 ? 'word' : 'words'}
                   </span>
                 )}
                 {grade?.is_correct && (
@@ -200,7 +200,7 @@ export const ShortTextClozeCard: React.FC<ShortTextClozeCardProps> = ({
                     onChange={(e) =>
                       handleGapChange(gap.gap_number, e.target.value)
                     }
-                    placeholder={`Escribe entre 1 y ${gap.max_words} palabras...`}
+                    placeholder={`Type between 1 and ${gap.max_words} words...`}
                     className={`w-full border-2 px-3.5 focus:outline-none ${
                       isPrimary
                         ? 'min-h-[48px] rounded-xl text-base font-bold'
@@ -214,7 +214,7 @@ export const ShortTextClozeCard: React.FC<ShortTextClozeCardProps> = ({
                   {(overLimit || grade?.exceeded_max_words) && (
                     <p className="inline-flex items-center gap-1 text-xs font-semibold text-rose-600">
                       <AlertCircle className="w-3.5 h-3.5" />
-                      Recuerda usar máximo {gap.max_words} palabras (Cambridge Movers Part 5).
+                      Remember to use at most {gap.max_words} words (Cambridge Movers Part 5).
                     </p>
                   )}
                 </div>
@@ -225,7 +225,7 @@ export const ShortTextClozeCard: React.FC<ShortTextClozeCardProps> = ({
                 grade.expected_answers &&
                 grade.expected_answers.length > 0 && (
                   <p className="mt-2 text-xs font-semibold text-emerald-800">
-                    Respuesta aceptada: {grade.expected_answers[0]}
+                    Accepted answer: {grade.expected_answers[0]}
                   </p>
                 )}
             </div>
@@ -244,7 +244,7 @@ export const ShortTextClozeCard: React.FC<ShortTextClozeCardProps> = ({
               : 'min-h-[46px] rounded-xl text-sm bg-[#0d3471] hover:bg-[#092654] text-white'
           } disabled:opacity-40 disabled:cursor-not-allowed`}
         >
-          {submitting ? 'Comprobando...' : 'Comprobar lectura'}
+          {submitting ? 'Checking...' : 'Check reading'}
         </button>
       )}
     </div>

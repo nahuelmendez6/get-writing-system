@@ -35,10 +35,10 @@ class WelcomeEmailDelivery:
 
 _ROLE_LABELS: dict[UserRole, str] = {
     UserRole.SUPERADMIN: "SuperAdmin",
-    UserRole.ADMIN: "Dirección / Administración",
-    UserRole.TEACHER: "Docente",
-    UserRole.PARENT: "Familia",
-    UserRole.STUDENT: "Estudiante",
+    UserRole.ADMIN: "Management / Admin",
+    UserRole.TEACHER: "Teacher",
+    UserRole.PARENT: "Family",
+    UserRole.STUDENT: "Student",
 }
 
 
@@ -56,55 +56,55 @@ class WelcomeEmailSender:
         student_access_code: str | None = None,
         linked_children_lines: list[str] | None = None,
     ) -> tuple[str, str]:
-        """Build a clear Spanish subject and plain-text onboarding body."""
+        """Build a clear British English subject and plain-text onboarding body."""
         base_url = settings.FRONTEND_PUBLIC_BASE_URL.rstrip("/")
         login_url = f"{base_url}/login"
         student_code_url = f"{base_url}/login/codigo"
         role_label = _ROLE_LABELS.get(role, role.value)
-        greeting_name = (first_name or full_name).strip() or "Hola"
+        greeting_name = (first_name or full_name).strip() or "there"
 
         lines: list[str] = [
-            f"Hola {greeting_name},",
+            f"Hello {greeting_name},",
             "",
-            f"Te damos la bienvenida a Get Idiomas. Se ha creado tu cuenta de acceso ({role_label}).",
+            f"Welcome to Get Idiomas. Your account has been created ({role_label}).",
             "",
-            "Tus credenciales de acceso:",
+            "Your login credentials:",
         ]
 
         if login_email:
-            lines.append(f"• Usuario (correo electrónico): {login_email}")
+            lines.append(f"• Username (email address): {login_email}")
         if initial_password:
-            lines.append(f"• Contraseña inicial: {initial_password}")
+            lines.append(f"• Initial password: {initial_password}")
         if student_access_code:
-            lines.append(f"• Código de acceso rápido de alumno: {student_access_code}")
+            lines.append(f"• Quick student access code: {student_access_code}")
 
         if linked_children_lines:
             lines.append("")
-            lines.append("Alumnos vinculados:")
+            lines.append("Linked students:")
             for child_line in linked_children_lines:
                 lines.append(f"• {child_line}")
 
         lines.append("")
         if role == UserRole.STUDENT:
             if student_access_code:
-                lines.append(f"Acceso rápido con código: {student_code_url}")
+                lines.append(f"Quick access with code: {student_code_url}")
             if login_email and initial_password:
-                lines.append(f"Acceso con correo y contraseña: {login_url}")
+                lines.append(f"Sign in with email and password: {login_url}")
         else:
-            lines.append(f"Accede a la plataforma aquí: {login_url}")
+            lines.append(f"Sign in to the platform here: {login_url}")
             if role == UserRole.PARENT and linked_children_lines:
                 lines.append(
-                    f"Acceso rápido de alumnos (con su código): {student_code_url}"
+                    f"Quick student access (with code): {student_code_url}"
                 )
 
         if initial_password:
             lines.append("")
             lines.append(
-                "Por tu seguridad, te recomendamos cambiar tu contraseña tras tu primer inicio de sesión."
+                "For your security, we recommend changing your password after signing in for the first time."
             )
 
-        lines.extend(["", "Un saludo,", "Equipo de Get Idiomas"])
-        subject = "Get Idiomas · Tus credenciales de acceso"
+        lines.extend(["", "Kind regards,", "The Get Idiomas Team"])
+        subject = "Get Idiomas · Your login credentials"
         return subject, "\n".join(lines)
 
     @classmethod
@@ -137,7 +137,7 @@ class WelcomeEmailSender:
                 email_sent=False,
                 delivery_channel="disabled",
                 recipient_email=cleaned_email,
-                detail="Envío automático por correo desactivado para este alta.",
+                detail="Automatic email delivery is disabled for this registration.",
                 shareable_message=body,
             )
 
@@ -146,14 +146,14 @@ class WelcomeEmailSender:
                 email_sent=False,
                 delivery_channel="no_recipient_email",
                 recipient_email=None,
-                detail="La cuenta no tiene correo asociado; copia las credenciales para compartirlas.",
+                detail="This account has no associated email address; copy the credentials to share them.",
                 shareable_message=body,
             )
 
         inline_images = load_logo_inline_images()
         base_url = settings.FRONTEND_PUBLIC_BASE_URL.rstrip("/")
         html_body = render_welcome_credentials_html(
-            greeting_name=(first_name or full_name).strip() or "Hola",
+            greeting_name=(first_name or full_name).strip() or "there",
             role_label=_ROLE_LABELS.get(role, role.value),
             login_email=cleaned_email,
             initial_password=initial_password,
@@ -180,7 +180,7 @@ class WelcomeEmailSender:
                 email_sent=True,
                 delivery_channel="smtp",
                 recipient_email=cleaned_email,
-                detail=f"Credenciales enviadas por correo a {cleaned_email}.",
+                detail=f"Credentials emailed to {cleaned_email}.",
                 shareable_message=body,
             )
 
@@ -189,7 +189,7 @@ class WelcomeEmailSender:
                 email_sent=False,
                 delivery_channel="smtp_unconfigured",
                 recipient_email=cleaned_email,
-                detail="SMTP no configurado en entorno local; copia el mensaje para enviarlo manualmente.",
+                detail="SMTP is not configured in the local environment; copy the message to send it manually.",
                 shareable_message=body,
             )
 
@@ -197,6 +197,6 @@ class WelcomeEmailSender:
             email_sent=False,
             delivery_channel="smtp_error",
             recipient_email=cleaned_email,
-            detail="No se pudo enviar el correo por SMTP; copia el mensaje para compartirlo manualmente.",
+            detail="Could not send the email via SMTP; copy the message to share it manually.",
             shareable_message=body,
         )

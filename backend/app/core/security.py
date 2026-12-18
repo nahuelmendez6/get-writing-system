@@ -153,39 +153,39 @@ def decode_access_token(token: str) -> TokenPayload:
     """Verify signature, algorithm, expiration, and structure of an HS256 JWT."""
     parts = token.split(".")
     if len(parts) != 3:
-        raise AuthenticationError("Token de acceso malformado.")
+        raise AuthenticationError("Malformed access token.")
 
     header_b64, payload_b64, signature_b64 = parts
     try:
         header_raw = json.loads(_b64url_decode(header_b64).decode("utf-8"))
         payload_raw = json.loads(_b64url_decode(payload_b64).decode("utf-8"))
     except (ValueError, UnicodeDecodeError) as exc:
-        raise AuthenticationError("Token de acceso inválido.") from exc
+        raise AuthenticationError("Invalid access token.") from exc
 
     if not isinstance(header_raw, dict) or not isinstance(payload_raw, dict):
-        raise AuthenticationError("Token de acceso inválido.")
+        raise AuthenticationError("Invalid access token.")
 
     if (
         header_raw.get("alg") != settings.JWT_ALGORITHM
         or settings.JWT_ALGORITHM != "HS256"
     ):
-        raise AuthenticationError("Algoritmo de token no permitido.")
+        raise AuthenticationError("Token algorithm not permitted.")
 
     expected_signature = _sign_hs256(
         f"{header_b64}.{payload_b64}",
         settings.JWT_SECRET_KEY,
     )
     if not hmac.compare_digest(signature_b64, expected_signature):
-        raise AuthenticationError("Firma de token inválida.")
+        raise AuthenticationError("Invalid token signature.")
 
     try:
         payload = TokenPayload.model_validate(payload_raw)
     except ValidationError as exc:
-        raise AuthenticationError("Claims de token inválidos.") from exc
+        raise AuthenticationError("Invalid token claims.") from exc
 
     now_ts = int(datetime.now(UTC).timestamp())
     if payload.exp <= now_ts:
-        raise AuthenticationError("Token de acceso expirado.")
+        raise AuthenticationError("Access token has expired.")
 
     return payload
 
@@ -196,7 +196,7 @@ async def get_current_user(
 ) -> User:
     """Resolve and validate the authenticated active User from a Bearer JWT."""
     if credentials is None or credentials.scheme.lower() != "bearer":
-        raise AuthenticationError("Credenciales de autenticación requeridas.")
+        raise AuthenticationError("Authentication credentials required.")
 
     token_payload = decode_access_token(credentials.credentials)
 
@@ -205,7 +205,7 @@ async def get_current_user(
     user = result.scalar_one_or_none()
 
     if user is None or not user.is_active:
-        raise AuthenticationError("Usuario no encontrado o cuenta inactiva.")
+        raise AuthenticationError("User not found or account inactive.")
 
     return user
 
@@ -219,7 +219,7 @@ def require_role(*allowed_roles: UserRole) -> Callable[[User], Awaitable[User]]:
     ) -> User:
         if current_user.role not in allowed_set:
             raise AuthorizationError(
-                "No tienes permisos suficientes para realizar esta operación."
+                "You do not have sufficient permissions to perform this action."
             )
         return current_user
 

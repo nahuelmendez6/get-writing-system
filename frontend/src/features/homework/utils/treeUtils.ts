@@ -177,7 +177,7 @@ export function getPriorCoveredWeeks(
 }
 
 /**
- * Build the discreet Spanish badge label: "Ya visto en semana X" (or latest + count).
+ * Build the discreet English badge label: "Already covered in week X" (or latest + count).
  */
 export function formatPreviouslyCoveredLabel(
   priorWeeks: ItemCoveredWeek[],
@@ -188,21 +188,21 @@ export function formatPreviouslyCoveredLabel(
   const latest = priorWeeks[priorWeeks.length - 1];
   const latestLabel = formatShortWeekBadge(latest.week_start_date);
   if (priorWeeks.length === 1) {
-    return `Ya visto en ${latestLabel}`;
+    return `Already covered in ${latestLabel}`;
   }
-  return `Ya visto en ${latestLabel} (+${priorWeeks.length - 1})`;
+  return `Already covered in ${latestLabel} (+${priorWeeks.length - 1})`;
 }
 
 export function getUnitTypeLabel(unitType: UnitType): string {
   switch (unitType) {
     case 'book':
-      return 'Libro / Booklet';
+      return 'Book / Booklet';
     case 'bridging':
       return 'Bridging';
     case 'phonics':
       return 'Phonics';
     case 'festivity':
-      return 'Festividad';
+      return 'Festivity';
     case 'summer_review':
       return 'Summer';
   }
@@ -211,9 +211,9 @@ export function getUnitTypeLabel(unitType: UnitType): string {
 export function getItemTypeLabel(itemType: CurriculumItemTree['item_type']): string {
   switch (itemType) {
     case 'vocabulary':
-      return 'Vocabulario';
+      return 'Vocabulary';
     case 'grammar':
-      return 'Gramática';
+      return 'Grammar';
     case 'bridging':
       return 'Bridging';
     case 'phonics':

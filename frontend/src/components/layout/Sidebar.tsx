@@ -45,36 +45,36 @@ export const Sidebar: React.FC<SidebarProps> = ({
       items: [
         {
           to: '/homework',
-          label: 'Deberes IA',
+          label: 'AI Homework',
           icon: ClipboardCheck,
           tourId: 'nav-homework',
         },
         {
           to: '/homework/dashboard',
-          label: 'Seguimiento Deberes',
+          label: 'Homework Tracking',
           icon: BarChart3,
           tourId: 'nav-homework-dashboard',
         },
       ],
     },
     {
-      title: 'Administración',
+      title: 'Administration',
       items: [
         {
           to: '/courses',
-          label: 'Cursos',
+          label: 'Courses',
           icon: BookOpen,
           tourId: 'nav-courses',
         },
         {
           to: '/curriculum',
-          label: 'Currículos y Booklets',
+          label: 'Curriculum & Booklets',
           icon: FolderKanban,
           tourId: 'nav-curriculum',
         },
         {
           to: '/users',
-          label: 'Gestión de Usuarios',
+          label: 'User Management',
           icon: Users,
           tourId: 'nav-users',
         },
@@ -88,30 +88,30 @@ export const Sidebar: React.FC<SidebarProps> = ({
       items: [
         {
           to: '/homework',
-          label: 'Deberes IA',
+          label: 'AI Homework',
           icon: ClipboardCheck,
           tourId: 'nav-homework',
         },
         {
           to: '/homework/dashboard',
-          label: 'Seguimiento Deberes',
+          label: 'Homework Tracking',
           icon: BarChart3,
           tourId: 'nav-homework-dashboard',
         },
       ],
     },
     {
-      title: 'Gestión Académica',
+      title: 'Academic Management',
       items: [
         {
           to: '/courses',
-          label: 'Mis Cursos',
+          label: 'My Courses',
           icon: BookOpen,
           tourId: 'nav-courses',
         },
         {
           to: '/curriculum',
-          label: 'Currículos y Booklets',
+          label: 'Curriculum & Booklets',
           icon: FolderKanban,
           tourId: 'nav-curriculum',
         },
@@ -121,11 +121,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const studentSections: NavSection[] = [
     {
-      title: 'Mi Práctica',
+      title: 'My Practice',
       items: [
         {
           to: '/student/homework',
-          label: 'Mis Deberes',
+          label: 'My Homework',
           icon: ClipboardCheck,
           tourId: 'nav-student-homework',
         },
@@ -135,11 +135,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const parentSections: NavSection[] = [
     {
-      title: 'Área de Familias',
+      title: 'Families Area',
       items: [
         {
           to: '/parent',
-          label: 'Mis Hijos y Deberes',
+          label: 'My Children & Homework',
           icon: Users,
           tourId: 'nav-parent',
         },
@@ -149,11 +149,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const superadminSections: NavSection[] = [
     {
-      title: 'Sistema (SuperAdmin)',
+      title: 'System (SuperAdmin)',
       items: [
         {
           to: '/backoffice',
-          label: 'Panel de Control',
+          label: 'Control Panel',
           icon: Activity,
           tourId: 'nav-backoffice',
         },
@@ -194,7 +194,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <div className="h-16 flex items-center px-5 border-b border-white/10 gap-3 bg-white/[0.03]">
             <img
               src={logoGetIdiomas}
-              alt="Logo Get Idiomas"
+              alt="Get Idiomas logo"
               className="w-10 h-10 rounded-full object-contain bg-white p-0.5 shadow-md ring-2 ring-white/25 flex-shrink-0"
             />
             <div className="min-w-0">
@@ -267,17 +267,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-semibold text-white transition-colors cursor-pointer"
               >
                 <Bug className="w-3.5 h-3.5 text-amber-300" />
-                <span>Reportar bug / sugerencia</span>
+                <span>Report bug / feedback</span>
               </button>
             )}
             <div className="p-3 rounded-xl bg-white/[0.07] border border-white/10 text-xs">
               <div className="flex items-center gap-2 text-white font-semibold mb-1">
                 <ShieldCheck className="w-4 h-4 text-sky-300" />
-                <span className="text-[11px]">Entorno Seguro</span>
+                <span className="text-[11px]">Secure Environment</span>
               </div>
               <p className="text-[10px] text-slate-300/85 leading-relaxed">
-                Sesiones protegidas con JWT, bandas privadas docentes y práctica
-                guiada sin chat libre.
+                JWT-protected sessions, private teacher learning bands, and
+                guided practice with no free chat.
               </p>
             </div>
           </div>

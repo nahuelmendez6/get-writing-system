@@ -94,7 +94,7 @@ In conclusion, although remote working presents clear communication hurdles, I b
     if (assignmentId && currentUser) {
       const draftKey = `draft_${currentUser.id}_${assignmentId}`;
       localStorage.setItem(draftKey, text);
-      setLastSaved(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+      setLastSaved(new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }));
       showToast('info', 'Draft Saved', 'Your progress has been saved in this session.');
     }
   };
@@ -128,7 +128,7 @@ In conclusion, although remote working presents clear communication hurdles, I b
       });
       reloadAll();
       setIsProcessing(false);
-      showToast('success', 'Writing Submitted', 'Your essay has been preliminarily analyzed by AI and submitted for teacher review.');
+      showToast('success', 'Writing Submitted', 'Your essay has been preliminarily analysed by AI and submitted for teacher review.');
       navigate('/dashboard');
     } catch (err: any) {
       setIsProcessing(false);
@@ -245,7 +245,7 @@ In conclusion, although remote working presents clear communication hurdles, I b
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-slate-500">Due date:</span>
-                  <span className="font-semibold text-slate-800">{new Date(selectedAssignment.dueDate).toLocaleDateString()}</span>
+                  <span className="font-semibold text-slate-800">{new Date(selectedAssignment.dueDate).toLocaleDateString('en-GB')}</span>
                 </div>
               </div>
 
@@ -254,7 +254,7 @@ In conclusion, although remote working presents clear communication hurdles, I b
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-bold text-slate-800 flex items-center gap-1">
                     <Sliders className="w-3.5 h-3.5 text-[#0d3471]" />
-                    <span>Criterio de Corrección:</span>
+                    <span>Correction Criteria:</span>
                   </span>
                   <span className="text-[10px] font-bold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
                     {activePromptConfig.level} {activePromptConfig.genre}
@@ -298,7 +298,7 @@ In conclusion, although remote working presents clear communication hurdles, I b
                     </span>
                   )}
                   <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200">
-                    Tope Estándar: Máx 4/5
+                    Standard Cap: Max 4/5
                   </span>
                 </div>
               </div>

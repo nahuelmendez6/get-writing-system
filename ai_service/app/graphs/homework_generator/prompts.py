@@ -102,7 +102,7 @@ def build_homework_system_prompt(request: HomeworkGenerationRequest) -> str:
     band_config = profile.band_defaults.get(band, {})
     allowed_archetypes = [a.value for a in profile.allowed_archetypes]
 
-    hint_lang = getattr(profile, "hint_language", "es")
+    hint_lang = getattr(profile, "hint_language", "en")
     if hint_lang == "es":
         language_scaffolding_rule = (
             "8. SPANISH HINTS & GUIDES FOR LOWER LEVELS:\n"
@@ -126,7 +126,7 @@ def build_homework_system_prompt(request: HomeworkGenerationRequest) -> str:
         )
 
     anti_inertia_rule = (
-        "9. ANTI-INERTIA & MINDFUL SOLVING ('A CONCIENCIA'):\n"
+        "9. ANTI-INERTIA & MINDFUL SOLVING:\n"
         "   - For `multiple_choice`, `dialogue_response`, and `phonics_sound_match`, generate "
         "EXACTLY 4 unique options with plausible distractors grounded in `common_traps` (never trivial throwaways).\n"
         "   - Avoid overusing `multiple_choice`: when constructive archetypes (`fill_blank_bank`, "

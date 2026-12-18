@@ -64,15 +64,14 @@ async def login(
             db,
             category="auth",
             action="auth.login_rate_limited",
-            message="Bloqueo temporal por exceso de intentos de inicio de sesión.",
+            message="Temporary lockout due to too many sign-in attempts.",
             level=AuditLogLevel.WARNING,
             ip_address=client_ip,
             commit=True,
         )
         raise RateLimitError(
             message=(
-                "Demasiados intentos de acceso. Espera unos minutos e inténtalo "
-                "de nuevo."
+                "Too many sign-in attempts. Please wait a few minutes and try again."
             ),
         )
 
@@ -93,8 +92,8 @@ async def login(
             category="auth",
             action="auth.login_failed",
             message=(
-                "Intento fallido de inicio de sesión por credenciales inválidas "
-                "o cuenta inactiva."
+                "Failed sign-in attempt due to invalid credentials "
+                "or inactive account."
             ),
             level=AuditLogLevel.WARNING,
             actor_user_id=user.id if user is not None else None,
@@ -104,7 +103,7 @@ async def login(
             commit=True,
         )
         raise AuthenticationError(
-            message="Correo electrónico o contraseña incorrectos.",
+            message="Incorrect email address or password.",
             error_code="INVALID_CREDENTIALS",
         )
 
@@ -119,7 +118,7 @@ async def login(
             db,
             category="auth",
             action="auth.login_success",
-            message=f"Inicio de sesión administrativo ({user.role.value}).",
+            message=f"Administrative sign-in ({user.role.value}).",
             level=AuditLogLevel.INFO,
             actor_user_id=user.id,
             actor_role=user.role.value,
@@ -159,15 +158,14 @@ async def student_login(
     if not student_login_rate_limiter.check_and_record(client_ip):
         raise RateLimitError(
             message=(
-                "Demasiados intentos de acceso. Espera unos minutos e inténtalo "
-                "de nuevo."
+                "Too many sign-in attempts. Please wait a few minutes and try again."
             ),
         )
 
     normalized = normalize_student_access_code(payload.access_code)
     if not normalized:
         raise AuthenticationError(
-            message="Código de alumno no válido.",
+            message="Invalid student code.",
             error_code="INVALID_STUDENT_CODE",
         )
 
@@ -181,7 +179,7 @@ async def student_login(
 
     if user is None or not user.is_active:
         raise AuthenticationError(
-            message="Código de alumno incorrecto o cuenta inactiva.",
+            message="Incorrect student code or inactive account.",
             error_code="INVALID_STUDENT_CODE",
         )
 
@@ -224,7 +222,7 @@ async def change_password(
     """Rotate the authenticated user's password after checking the current one."""
     if not verify_password(payload.current_password, current_user.password_hash):
         raise BadRequestError(
-            message="La contraseña actual es incorrecta.",
+            message="The current password is incorrect.",
             error_code="INVALID_CURRENT_PASSWORD",
         )
 
@@ -234,7 +232,7 @@ async def change_password(
         category="auth",
         action="auth.password_changed",
         message=(
-            f"Cambio de contraseña completado por usuario ({current_user.role.value})."
+            f"Password changed by user ({current_user.role.value})."
         ),
         level=AuditLogLevel.INFO,
         actor_user_id=current_user.id,
@@ -243,4 +241,4 @@ async def change_password(
         target_id=str(current_user.id),
     )
     await db.commit()
-    return MessageResponse(message="Contraseña actualizada correctamente.")
+    return MessageResponse(message="Password updated successfully.")

@@ -30,21 +30,21 @@ def calculate_mock_ai_probability(text: str) -> tuple[float, str]:
     if matches >= 2:
         probability = min(0.85 + (matches * 0.05), 0.98)
         rationale = (
-            "El texto exhibe patrones léxicos altamente formulaicos y estructuras "
-            "típicas de modelos generativos (transiciones rígidas y baja variabilidad de interlengua)."
+            "The text exhibits highly formulaic lexical patterns and structures "
+            "typical of generative models (rigid transitions and low interlanguage variability)."
         )
     elif matches == 1:
         probability = 0.72
         rationale = (
-            "Se detectan conectores y construcciones oracionales con características "
-            "de texto asistido por IA."
+            "Discourse linkers and sentence constructions characteristic of "
+            "AI-assisted writing were detected."
         )
     else:
         # Standard human student writing
         probability = 0.12
         rationale = (
-            "La redacción muestra variabilidad natural en la longitud de oraciones, "
-            "expresión idiosincrática y rasgos genuinos de redacción de estudiante."
+            "The writing shows natural variation in sentence length, "
+            "idiosyncratic expression, and genuine student-writing traits."
         )
 
     return probability, rationale

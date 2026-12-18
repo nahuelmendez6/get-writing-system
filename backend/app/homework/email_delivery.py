@@ -25,16 +25,16 @@ def format_whatsapp_summary_text(
     blocks: dict[str, Any],
     report_url: str,
 ) -> str:
-    """Format a warm Spanish summary ready to paste into WhatsApp or email."""
+    """Format a warm British English summary ready to paste into WhatsApp or email."""
     return (
-        f"Resumen semanal de inglés de {student_first_name} "
+        f"Weekly English summary for {student_first_name} "
         f"({level_name} · {week_label}):\n\n"
-        f"• Qué hemos trabajado: {blocks.get('what_we_worked_on', '')}\n"
-        f"• Constancia: {blocks.get('effort_and_consistency', '')}\n"
-        f"• Fortalezas y siguientes pasos: "
+        f"• What we worked on: {blocks.get('what_we_worked_on', '')}\n"
+        f"• Consistency: {blocks.get('effort_and_consistency', '')}\n"
+        f"• Strengths and next steps: "
         f"{blocks.get('strengths_and_next_steps', '')}\n"
-        f"• Idea de 2 min en casa: {blocks.get('home_tip_2min', '')}\n\n"
-        f"Ver informe completo: {report_url}"
+        f"• 2-min idea at home: {blocks.get('home_tip_2min', '')}\n\n"
+        f"View full report: {report_url}"
     )
 
 
@@ -65,7 +65,7 @@ class FamilyEmailSender:
             return EmailDeliveryResult(
                 email_sent=False,
                 delivery_channel="link_only",
-                detail="Sin email de destinatario configurado; enlace público listo.",
+                detail="No recipient email address configured; public link ready.",
             )
 
         body = format_whatsapp_summary_text(
@@ -75,7 +75,7 @@ class FamilyEmailSender:
             blocks=blocks,
             report_url=report_url,
         )
-        subject = f"Get Idiomas · Resumen semanal de {student_first_name} ({week_label})"
+        subject = f"Get Idiomas · Weekly summary for {student_first_name} ({week_label})"
         inline_images = load_logo_inline_images()
         html_body = render_family_summary_html(
             student_first_name=student_first_name,
@@ -97,22 +97,22 @@ class FamilyEmailSender:
             return EmailDeliveryResult(
                 email_sent=False,
                 delivery_channel="smtp_unconfigured",
-                detail="SMTP no configurado en entorno local; enlace público generado.",
+                detail="SMTP is not configured in the local environment; public link generated.",
             )
         if outcome.channel == "smtp_error":
             return EmailDeliveryResult(
                 email_sent=False,
                 delivery_channel="smtp_error",
-                detail="No se pudo enviar por SMTP; enlace público disponible.",
+                detail="Could not send via SMTP; public link available.",
             )
         if not outcome.sent:
             return EmailDeliveryResult(
                 email_sent=False,
                 delivery_channel="link_only",
-                detail="Sin email de destinatario configurado; enlace público listo.",
+                detail="No recipient email address configured; public link ready.",
             )
         return EmailDeliveryResult(
             email_sent=True,
             delivery_channel="smtp",
-            detail="Informe enviado por email correctamente.",
+            detail="Report emailed successfully.",
         )

@@ -28,7 +28,7 @@ class AIServiceException(Exception):
 class LLMTimeoutError(AIServiceException):
     def __init__(
         self,
-        message: str = "Tiempo de espera agotado al consultar el modelo de IA.",
+        message: str = "Request to the AI model timed out.",
     ) -> None:
         super().__init__(
             error_code="LLM_TIMEOUT",
@@ -40,7 +40,7 @@ class LLMTimeoutError(AIServiceException):
 class LLMProviderError(AIServiceException):
     def __init__(
         self,
-        message: str = "Error en el proveedor de LLM.",
+        message: str = "LLM provider error.",
         details: dict[str, Any] | None = None,
     ) -> None:
         super().__init__(
@@ -56,7 +56,7 @@ class ZDRViolationError(AIServiceException):
 
     def __init__(
         self,
-        message: str = "Infracción de política Zero Data Retention (ZDR): almacenamiento de datos no permitido.",
+        message: str = "Zero Data Retention (ZDR) policy violation: data storage is not permitted.",
         details: dict[str, Any] | None = None,
     ) -> None:
         super().__init__(
@@ -72,7 +72,7 @@ class MinorConsentRequiredError(AIServiceException):
 
     def __init__(
         self,
-        message: str = "Consentimiento de tutor legal requerido para estudiantes menores de 14 años (RGPD / LOPDGDD).",
+        message: str = "Legal guardian consent is required for students under 14 years old (GDPR / LOPDGDD).",
         details: dict[str, Any] | None = None,
     ) -> None:
         super().__init__(
@@ -88,7 +88,7 @@ class PrivacyComplianceError(AIServiceException):
 
     def __init__(
         self,
-        message: str = "Error de cumplimiento de privacidad o RGPD.",
+        message: str = "Privacy or GDPR compliance error.",
         details: dict[str, Any] | None = None,
     ) -> None:
         super().__init__(
@@ -104,7 +104,7 @@ class InternalAuthError(AIServiceException):
 
     def __init__(
         self,
-        message: str = "Autenticación interna entre servicios requerida o inválida.",
+        message: str = "Internal inter-service authentication is required or invalid.",
         status_code: int = status.HTTP_401_UNAUTHORIZED,
         error_code: str = "INTERNAL_AUTH_REQUIRED",
         details: dict[str, Any] | None = None,
@@ -122,7 +122,7 @@ class HomeworkGenerationError(AIServiceException):
 
     def __init__(
         self,
-        message: str = "No se pudo generar un pack de deberes válido y seguro tras los reintentos permitidos.",
+        message: str = "Could not generate a valid and safe homework pack after the permitted retries.",
         details: dict[str, Any] | None = None,
     ) -> None:
         super().__init__(
@@ -138,7 +138,7 @@ class DocumentExtractionError(AIServiceException):
 
     def __init__(
         self,
-        message: str = "No se pudo extraer texto de uno o más documentos.",
+        message: str = "Could not extract text from one or more documents.",
         details: dict[str, Any] | None = None,
     ) -> None:
         super().__init__(
@@ -154,7 +154,7 @@ class CurriculumIngestionError(AIServiceException):
 
     def __init__(
         self,
-        message: str = "No se pudo generar un currículo válido tras los reintentos permitidos.",
+        message: str = "Could not generate a valid curriculum after the permitted retries.",
         details: dict[str, Any] | None = None,
     ) -> None:
         super().__init__(
@@ -197,7 +197,7 @@ def setup_exception_handlers(app: FastAPI) -> None:
             "NOT_FOUND" if exc.status_code == 404 else f"HTTP_{exc.status_code}"
         )
         msg = (
-            exc.detail if isinstance(exc.detail, str) else "Error en la solicitud HTTP"
+            exc.detail if isinstance(exc.detail, str) else "HTTP request error"
         )
         return JSONResponse(
             status_code=exc.status_code,
@@ -224,7 +224,7 @@ def setup_exception_handlers(app: FastAPI) -> None:
             content={
                 "detail": {
                     "error_code": "VALIDATION_ERROR",
-                    "message": "Error de validación en la carga útil enviada.",
+                    "message": "Validation error in the submitted payload.",
                     "details": {"errors": exc.errors()},
                 }
             },
@@ -245,7 +245,7 @@ def setup_exception_handlers(app: FastAPI) -> None:
             content={
                 "detail": {
                     "error_code": "INTERNAL_SERVER_ERROR",
-                    "message": "Ha ocurrido un error interno en el servicio de IA.",
+                    "message": "An internal error occurred in the AI service.",
                     "details": {},
                 }
             },

@@ -100,9 +100,9 @@ export const DialogueResponseCard: React.FC<DialogueResponseCardProps> = ({
       {/* Functional reply options */}
       <div className="space-y-2.5">
         <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
-          Elige tu respuesta
+          Choose your reply
         </p>
-        <div className="grid grid-cols-1 gap-3" role="radiogroup" aria-label="Respuestas de diálogo">
+        <div className="grid grid-cols-1 gap-3" role="radiogroup" aria-label="Dialogue responses">
           {exercise.options.map((option, idx) => {
             const isSelected = selectedIndex === idx;
             const isPreviouslyFailed = failedIndices.includes(idx);
@@ -160,7 +160,7 @@ export const DialogueResponseCard: React.FC<DialogueResponseCardProps> = ({
               : 'min-h-[46px] rounded-xl text-sm bg-[#0d3471] hover:bg-[#092654] text-white'
           } disabled:opacity-40 disabled:cursor-not-allowed`}
         >
-          {submitting ? 'Comprobando...' : 'Responder'}
+          {submitting ? 'Checking...' : 'Reply'}
         </button>
       )}
     </div>

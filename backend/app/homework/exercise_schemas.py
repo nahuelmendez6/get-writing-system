@@ -615,7 +615,7 @@ class HomeworkProfileContext(BaseModel):
     age_max: int = Field(..., ge=3, le=99)
     cefr_level: str = Field(..., min_length=2, max_length=20)
     hint_language: Literal["es", "en", "bilingual"] = Field(
-        default="es",
+        default="en",
         description="Language for hints, system explanations, and guides",
     )
     session_minutes_target: int = Field(default=10, gt=0, le=60)
@@ -777,7 +777,7 @@ class HomeworkPackOutput(BaseModel):
 
 
 class FamilySummaryRequest(BaseModel):
-    """Anonymized weekly activity payload for generating a Spanish family summary."""
+    """Anonymized weekly activity payload for generating a British English family summary."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -797,7 +797,7 @@ class FamilySummaryRequest(BaseModel):
         ...,
         min_length=3,
         max_length=100,
-        description="Human-readable week label (e.g. 'Semana del 5 al 9 de octubre')",
+        description="Human-readable week label (e.g. 'Week of 5–9 October')",
     )
     days_practiced: int = Field(..., ge=0, le=7)
     total_minutes: int = Field(..., ge=0, le=600)
@@ -829,7 +829,7 @@ class FamilySummaryRequest(BaseModel):
         max_length=15,
         description="Typical Spanish-speaker mistakes observed during the week",
     )
-    language: Literal["es"] = "es"
+    language: Literal["en", "es"] = "en"
 
     @field_validator("student_first_name")
     @classmethod
@@ -882,7 +882,7 @@ class FamilySummaryRequest(BaseModel):
 
 
 class FamilySummaryOutput(BaseModel):
-    """4-block warm Spanish weekly family summary (mobile reading < 40 seconds)."""
+    """4-block warm British English weekly family summary (mobile reading < 40 seconds)."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -890,7 +890,7 @@ class FamilySummaryOutput(BaseModel):
         ...,
         min_length=15,
         max_length=420,
-        description="Clear jargon-free summary of the week's topics in Spanish",
+        description="Clear jargon-free summary of the week's topics in British English",
     )
     effort_and_consistency: str = Field(
         ...,

@@ -37,15 +37,15 @@ const MASTERY_BADGE_STYLES: Record<
   { label: string; classes: string }
 > = {
   red: {
-    label: 'Reforzar',
+    label: 'Reinforce',
     classes: 'bg-rose-100 text-rose-800 border-rose-200',
   },
   amber: {
-    label: 'En progreso',
+    label: 'In progress',
     classes: 'bg-amber-100 text-amber-800 border-amber-200',
   },
   green: {
-    label: 'Dominado',
+    label: 'Mastered',
     classes: 'bg-emerald-100 text-emerald-800 border-emerald-200',
   },
 };
@@ -55,14 +55,14 @@ function formatStudentAnswer(answer: Record<string, unknown>): string {
     return answer.answer_text;
   }
   if (typeof answer.selected_option_index === 'number') {
-    return `Opción #${answer.selected_option_index + 1}`;
+    return `Option #${answer.selected_option_index + 1}`;
   }
   if (Array.isArray(answer.ordered_tokens)) {
     return answer.ordered_tokens.map(String).join(' ');
   }
   if (answer.assignments && typeof answer.assignments === 'object') {
     return Object.entries(answer.assignments as Record<string, string>)
-      .map(([k, v]) => `${k} → Caja ${v}`)
+      .map(([k, v]) => `${k} → Bucket ${v}`)
       .join(' · ');
   }
   if (answer.gap_answers && typeof answer.gap_answers === 'object') {
@@ -91,7 +91,7 @@ export const StudentMirrorDrawer: React.FC<StudentMirrorDrawerProps> = ({
       className="fixed inset-0 z-50 flex justify-end bg-slate-900/45 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
-      aria-label="Vista Espejo del alumno"
+      aria-label="Student Mirror View"
     >
       <div className="w-full max-w-2xl bg-white h-full shadow-2xl flex flex-col overflow-hidden">
         {/* Header */}
@@ -102,10 +102,10 @@ export const StudentMirrorDrawer: React.FC<StudentMirrorDrawerProps> = ({
             </div>
             <div>
               <h2 className="text-base font-bold text-slate-900">
-                Vista Espejo{mirror ? ` · ${mirror.full_name}` : ''}
+                Student Mirror{mirror ? ` · ${mirror.full_name}` : ''}
               </h2>
               <p className="text-xs text-slate-500">
-                Ejercicios exactos, intentos 1 y 2, pistas mostradas y estado SRS
+                Exact exercises, attempts 1 & 2, hints shown and SRS status
               </p>
             </div>
           </div>
@@ -113,7 +113,7 @@ export const StudentMirrorDrawer: React.FC<StudentMirrorDrawerProps> = ({
             type="button"
             onClick={onClose}
             className="p-2 rounded-xl text-slate-500 hover:bg-slate-200/70"
-            aria-label="Cerrar Vista Espejo"
+            aria-label="Close Student Mirror"
           >
             <X className="w-5 h-5" />
           </button>
@@ -125,7 +125,7 @@ export const StudentMirrorDrawer: React.FC<StudentMirrorDrawerProps> = ({
             <div className="py-12 text-center">
               <Loader2 className="w-8 h-8 text-[#0d3471] animate-spin mx-auto mb-2" />
               <p className="text-sm font-semibold text-slate-600">
-                Cargando Vista Espejo del alumno...
+                Loading Student Mirror...
               </p>
             </div>
           )}
@@ -142,7 +142,7 @@ export const StudentMirrorDrawer: React.FC<StudentMirrorDrawerProps> = ({
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div className="p-3 rounded-xl border border-slate-200 bg-slate-50">
                   <p className="text-[11px] font-bold uppercase text-slate-500">
-                    Banda privada
+                    Private band
                   </p>
                   <p className="text-sm font-extrabold text-[#0d3471] uppercase mt-0.5">
                     {mirror.learning_band}
@@ -150,16 +150,16 @@ export const StudentMirrorDrawer: React.FC<StudentMirrorDrawerProps> = ({
                 </div>
                 <div className="p-3 rounded-xl border border-orange-200 bg-orange-50/70">
                   <p className="text-[11px] font-bold uppercase text-slate-500">
-                    Racha
+                    Streak
                   </p>
                   <p className="text-sm font-extrabold text-orange-700 inline-flex items-center gap-1 mt-0.5">
                     <Flame className="w-4 h-4" />
-                    {mirror.current_streak} días
+                    {mirror.current_streak} days
                   </p>
                 </div>
                 <div className="p-3 rounded-xl border border-amber-200 bg-amber-50/70">
                   <p className="text-[11px] font-bold uppercase text-slate-500">
-                    Estrellas
+                    Stars
                   </p>
                   <p className="text-sm font-extrabold text-amber-700 inline-flex items-center gap-1 mt-0.5">
                     <Star className="w-4 h-4 fill-amber-400" />
@@ -168,7 +168,7 @@ export const StudentMirrorDrawer: React.FC<StudentMirrorDrawerProps> = ({
                 </div>
                 <div className="p-3 rounded-xl border border-indigo-200 bg-indigo-50/70">
                   <p className="text-[11px] font-bold uppercase text-slate-500">
-                    Insignias
+                    Badges
                   </p>
                   <p className="text-sm font-extrabold text-indigo-700 inline-flex items-center gap-1 mt-0.5">
                     <Award className="w-4 h-4" />
@@ -177,14 +177,14 @@ export const StudentMirrorDrawer: React.FC<StudentMirrorDrawerProps> = ({
                 </div>
               </div>
 
-              {/* SRS Traffic-Light Table (Rojo / Ámbar / Verde) */}
+              {/* SRS Traffic-Light Table (Red / Amber / Green) */}
               <section className="space-y-2.5">
                 <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
-                  Dominio SRS por concepto (Rojo / Ámbar / Verde)
+                  SRS concept mastery (Red / Amber / Green)
                 </h3>
                 {mirror.srs_mastery.length === 0 ? (
                   <p className="text-xs text-slate-500 italic">
-                    Aún no hay registros SRS para este alumno.
+                    No SRS records for this student yet.
                   </p>
                 ) : (
                   <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden">
@@ -200,8 +200,8 @@ export const StudentMirrorDrawer: React.FC<StudentMirrorDrawerProps> = ({
                               {item.curriculum_item_title}
                             </p>
                             <p className="text-[11px] text-slate-500">
-                              {item.curriculum_item_code} · Errores:{' '}
-                              {item.total_errors}/{item.total_attempts} · Intervalo:{' '}
+                              {item.curriculum_item_code} · Errors:{' '}
+                              {item.total_errors}/{item.total_attempts} · Interval:{' '}
                               {item.interval_days}d
                             </p>
                           </div>
@@ -217,11 +217,11 @@ export const StudentMirrorDrawer: React.FC<StudentMirrorDrawerProps> = ({
                                 onClick={() =>
                                   onSendReinforcement(item.curriculum_item_id)
                                 }
-                                title="Enviar ejercicio de refuerzo de este tema"
+                                title="Send reinforcement exercise for this topic"
                                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0d3471]/10 text-[#0d3471] hover:bg-[#0d3471] hover:text-white text-[11px] font-bold transition-colors cursor-pointer"
                               >
                                 <Target className="w-3 h-3" />
-                                Reforzar
+                                Reinforce
                               </button>
                             )}
                           </div>
@@ -235,11 +235,11 @@ export const StudentMirrorDrawer: React.FC<StudentMirrorDrawerProps> = ({
               {/* Daily Packs + Exercises + Attempts 1 & 2 + Hints */}
               <section className="space-y-3">
                 <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
-                  Packs e intentos exactos de la semana
+                  This week’s packs & exact attempts
                 </h3>
                 {mirror.packs.length === 0 ? (
                   <p className="text-xs text-slate-500 italic">
-                    Todavía no se han generado packs esta semana para este alumno.
+                    No packs have been generated this week for this student yet.
                   </p>
                 ) : (
                   mirror.packs.map((pack) => {
@@ -258,13 +258,13 @@ export const StudentMirrorDrawer: React.FC<StudentMirrorDrawerProps> = ({
                         <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
                           <div>
                             <p className="text-sm font-bold text-slate-900">
-                              Día {pack.day_index} ·{' '}
+                              Day {pack.day_index} ·{' '}
                               {pack.pack_type === 'friday_quiz'
-                                ? 'Mini-Quiz del viernes'
-                                : pack.pack_title || 'Pack diario'}
+                                ? 'Friday Mini-Quiz'
+                                : pack.pack_title || 'Daily pack'}
                             </p>
                             <p className="text-[11px] text-slate-500">
-                              {pack.target_date} · Estado: {pack.status} · Banda
+                              {pack.target_date} · Status: {pack.status} · Band
                               snapshot: {pack.band_snapshot.toUpperCase()}
                             </p>
                           </div>
@@ -295,7 +295,7 @@ export const StudentMirrorDrawer: React.FC<StudentMirrorDrawerProps> = ({
                                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0d3471] text-white hover:bg-[#092754] text-[11px] font-bold cursor-pointer"
                               >
                                 <Pencil className="w-3 h-3" />
-                                Editar ejercicios
+                                Edit exercises
                               </button>
                             )}
                           </div>
@@ -325,7 +325,7 @@ export const StudentMirrorDrawer: React.FC<StudentMirrorDrawerProps> = ({
                                   >
                                     <Lightbulb className="w-3.5 h-3.5 text-amber-500 flex-shrink-0" />
                                     <span>
-                                      Pista {failedFirst ? '(mostrada tras 1º fallo)' : '(disponible)'}:{' '}
+                                      Hint {failedFirst ? '(shown after 1st mistake)' : '(available)'}:{' '}
                                       {ex.hint}
                                     </span>
                                   </p>
@@ -333,7 +333,7 @@ export const StudentMirrorDrawer: React.FC<StudentMirrorDrawerProps> = ({
 
                                 {exAttempts.length === 0 ? (
                                   <p className="text-xs text-slate-400 italic">
-                                    Sin respuesta registrada todavía.
+                                    No answer recorded yet.
                                   </p>
                                 ) : (
                                   <div className="space-y-1.5">
@@ -353,7 +353,7 @@ export const StudentMirrorDrawer: React.FC<StudentMirrorDrawerProps> = ({
                                             <XCircle className="w-4 h-4 text-rose-600 flex-shrink-0" />
                                           )}
                                           <span className="font-bold">
-                                            Intento {att.attempt_number}:
+                                            Attempt {att.attempt_number}:
                                           </span>
                                           <span className="truncate">
                                             {formatStudentAnswer(att.student_answer_json)}
@@ -362,7 +362,7 @@ export const StudentMirrorDrawer: React.FC<StudentMirrorDrawerProps> = ({
                                             att.response_time_ms > 0 &&
                                             att.response_time_ms < 2000 && (
                                               <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-bold flex-shrink-0">
-                                                Posible inercia (&lt;2s)
+                                                Possible rapid tap (&lt;2s)
                                               </span>
                                             )}
                                         </div>

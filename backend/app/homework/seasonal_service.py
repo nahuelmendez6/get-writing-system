@@ -74,7 +74,7 @@ class SeasonalPlanUpsertRequest(BaseModel):
         normalized = normalize_season_slug(raw)
         if not normalized:
             raise ValueError(
-                "El tipo de periodo estacional (period_type) debe ser un identificador válido."
+                "The seasonal period type (period_type) must be a valid identifier."
             )
         return normalized
 
@@ -83,7 +83,7 @@ class SeasonalPlanUpsertRequest(BaseModel):
     def _strip_title(cls, value: str) -> str:
         cleaned = value.strip()
         if not cleaned:
-            raise ValueError("El título del plan estacional no puede estar vacío.")
+            raise ValueError("The seasonal plan title cannot be empty.")
         return cleaned
 
 
@@ -151,7 +151,7 @@ class SeasonalHomeworkService:
         ).scalar_one_or_none()
         if profile is None:
             raise NotFoundError(
-                message="Perfil curricular no encontrado.",
+                message="Curriculum profile not found.",
                 details={"curriculum_profile_id": str(payload.curriculum_profile_id)},
             )
 
@@ -159,7 +159,7 @@ class SeasonalHomeworkService:
         items = await CurriculumRepository.get_items_by_ids(db, unique_ids)
         if len(items) != len(unique_ids):
             raise BadRequestError(
-                message="Uno o más contenidos curriculares seleccionados no existen."
+                message="One or more selected curriculum items do not exist."
             )
 
         stmt = select(SeasonalHomeworkPlan).where(

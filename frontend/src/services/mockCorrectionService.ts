@@ -23,7 +23,7 @@ export const mockCorrectionService = {
     return submissions[index];
   },
 
-  updateScores(submissionId: string, scores: EvaluationScores, author = 'Docente'): Submission | null {
+  updateScores(submissionId: string, scores: EvaluationScores, author = 'Teacher'): Submission | null {
     const submissions = storageService.getSubmissions();
     const index = submissions.findIndex(s => s.id === submissionId);
     if (index === -1 || !submissions[index].evaluation) return null;
@@ -38,7 +38,7 @@ export const mockCorrectionService = {
         timestamp: new Date().toISOString(),
         category: 'score',
         author,
-        description: `Banda Cambridge ajustada: ${scores.totalMarks}/20 (antes ${currentScores.totalMarks}/20). Criterios: C:${scores.content} CA:${scores.communicativeAchievement} O:${scores.organisation} L:${scores.language}`,
+        description: `Cambridge band adjusted: ${scores.totalMarks}/20 (previously ${currentScores.totalMarks}/20). Criteria: C:${scores.content} CA:${scores.communicativeAchievement} O:${scores.organisation} L:${scores.language}`,
         previousValue: `${currentScores.totalMarks}/20`,
         newValue: `${scores.totalMarks}/20`
       });
@@ -54,7 +54,7 @@ export const mockCorrectionService = {
     return submissions[index];
   },
 
-  acceptMistake(submissionId: string, mistakeId: string, author = 'Profesor'): Submission | null {
+  acceptMistake(submissionId: string, mistakeId: string, author = 'Teacher'): Submission | null {
     const submissions = storageService.getSubmissions();
     const index = submissions.findIndex(s => s.id === submissionId);
     if (index === -1 || !submissions[index].evaluation) return null;
@@ -69,8 +69,8 @@ export const mockCorrectionService = {
         timestamp: new Date().toISOString(),
         category: 'mistake_accepted',
         author,
-        description: `Sugerencia IA aceptada: "${mistakes[mIdx].original}" → "${mistakes[mIdx].correction}"`,
-        newValue: 'Aceptada'
+        description: `AI suggestion accepted: "${mistakes[mIdx].original}" → "${mistakes[mIdx].correction}"`,
+        newValue: 'Accepted'
       });
       submissions[index].evaluation!.changeLog = changeLog;
       submissions[index].evaluation!.reviewedByTeacher = true;
@@ -80,7 +80,7 @@ export const mockCorrectionService = {
     return submissions[index];
   },
 
-  rejectMistake(submissionId: string, mistakeId: string, reason = 'Falso positivo IA / Criterio docente', author = 'Profesor'): Submission | null {
+  rejectMistake(submissionId: string, mistakeId: string, reason = 'AI false positive / Teacher judgement', author = 'Teacher'): Submission | null {
     const submissions = storageService.getSubmissions();
     const index = submissions.findIndex(s => s.id === submissionId);
     if (index === -1 || !submissions[index].evaluation) return null;
@@ -96,9 +96,9 @@ export const mockCorrectionService = {
         timestamp: new Date().toISOString(),
         category: 'mistake_rejected',
         author,
-        description: `Sugerencia IA descartada: "${mistakes[mIdx].original}" (${reason})`,
+        description: `AI suggestion dismissed: "${mistakes[mIdx].original}" (${reason})`,
         previousValue: mistakes[mIdx].correction,
-        newValue: 'Descartada'
+        newValue: 'Dismissed'
       });
       submissions[index].evaluation!.changeLog = changeLog;
       submissions[index].evaluation!.reviewedByTeacher = true;
@@ -156,9 +156,9 @@ export const mockCorrectionService = {
       id: `chg-${Date.now()}`,
       timestamp: new Date().toISOString(),
       category: 'mistake_added',
-      author: 'Profesor',
-      description: `Observación añadida manualmente por docente: "${newMistake.original}" → "${newMistake.correction}"`,
-      newValue: 'Añadida'
+      author: 'Teacher',
+      description: `Observation manually added by teacher: "${newMistake.original}" → "${newMistake.correction}"`,
+      newValue: 'Added'
     });
     submissions[index].evaluation!.changeLog = changeLog;
     submissions[index].evaluation!.reviewedByTeacher = true;
@@ -182,9 +182,9 @@ export const mockCorrectionService = {
         id: `chg-${Date.now()}`,
         timestamp: new Date().toISOString(),
         category: 'text_edit',
-        author: 'Profesor',
-        description: `Transcripción OCR ajustada manualmente por el docente (${words} palabras). Corrige posibles errores de lectura manuscrita.`,
-        newValue: `${words} palabras`
+        author: 'Teacher',
+        description: `OCR transcription manually adjusted by teacher (${words} words). Corrects potential handwriting recognition errors.`,
+        newValue: `${words} words`
       });
       submissions[index].evaluation!.changeLog = changeLog;
       submissions[index].evaluation!.updatedAt = new Date().toISOString();

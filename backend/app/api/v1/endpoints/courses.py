@@ -220,7 +220,7 @@ async def create_course(
     dup_stmt = select(Course.id).where(func.lower(Course.code) == payload.code.lower())
     if (await db.execute(dup_stmt)).scalar_one_or_none() is not None:
         raise ConflictError(
-            message="Ya existe un curso con ese código.",
+            message="A course with that code already exists.",
             error_code="COURSE_CODE_ALREADY_EXISTS",
             details={"code": payload.code},
         )
@@ -231,7 +231,7 @@ async def create_course(
         )
         if (await db.execute(prof_stmt)).scalar_one_or_none() is None:
             raise NotFoundError(
-                message="Perfil curricular no encontrado.",
+                message="Curriculum profile not found.",
                 details={"curriculum_profile_id": str(payload.curriculum_profile_id)},
             )
 
@@ -240,12 +240,12 @@ async def create_course(
         t_stmt = select(User).where(User.id.in_(teacher_ids))
         found_teachers = list((await db.execute(t_stmt)).scalars().all())
         if len(found_teachers) != len(teacher_ids):
-            raise NotFoundError(message="Uno o más docentes seleccionados no existen.")
+            raise NotFoundError(message="One or more selected teachers do not exist.")
         for teacher in found_teachers:
             if teacher.role != UserRole.TEACHER:
                 raise BadRequestError(
                     message=(
-                        f"El usuario '{teacher.full_name}' no tiene rol docente."
+                        f"User '{teacher.full_name}' does not have the teacher role."
                     ),
                     error_code="INVALID_TEACHER_ROLE",
                 )
@@ -285,7 +285,7 @@ async def get_course_detail(
     course = await _load_course_full(db, course_id)
     if course is None:
         raise NotFoundError(
-            message="Curso no encontrado.",
+            message="Course not found.",
             details={"course_id": str(course_id)},
         )
 
@@ -294,7 +294,7 @@ async def get_course_detail(
 
     if not course.is_active:
         raise NotFoundError(
-            message="Curso no encontrado.",
+            message="Course not found.",
             details={"course_id": str(course_id)},
         )
 
@@ -304,7 +304,7 @@ async def get_course_detail(
         )
         if not is_assigned:
             raise AuthorizationError(
-                message="No estás asignado como docente a este curso."
+                message="You are not assigned as a teacher for this course."
             )
         return _serialize_course(course, include_students=True)
 
@@ -315,7 +315,7 @@ async def get_course_detail(
             for enr in course.enrollments
         )
         if not is_enrolled:
-            raise AuthorizationError(message="No estás matriculado en este curso.")
+            raise AuthorizationError(message="You are not enrolled in this course.")
         return _serialize_course(course, include_students=False)
 
     if current_user.role == UserRole.PARENT:
@@ -332,11 +332,11 @@ async def get_course_detail(
         )
         if not has_child_in_course:
             raise AuthorizationError(
-                message="No tienes alumnos vinculados en este curso."
+                message="You have no linked students in this course."
             )
         return _serialize_course(course, include_students=False)
 
-    raise AuthorizationError(message="Acceso denegado a este curso.")
+    raise AuthorizationError(message="Access denied to this course.")
 
 
 @router.patch(
@@ -360,7 +360,7 @@ async def update_course(
     course = await _load_course_full(db, course_id)
     if course is None:
         raise NotFoundError(
-            message="Curso no encontrado.",
+            message="Course not found.",
             details={"course_id": str(course_id)},
         )
 
@@ -380,7 +380,7 @@ async def update_course(
             )
             if (await db.execute(prof_stmt)).scalar_one_or_none() is None:
                 raise NotFoundError(
-                    message="Perfil curricular no encontrado.",
+                    message="Curriculum profile not found.",
                     details={
                         "curriculum_profile_id": str(payload.curriculum_profile_id)
                     },
@@ -409,7 +409,7 @@ async def assign_teacher_to_course(
     course = await _load_course_full(db, course_id)
     if course is None:
         raise NotFoundError(
-            message="Curso no encontrado.",
+            message="Course not found.",
             details={"course_id": str(course_id)},
         )
 
@@ -418,12 +418,12 @@ async def assign_teacher_to_course(
     ).scalar_one_or_none()
     if teacher is None:
         raise NotFoundError(
-            message="Docente no encontrado.",
+            message="Teacher not found.",
             details={"teacher_id": str(payload.teacher_id)},
         )
     if teacher.role != UserRole.TEACHER:
         raise BadRequestError(
-            message="El usuario indicado no tiene rol de docente.",
+            message="The specified user does not have the teacher role.",
             error_code="INVALID_TEACHER_ROLE",
         )
 
@@ -467,7 +467,7 @@ async def remove_teacher_from_course(
     ).scalar_one_or_none()
     if link is None:
         raise NotFoundError(
-            message="Asignación docente no encontrada en este curso.",
+            message="Teacher assignment not found for this course.",
             details={"course_id": str(course_id), "teacher_id": str(teacher_id)},
         )
 
@@ -494,7 +494,7 @@ async def enroll_student_in_course(
     course = await _load_course_full(db, course_id)
     if course is None:
         raise NotFoundError(
-            message="Curso no encontrado.",
+            message="Course not found.",
             details={"course_id": str(course_id)},
         )
 
@@ -503,12 +503,12 @@ async def enroll_student_in_course(
     ).scalar_one_or_none()
     if student is None:
         raise NotFoundError(
-            message="Alumno no encontrado.",
+            message="Student not found.",
             details={"student_id": str(payload.student_id)},
         )
     if student.role != UserRole.STUDENT:
         raise BadRequestError(
-            message="El usuario indicado no tiene rol de alumno.",
+            message="The specified user does not have the student role.",
             error_code="INVALID_STUDENT_ROLE",
         )
 
@@ -518,7 +518,7 @@ async def enroll_student_in_course(
         )
         if (await db.execute(sp_stmt)).scalar_one_or_none() is None:
             raise NotFoundError(
-                message="Perfil curricular de verano no encontrado.",
+                message="Summer curriculum profile not found.",
                 details={"summer_profile_id": str(payload.summer_profile_id)},
             )
 
@@ -576,7 +576,7 @@ async def update_student_enrollment(
         ).scalar_one_or_none()
         if assigned is None:
             raise AuthorizationError(
-                message="No estás asignado como docente a este curso."
+                message="You are not assigned as a teacher for this course."
             )
 
     enrollment = (
@@ -589,7 +589,7 @@ async def update_student_enrollment(
     ).scalar_one_or_none()
     if enrollment is None:
         raise NotFoundError(
-            message="Matrícula no encontrada en este curso.",
+            message="Enrolment not found in this course.",
             details={"course_id": str(course_id), "student_id": str(student_id)},
         )
 
@@ -602,7 +602,7 @@ async def update_student_enrollment(
             )
             if (await db.execute(sp_stmt)).scalar_one_or_none() is None:
                 raise NotFoundError(
-                    message="Perfil curricular de verano no encontrado.",
+                    message="Summer curriculum profile not found.",
                     details={"summer_profile_id": str(payload.summer_profile_id)},
                 )
         enrollment.summer_profile_id = payload.summer_profile_id
@@ -636,7 +636,7 @@ async def remove_student_from_course(
     ).scalar_one_or_none()
     if enrollment is None:
         raise NotFoundError(
-            message="Matrícula no encontrada en este curso.",
+            message="Enrolment not found in this course.",
             details={"course_id": str(course_id), "student_id": str(student_id)},
         )
 

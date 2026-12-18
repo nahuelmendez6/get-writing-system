@@ -59,7 +59,7 @@ export const FamilyReportPage: React.FC<FamilyReportPageProps> = ({
       setError(
         err instanceof HomeworkApiError
           ? err.message
-          : 'No pudimos cargar el informe semanal en este momento.',
+          : 'We could not load the weekly report at the moment.',
       );
     } finally {
       setLoading(false);
@@ -86,7 +86,7 @@ export const FamilyReportPage: React.FC<FamilyReportPageProps> = ({
               Get Idiomas
             </p>
             <p className="text-xs font-semibold text-[#0d3471]">
-              Informe semanal para familias
+              Weekly family report
             </p>
           </div>
         </header>
@@ -95,7 +95,7 @@ export const FamilyReportPage: React.FC<FamilyReportPageProps> = ({
           <div className="bg-white border border-slate-200 rounded-3xl p-8 text-center shadow-xs">
             <Loader2 className="w-8 h-8 text-[#0d3471] animate-spin mx-auto mb-2" />
             <p className="text-sm font-bold text-slate-700">
-              Cargando el resumen semanal...
+              Loading weekly summary...
             </p>
           </div>
         )}
@@ -104,7 +104,7 @@ export const FamilyReportPage: React.FC<FamilyReportPageProps> = ({
           <div className="bg-white border-2 border-rose-200 rounded-3xl p-6 text-center space-y-2 shadow-xs">
             <AlertCircle className="w-10 h-10 text-rose-500 mx-auto" />
             <h1 className="text-base font-bold text-slate-900">
-              Enlace no disponible
+              Link unavailable
             </h1>
             <p className="text-sm text-slate-600">{error}</p>
           </div>
@@ -119,7 +119,7 @@ export const FamilyReportPage: React.FC<FamilyReportPageProps> = ({
                   {report.level_name} · {report.week_label}
                 </p>
                 <h1 className="text-2xl font-extrabold mt-1">
-                  Semana de {report.student_first_name}
+                  {report.student_first_name}’s Week
                 </h1>
               </div>
 
@@ -127,12 +127,12 @@ export const FamilyReportPage: React.FC<FamilyReportPageProps> = ({
                 <div className="bg-white/10 backdrop-blur-xs rounded-2xl p-3 text-center">
                   <CalendarCheck2 className="w-5 h-5 text-emerald-300 mx-auto mb-1" />
                   <p className="text-lg font-black">{report.days_practiced}/5</p>
-                  <p className="text-[11px] text-sky-100">Días practicados</p>
+                  <p className="text-[11px] text-sky-100">Days practised</p>
                 </div>
                 <div className="bg-white/10 backdrop-blur-xs rounded-2xl p-3 text-center">
                   <Flame className="w-5 h-5 text-amber-300 mx-auto mb-1" />
                   <p className="text-lg font-black">{report.current_streak}</p>
-                  <p className="text-[11px] text-sky-100">Racha actual</p>
+                  <p className="text-[11px] text-sky-100">Current streak</p>
                 </div>
                 <div className="bg-white/10 backdrop-blur-xs rounded-2xl p-3 text-center">
                   <Trophy className="w-5 h-5 text-amber-300 mx-auto mb-1" />
@@ -146,11 +146,11 @@ export const FamilyReportPage: React.FC<FamilyReportPageProps> = ({
               </div>
             </section>
 
-            {/* 4 clear Spanish blocks */}
+            {/* 4 clear summary blocks */}
             <article className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-2xs space-y-1.5">
               <h2 className="text-xs font-extrabold uppercase tracking-wider text-[#0d3471] flex items-center gap-1.5">
                 <BookOpen className="w-4 h-4" />
-                Qué hemos trabajado esta semana
+                What we worked on this week
               </h2>
               <p className="text-sm sm:text-base text-slate-800 leading-relaxed">
                 {report.summary.what_we_worked_on}
@@ -160,7 +160,7 @@ export const FamilyReportPage: React.FC<FamilyReportPageProps> = ({
             <article className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-2xs space-y-1.5">
               <h2 className="text-xs font-extrabold uppercase tracking-wider text-emerald-700 flex items-center gap-1.5">
                 <HeartHandshake className="w-4 h-4" />
-                Esfuerzo y constancia
+                Effort & consistency
               </h2>
               <p className="text-sm sm:text-base text-slate-800 leading-relaxed">
                 {report.summary.effort_and_consistency}
@@ -170,7 +170,7 @@ export const FamilyReportPage: React.FC<FamilyReportPageProps> = ({
             <article className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-2xs space-y-1.5">
               <h2 className="text-xs font-extrabold uppercase tracking-wider text-sky-700 flex items-center gap-1.5">
                 <Sparkles className="w-4 h-4" />
-                Fortalezas y próximos pasos
+                Strengths & next steps
               </h2>
               <p className="text-sm sm:text-base text-slate-800 leading-relaxed">
                 {report.summary.strengths_and_next_steps}
@@ -180,7 +180,7 @@ export const FamilyReportPage: React.FC<FamilyReportPageProps> = ({
             <article className="bg-amber-50 border-2 border-amber-200 rounded-2xl p-4 sm:p-5 space-y-1.5">
               <h2 className="text-xs font-extrabold uppercase tracking-wider text-amber-900 flex items-center gap-1.5">
                 <Home className="w-4 h-4" />
-                Idea de 2 minutos en casa
+                2-minute home tip
               </h2>
               <p className="text-sm sm:text-base text-amber-950 font-semibold leading-relaxed">
                 {report.summary.home_tip_2min}
@@ -188,7 +188,7 @@ export const FamilyReportPage: React.FC<FamilyReportPageProps> = ({
             </article>
 
             <footer className="text-center text-[11px] text-slate-400 pt-2">
-              Get Idiomas · Get 10 · Informe de solo lectura
+              Get Idiomas · Get 10 · Read-only report
             </footer>
           </main>
         )}

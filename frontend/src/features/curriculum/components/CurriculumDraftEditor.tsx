@@ -32,15 +32,15 @@ import type {
 } from '../types/curriculumIngest';
 
 const UNIT_TYPE_OPTIONS: { value: CurriculumUnitType; label: string }[] = [
-  { value: 'book', label: 'Booklet' },
+  { value: 'book', label: 'Book / Booklet' },
   { value: 'bridging', label: 'Bridging' },
   { value: 'phonics', label: 'Phonics' },
-  { value: 'festivity', label: 'Festividad' },
+  { value: 'festivity', label: 'Festivity' },
   { value: 'summer_review', label: 'Summer Review' },
 ];
 
 const SEASON_TAG_OPTIONS: { value: string; label: string }[] = [
-  { value: '', label: 'Ninguna (contenido regular)' },
+  { value: '', label: 'None (regular content)' },
   ...SEASONAL_CATALOG.map((entry) => ({
     value: entry.tag,
     label: `${entry.emoji} ${entry.label} (${entry.defaultTerm === 4 ? 'Summer' : `T${entry.defaultTerm}`})`,
@@ -48,8 +48,8 @@ const SEASON_TAG_OPTIONS: { value: string; label: string }[] = [
 ];
 
 const ITEM_TYPE_OPTIONS: { value: CurriculumItemType; label: string }[] = [
-  { value: 'vocabulary', label: 'Vocabulario' },
-  { value: 'grammar', label: 'Gramática' },
+  { value: 'vocabulary', label: 'Vocabulary' },
+  { value: 'grammar', label: 'Grammar' },
   { value: 'bridging', label: 'Bridging' },
   { value: 'phonics', label: 'Phonics' },
   { value: 'reading_writing', label: 'Reading & Writing' },
@@ -111,7 +111,7 @@ const ChipListEditor: React.FC<ChipListEditorProps> = ({
                 type="button"
                 onClick={() => onChange(items.filter((_, i) => i !== idx))}
                 className="text-slate-400 hover:text-rose-600 cursor-pointer"
-                aria-label={`Eliminar ${entry}`}
+                aria-label={`Remove ${entry}`}
               >
                 <X className="w-3 h-3" />
               </button>
@@ -139,7 +139,7 @@ const ChipListEditor: React.FC<ChipListEditorProps> = ({
             onClick={handleAdd}
             className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 cursor-pointer"
           >
-            Añadir
+            Add
           </button>
         </div>
       )}
@@ -229,11 +229,11 @@ export const CurriculumDraftEditor: React.FC<CurriculumDraftEditorProps> = ({
       );
       onJobUpdated(updated);
       setDirty(false);
-      setSaveMessage('Borrador guardado y validado correctamente.');
+      setSaveMessage('Draft saved and validated successfully.');
       return updated;
     } catch (err) {
       setActionError(
-        err instanceof Error ? err.message : 'No se pudo guardar el borrador.',
+        err instanceof Error ? err.message : 'Could not save the draft.',
       );
       return null;
     } finally {
@@ -273,7 +273,7 @@ export const CurriculumDraftEditor: React.FC<CurriculumDraftEditorProps> = ({
       setActionError(
         err instanceof Error
           ? err.message
-          : 'No se pudo publicar el currículo en la plataforma.',
+          : 'Could not publish the curriculum to the platform.',
       );
       setShowPublishModal(false);
     } finally {
@@ -440,7 +440,7 @@ export const CurriculumDraftEditor: React.FC<CurriculumDraftEditorProps> = ({
         <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 space-y-1.5">
           <div className="flex items-center gap-2 text-amber-900 font-bold text-xs">
             <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0" />
-            Advertencias de revisión pedagógica y extracción ({job.warnings_json.length})
+            Pedagogical review & extraction warnings ({job.warnings_json.length})
           </div>
           <ul className="list-disc pl-5 text-xs text-amber-900/90 space-y-1">
             {job.warnings_json.map((warning, idx) => (
@@ -454,7 +454,7 @@ export const CurriculumDraftEditor: React.FC<CurriculumDraftEditorProps> = ({
         <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 space-y-1.5">
           <div className="flex items-center gap-2 text-rose-900 font-bold text-xs">
             <AlertTriangle className="w-4 h-4 text-rose-600 flex-shrink-0" />
-            Errores de esquema que bloquean la publicación ({job.validation_errors.length})
+            Schema errors blocking publication ({job.validation_errors.length})
           </div>
           <ul className="list-disc pl-5 text-xs text-rose-800 space-y-0.5">
             {job.validation_errors.map((err, idx) => (
@@ -490,7 +490,7 @@ export const CurriculumDraftEditor: React.FC<CurriculumDraftEditorProps> = ({
             }`}
           >
             <Layers className="w-3.5 h-3.5" />
-            Editor visual ({draft.units.length} unidades · {allItemCodes.length} ítems)
+            Visual editor ({draft.units.length} units · {allItemCodes.length} items)
           </button>
           <button
             type="button"
@@ -506,21 +506,21 @@ export const CurriculumDraftEditor: React.FC<CurriculumDraftEditorProps> = ({
             }`}
           >
             <Code2 className="w-3.5 h-3.5" />
-            JSON avanzado
+            Advanced JSON
           </button>
         </div>
 
         <div className="flex items-center gap-2 text-[11px] text-slate-600">
           {job.diff_preview && (
             <span className="px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 font-semibold">
-              Diff BD: Unidades +{job.diff_preview.units_to_create} ~
-              {job.diff_preview.units_to_update} | Ítems +
+              DB Diff: Units +{job.diff_preview.units_to_create} ~
+              {job.diff_preview.units_to_update} | Items +
               {job.diff_preview.items_to_create} ~{job.diff_preview.items_to_update}
             </span>
           )}
           {dirty && (
             <span className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 font-bold">
-              Cambios sin guardar
+              Unsaved changes
             </span>
           )}
         </div>
@@ -560,14 +560,14 @@ export const CurriculumDraftEditor: React.FC<CurriculumDraftEditorProps> = ({
                     {isUnitLocked && (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-700">
                         <Lock className="w-2.5 h-2.5" />
-                        En BD
+                        In DB
                       </span>
                     )}
                     <span className="text-xs font-bold text-slate-900 truncate">
                       {unit.title}
                     </span>
                     <span className="text-[11px] text-slate-500 flex-shrink-0">
-                      (T{unit.term} · {unit.unit_type} · {unit.items.length} ítems)
+                      (T{unit.term} · {unit.unit_type} · {unit.items.length} items)
                     </span>
                   </button>
 
@@ -578,7 +578,7 @@ export const CurriculumDraftEditor: React.FC<CurriculumDraftEditorProps> = ({
                         disabled={uIdx === 0}
                         onClick={() => moveUnit(uIdx, -1)}
                         className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-200 disabled:opacity-30 cursor-pointer"
-                        title="Subir unidad"
+                        title="Move unit up"
                       >
                         <ArrowUp className="w-3.5 h-3.5" />
                       </button>
@@ -587,7 +587,7 @@ export const CurriculumDraftEditor: React.FC<CurriculumDraftEditorProps> = ({
                         disabled={uIdx === draft.units.length - 1}
                         onClick={() => moveUnit(uIdx, 1)}
                         className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-200 disabled:opacity-30 cursor-pointer"
-                        title="Bajar unidad"
+                        title="Move unit down"
                       >
                         <ArrowDown className="w-3.5 h-3.5" />
                       </button>
@@ -598,8 +598,8 @@ export const CurriculumDraftEditor: React.FC<CurriculumDraftEditorProps> = ({
                         className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 disabled:opacity-30 cursor-pointer"
                         title={
                           isUnitLocked
-                            ? 'Las unidades existentes en BD están protegidas'
-                            : 'Eliminar unidad'
+                            ? 'Existing units in DB are protected'
+                            : 'Delete unit'
                         }
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -614,7 +614,7 @@ export const CurriculumDraftEditor: React.FC<CurriculumDraftEditorProps> = ({
                     <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                       <div>
                         <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                          Código unidad
+                          Unit code
                         </label>
                         <input
                           type="text"
@@ -630,7 +630,7 @@ export const CurriculumDraftEditor: React.FC<CurriculumDraftEditorProps> = ({
                       </div>
                       <div className="sm:col-span-2">
                         <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                          Título de unidad
+                          Unit title
                         </label>
                         <input
                           type="text"
@@ -645,7 +645,7 @@ export const CurriculumDraftEditor: React.FC<CurriculumDraftEditorProps> = ({
                       <div className="grid grid-cols-2 gap-2">
                         <div>
                           <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                            Tipo
+                            Type
                           </label>
                           <select
                             disabled={isReadOnly}
@@ -689,7 +689,7 @@ export const CurriculumDraftEditor: React.FC<CurriculumDraftEditorProps> = ({
                         </div>
                         <div>
                           <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                            Trimestre
+                            Term
                           </label>
                           <select
                             disabled={isReadOnly}
@@ -708,7 +708,7 @@ export const CurriculumDraftEditor: React.FC<CurriculumDraftEditorProps> = ({
                       </div>
                       <div className="sm:col-span-2">
                         <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                          Festividad / Vacación (tab anidada)
+                          Festivity / Holiday (nested tab)
                         </label>
                         <div className="flex gap-1.5">
                           <select
@@ -763,7 +763,7 @@ export const CurriculumDraftEditor: React.FC<CurriculumDraftEditorProps> = ({
                               </option>
                             ))}
                             <option value="__custom__">
-                              🎉 Otra festividad (personalizada)...
+                              🎉 Other festivity (custom)...
                             </option>
                           </select>
                           {unit.season_tag &&
@@ -774,7 +774,7 @@ export const CurriculumDraftEditor: React.FC<CurriculumDraftEditorProps> = ({
                                 type="text"
                                 disabled={isReadOnly}
                                 value={unit.season_tag}
-                                placeholder="ej. diwali"
+                                placeholder="e.g. diwali"
                                 onChange={(e) =>
                                   updateUnit(uIdx, {
                                     unit_type: 'festivity',
@@ -790,7 +790,7 @@ export const CurriculumDraftEditor: React.FC<CurriculumDraftEditorProps> = ({
                       </div>
                       <div className="sm:col-span-2">
                         <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                          Unidad emparejada (paired_unit_code)
+                          Paired unit (paired_unit_code)
                         </label>
                         <select
                           disabled={isReadOnly}
@@ -802,7 +802,7 @@ export const CurriculumDraftEditor: React.FC<CurriculumDraftEditorProps> = ({
                           }
                           className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white"
                         >
-                          <option value="">Ninguna</option>
+                          <option value="">None</option>
                           {allUnitCodes
                             .filter((c) => c !== unit.code)
                             .map((c) => (
@@ -818,7 +818,7 @@ export const CurriculumDraftEditor: React.FC<CurriculumDraftEditorProps> = ({
                     <div className="space-y-3 pt-2 border-t border-slate-100">
                       <div className="flex items-center justify-between">
                         <h4 className="text-xs font-bold text-slate-700">
-                          Ítems curriculares ({unit.items.length})
+                          Curriculum items ({unit.items.length})
                         </h4>
                         {!isReadOnly && (
                           <button
@@ -827,7 +827,7 @@ export const CurriculumDraftEditor: React.FC<CurriculumDraftEditorProps> = ({
                             className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold text-[#0d3471] bg-[#0d3471]/10 hover:bg-[#0d3471]/15 cursor-pointer"
                           >
                             <Plus className="w-3.5 h-3.5" />
-                            Añadir ítem
+                            Add item
                           </button>
                         )}
                       </div>
@@ -863,7 +863,7 @@ export const CurriculumDraftEditor: React.FC<CurriculumDraftEditorProps> = ({
                                 {isItemLocked && (
                                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-700">
                                     <Lock className="w-2.5 h-2.5" />
-                                    En BD
+                                    In DB
                                   </span>
                                 )}
                                 <select
@@ -924,15 +924,15 @@ export const CurriculumDraftEditor: React.FC<CurriculumDraftEditorProps> = ({
                               onChange={(e) =>
                                 updateItem(uIdx, iIdx, { title: e.target.value })
                               }
-                              placeholder="Título visible en el checklist semanal docente"
+                              placeholder="Title shown in the teacher Weekly Checklist"
                               className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-900 bg-white"
                             />
 
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                               <ChipListEditor
-                                label="Vocabulario objetivo"
+                                label="Target vocabulary"
                                 items={vocab}
-                                placeholder="Añadir palabra y pulsar Enter..."
+                                placeholder="Add word and press Enter..."
                                 disabled={isReadOnly}
                                 onChange={(next) =>
                                   updateItem(uIdx, iIdx, {
@@ -944,9 +944,9 @@ export const CurriculumDraftEditor: React.FC<CurriculumDraftEditorProps> = ({
                                 }
                               />
                               <ChipListEditor
-                                label="Estructuras / gramática"
+                                label="Structures / grammar"
                                 items={structures}
-                                placeholder="Añadir estructura..."
+                                placeholder="Add structure..."
                                 disabled={isReadOnly}
                                 onChange={(next) =>
                                   updateItem(uIdx, iIdx, {
@@ -960,9 +960,9 @@ export const CurriculumDraftEditor: React.FC<CurriculumDraftEditorProps> = ({
                             </div>
 
                             <ChipListEditor
-                              label="Trampas comunes (errores típicos en hispanohablantes)"
+                              label="Common traps (typical Spanish-speaker errors)"
                               items={traps}
-                              placeholder="Ej. Confusión 'on Monday' vs 'in Monday'..."
+                              placeholder="e.g. Confusing 'on Monday' vs 'in Monday'..."
                               disabled={isReadOnly}
                               onChange={(next) =>
                                 updateItem(uIdx, iIdx, { common_traps: next })
@@ -973,7 +973,7 @@ export const CurriculumDraftEditor: React.FC<CurriculumDraftEditorProps> = ({
                             <div className="space-y-1.5">
                               <div className="flex items-center justify-between">
                                 <span className="text-[11px] font-bold text-slate-600">
-                                  Andamiaje por banda (scaffolding_rules)
+                                  Scaffolding by band (scaffolding_rules)
                                 </span>
                                 <div className="flex gap-1">
                                   {(['support', 'core', 'plus'] as BandKey[]).map(
@@ -1022,7 +1022,7 @@ export const CurriculumDraftEditor: React.FC<CurriculumDraftEditorProps> = ({
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-[11px]">
                               <div>
                                 <span className="font-bold text-slate-600 block mb-1">
-                                  Recicla ítems previos (SRS)
+                                  Recycles previous items (SRS)
                                 </span>
                                 <div className="flex flex-wrap gap-1 mb-1">
                                   {item.recycles_item_codes.map((rc) => (
@@ -1070,7 +1070,7 @@ export const CurriculumDraftEditor: React.FC<CurriculumDraftEditorProps> = ({
                                     className="w-full rounded-lg border border-slate-300 px-2 py-1 text-xs bg-white"
                                   >
                                     <option value="">
-                                      + Añadir código reciclado...
+                                      + Add recycled code...
                                     </option>
                                     {allItemCodes
                                       .filter(
@@ -1088,12 +1088,12 @@ export const CurriculumDraftEditor: React.FC<CurriculumDraftEditorProps> = ({
                               </div>
                               <div>
                                 <span className="font-bold text-slate-600 block mb-1">
-                                  Ejemplos de referencia ({item.few_shot_examples.length})
+                                  Reference examples ({item.few_shot_examples.length})
                                 </span>
                                 <div className="rounded-lg bg-white border border-slate-200 p-2 max-h-24 overflow-y-auto font-mono text-[10px] text-slate-600">
                                   {item.few_shot_examples.length > 0
                                     ? JSON.stringify(item.few_shot_examples[0])
-                                    : 'Sin ejemplos (añade uno en JSON avanzado o conserva vacío).'}
+                                    : 'No examples (add one in Advanced JSON or leave empty).'}
                                 </div>
                               </div>
                             </div>
@@ -1114,7 +1114,7 @@ export const CurriculumDraftEditor: React.FC<CurriculumDraftEditorProps> = ({
               className="w-full py-3 rounded-2xl border-2 border-dashed border-slate-300 hover:border-[#0d3471] text-xs font-bold text-slate-600 hover:text-[#0d3471] flex items-center justify-center gap-2 transition-colors cursor-pointer"
             >
               <Plus className="w-4 h-4" />
-              Añadir nueva unidad al borrador
+              Add new unit to draft
             </button>
           )}
         </div>
@@ -1140,7 +1140,7 @@ export const CurriculumDraftEditor: React.FC<CurriculumDraftEditorProps> = ({
                 setDirty(true);
               } catch (err) {
                 setJsonSyntaxError(
-                  `JSON inválido: ${err instanceof Error ? err.message : 'error de sintaxis'}`,
+                  `Invalid JSON: ${err instanceof Error ? err.message : 'syntax error'}`,
                 );
               }
             }}
@@ -1153,7 +1153,7 @@ export const CurriculumDraftEditor: React.FC<CurriculumDraftEditorProps> = ({
       <div className="sticky bottom-3 z-20 rounded-2xl bg-[#061734] text-white p-4 shadow-xl border border-white/10 flex flex-wrap items-center justify-between gap-3">
         <div className="text-xs text-sky-200">
           <span className="font-bold text-white">{draft.profile.code}</span> ·{' '}
-          {draft.units.length} unidades · {allItemCodes.length} ítems
+          {draft.units.length} units · {allItemCodes.length} items
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button
@@ -1162,7 +1162,7 @@ export const CurriculumDraftEditor: React.FC<CurriculumDraftEditorProps> = ({
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/20 text-white cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" />
-            Descargar JSON
+            Download JSON
           </button>
 
           {!isReadOnly && (
@@ -1174,7 +1174,7 @@ export const CurriculumDraftEditor: React.FC<CurriculumDraftEditorProps> = ({
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-sky-500 hover:bg-sky-400 text-slate-950 disabled:opacity-50 cursor-pointer"
               >
                 <Save className="w-3.5 h-3.5" />
-                {isSaving ? 'Guardando...' : 'Guardar borrador'}
+                {isSaving ? 'Saving...' : 'Save draft'}
               </button>
 
               <button
@@ -1184,7 +1184,7 @@ export const CurriculumDraftEditor: React.FC<CurriculumDraftEditorProps> = ({
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 disabled:opacity-50 cursor-pointer"
               >
                 <Rocket className="w-3.5 h-3.5" />
-                Publicar currículo en la plataforma
+                Publish curriculum to platform
               </button>
             </>
           )}
@@ -1200,18 +1200,19 @@ export const CurriculumDraftEditor: React.FC<CurriculumDraftEditorProps> = ({
           />
           <div className="relative z-10 w-full max-w-lg rounded-2xl bg-white shadow-2xl border border-slate-200 p-6 space-y-4">
             <h3 className="text-base font-bold text-slate-900">
-              Confirmar publicación de {draft.profile.code}
+              Confirm publication of {draft.profile.code}
             </h3>
             <p className="text-xs text-slate-600 leading-relaxed">
-              Esta acción ejecutará una carga segura e idempotente (
-              <code className="font-mono">load_curriculum_seed</code>): nunca borra
-              unidades ni ítems existentes, preserva todos los UUIDs y solo sube la
-              versión de ítems modificados.
+              This action runs a safe, idempotent import (
+              <code className="font-mono">load_curriculum_seed</code>): it never
+              deletes existing units or items, preserves all UUIDs, and only
+              bumps the version of modified items.
             </p>
             {courseContext && (
               <div className="rounded-xl bg-sky-50 border border-sky-200 px-3.5 py-2.5 text-xs text-sky-900">
-                Además, el perfil <strong className="font-mono">{draft.profile.code}</strong>{' '}
-                se vinculará automáticamente al curso{' '}
+                In addition, profile{' '}
+                <strong className="font-mono">{draft.profile.code}</strong> will
+                be automatically linked to course{' '}
                 <strong>
                   {courseContext.name} ({courseContext.code})
                 </strong>
@@ -1222,14 +1223,14 @@ export const CurriculumDraftEditor: React.FC<CurriculumDraftEditorProps> = ({
             {job.diff_preview && (
               <div className="grid grid-cols-3 gap-2.5 text-xs">
                 <div className="rounded-xl bg-slate-50 border border-slate-200 p-3">
-                  <span className="text-[11px] text-slate-500 block">Perfil</span>
+                  <span className="text-[11px] text-slate-500 block">Profile</span>
                   <strong className="text-slate-900 capitalize">
                     {job.diff_preview.profile_action}
                   </strong>
                 </div>
                 <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3">
                   <span className="text-[11px] text-emerald-700 block">
-                    Unidades
+                    Units
                   </span>
                   <strong className="text-emerald-950">
                     +{job.diff_preview.units_to_create} ~
@@ -1238,7 +1239,7 @@ export const CurriculumDraftEditor: React.FC<CurriculumDraftEditorProps> = ({
                   </strong>
                 </div>
                 <div className="rounded-xl bg-sky-50 border border-sky-200 p-3">
-                  <span className="text-[11px] text-sky-700 block">Ítems</span>
+                  <span className="text-[11px] text-sky-700 block">Items</span>
                   <strong className="text-sky-950">
                     +{job.diff_preview.items_to_create} ~
                     {job.diff_preview.items_to_update} =
@@ -1254,7 +1255,7 @@ export const CurriculumDraftEditor: React.FC<CurriculumDraftEditorProps> = ({
                 onClick={() => setShowPublishModal(false)}
                 className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
               >
-                Cancelar
+                Cancel
               </button>
               <button
                 type="button"
@@ -1264,10 +1265,10 @@ export const CurriculumDraftEditor: React.FC<CurriculumDraftEditorProps> = ({
               >
                 <Rocket className="w-3.5 h-3.5" />
                 {isPublishing
-                  ? 'Publicando...'
+                  ? 'Publishing...'
                   : courseContext
-                    ? 'Sí, publicar y vincular al curso'
-                    : 'Sí, publicar en BD'}
+                    ? 'Yes, publish and link to course'
+                    : 'Yes, publish to DB'}
               </button>
             </div>
           </div>

@@ -84,7 +84,7 @@ export const WordUnscrambleCard: React.FC<WordUnscrambleCardProps> = ({
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 flex-shrink-0"
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            Reiniciar
+            Reset
           </button>
         )}
       </div>
@@ -100,11 +100,11 @@ export const WordUnscrambleCard: React.FC<WordUnscrambleCardProps> = ({
               ? 'border-sky-300 bg-sky-50/50'
               : 'border-slate-300 bg-slate-50/70'
         }`}
-        aria-label="Frase construida"
+        aria-label="Assembled sentence"
       >
         {selectedIndices.length === 0 ? (
           <span className="text-sm font-medium text-slate-400">
-            Toca las fichas de abajo en el orden correcto...
+            Tap the tiles below in the right order...
           </span>
         ) : (
           selectedIndices.map((tokenIdx, posIdx) => (
@@ -113,7 +113,7 @@ export const WordUnscrambleCard: React.FC<WordUnscrambleCardProps> = ({
               type="button"
               disabled={disabled || submitting}
               onClick={() => handleRemovePosition(posIdx)}
-              title="Tocar para quitar"
+              title="Tap to remove"
               className={`border-2 transition-all ${
                 isPrimary
                   ? 'min-h-[46px] px-4 py-2 rounded-2xl text-base font-extrabold'
@@ -135,7 +135,7 @@ export const WordUnscrambleCard: React.FC<WordUnscrambleCardProps> = ({
       {/* Source token chips (tap to place) */}
       <div className="space-y-2">
         <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
-          Fichas disponibles
+          Available tiles
         </p>
         <div className="flex flex-wrap gap-2.5">
           {exercise.scrambled_tokens.map((token, idx) => {
@@ -174,7 +174,7 @@ export const WordUnscrambleCard: React.FC<WordUnscrambleCardProps> = ({
               : 'min-h-[46px] rounded-xl text-sm bg-[#0d3471] hover:bg-[#092654] text-white'
           } disabled:opacity-40 disabled:cursor-not-allowed`}
         >
-          {submitting ? 'Comprobando...' : 'Comprobar orden'}
+          {submitting ? 'Checking...' : 'Check order'}
         </button>
       )}
     </div>

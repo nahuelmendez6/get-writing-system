@@ -37,7 +37,7 @@ const INITIAL_ACTIVITY_LOGS: ActivityLog[] = [
   {
     id: 'log-3',
     userId: 'user-admin-1',
-    userName: 'Lic. Roberto Santillán',
+    userName: 'Mr Roberto Santillán',
     role: 'admin',
     action: 'Created new course',
     target: 'Business English & Professional Communication',

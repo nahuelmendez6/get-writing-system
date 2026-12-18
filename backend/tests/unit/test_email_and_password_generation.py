@@ -240,7 +240,7 @@ def test_html_email_templates_brand_logo_and_xss_escaping() -> None:
         has_logo=True,
     )
     assert f"cid:{LOGO_CID}" in family_html
-    assert "Resumen semanal de Lucas" in family_html
+    assert "Weekly English summary for Lucas" in family_html
     assert "https://app.getidiomas.com/family-report/tok123" in family_html
     assert "Practicad 3 frases en la cena." in family_html
     assert "<bold>" not in family_html
@@ -257,7 +257,7 @@ def test_html_email_templates_brand_logo_and_xss_escaping() -> None:
         has_logo=True,
     )
     assert f"cid:{LOGO_CID}" in comm_html
-    assert "Privado" in comm_html
+    assert "Private" in comm_html
     assert "Recordad traer el booklet.<br />Gracias!" in comm_html
 
 

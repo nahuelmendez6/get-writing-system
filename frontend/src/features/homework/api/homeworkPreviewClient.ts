@@ -30,7 +30,7 @@ const PREVIEW_COURSES: HomeworkCourseOption[] = [
   {
     id: COURSE_GET3_MON_ID,
     code: 'GET3-MON-1740',
-    name: 'GET 3 Monday 17:40 (Piloto)',
+    name: 'GET 3 Monday 17:40 (Pilot)',
     level: 'GET_3',
     curriculum_profile_id: PROFILE_GET3_ID,
   },
@@ -292,7 +292,7 @@ export class DevPreviewHomeworkApiClient implements HomeworkApiClient {
         '44444444-4444-4444-8444-444444440101',
         '44444444-4444-4444-8444-444444440102',
       ],
-      teacher_notes: 'Reforzar la -s de tercera persona en Present Simple.',
+      teacher_notes: 'Reinforce the third-person -s in Present Simple.',
       status: 'published',
       published_at: NOW_ISO,
       created_at: NOW_ISO,
@@ -302,15 +302,15 @@ export class DevPreviewHomeworkApiClient implements HomeworkApiClient {
     this.rosters.set(COURSE_GET3_MON_ID, {
       course_id: COURSE_GET3_MON_ID,
       course_code: 'GET3-MON-1740',
-      course_name: 'GET 3 Monday 17:40 (Piloto)',
+      course_name: 'GET 3 Monday 17:40 (Pilot)',
       curriculum_profile_id: PROFILE_GET3_ID,
       students: [
         {
           enrollment_id: '66666666-6666-4666-8666-666666660001',
           course_id: COURSE_GET3_MON_ID,
           student_id: '77777777-7777-4777-8777-777777770001',
-          first_name: 'Alumno',
-          full_name: 'Alumno Demo 1',
+          first_name: 'Student',
+          full_name: 'Demo Student 1',
           status: 'active',
           learning_band: 'support',
           updated_at: NOW_ISO,
@@ -319,8 +319,8 @@ export class DevPreviewHomeworkApiClient implements HomeworkApiClient {
           enrollment_id: '66666666-6666-4666-8666-666666660002',
           course_id: COURSE_GET3_MON_ID,
           student_id: '77777777-7777-4777-8777-777777770002',
-          first_name: 'Alumna',
-          full_name: 'Alumna Demo 2',
+          first_name: 'Student',
+          full_name: 'Demo Student 2',
           status: 'active',
           learning_band: 'core',
           updated_at: NOW_ISO,
@@ -329,8 +329,8 @@ export class DevPreviewHomeworkApiClient implements HomeworkApiClient {
           enrollment_id: '66666666-6666-4666-8666-666666660003',
           course_id: COURSE_GET3_MON_ID,
           student_id: '77777777-7777-4777-8777-777777770003',
-          first_name: 'Alumno',
-          full_name: 'Alumno Demo 3',
+          first_name: 'Student',
+          full_name: 'Demo Student 3',
           status: 'active',
           learning_band: 'plus',
           updated_at: NOW_ISO,
@@ -348,8 +348,8 @@ export class DevPreviewHomeworkApiClient implements HomeworkApiClient {
           enrollment_id: '66666666-6666-4666-8666-666666660004',
           course_id: COURSE_GET3_WED_ID,
           student_id: '77777777-7777-4777-8777-777777770004',
-          first_name: 'Alumna',
-          full_name: 'Alumna Demo 4',
+          first_name: 'Student',
+          full_name: 'Demo Student 4',
           status: 'active',
           learning_band: 'core',
           updated_at: NOW_ISO,
@@ -374,7 +374,7 @@ export class DevPreviewHomeworkApiClient implements HomeworkApiClient {
       throw new HomeworkApiError(
         404,
         'RESOURCE_NOT_FOUND',
-        `Perfil curricular '${profileId}' no encontrado.`,
+        `Curriculum profile '${profileId}' not found.`,
       );
     }
 
@@ -414,7 +414,7 @@ export class DevPreviewHomeworkApiClient implements HomeworkApiClient {
       throw new HomeworkApiError(
         404,
         'RESOURCE_NOT_FOUND',
-        `Curso '${courseId}' no encontrado.`,
+        `Course '${courseId}' not found.`,
       );
     }
     return {
@@ -430,14 +430,14 @@ export class DevPreviewHomeworkApiClient implements HomeworkApiClient {
   ): Promise<CourseEnrollmentTeacher> {
     const roster = this.rosters.get(courseId);
     if (!roster) {
-      throw new HomeworkApiError(404, 'RESOURCE_NOT_FOUND', 'Curso no encontrado.');
+      throw new HomeworkApiError(404, 'RESOURCE_NOT_FOUND', 'Course not found.');
     }
     const target = roster.students.find((s) => s.student_id === studentId);
     if (!target) {
       throw new HomeworkApiError(
         404,
         'RESOURCE_NOT_FOUND',
-        'Matrícula no encontrada para este alumno en el curso.',
+        'Enrolment not found for this student in the course.',
       );
     }
     const now = new Date().toISOString();
@@ -466,7 +466,7 @@ export class DevPreviewHomeworkApiClient implements HomeworkApiClient {
       throw new HomeworkApiError(
         409,
         'WEEKLY_LOG_ALREADY_EXISTS',
-        'Ya existe un parte semanal para este curso en la semana indicada.',
+        'A weekly log already exists for this course in the specified week.',
       );
     }
     const now = new Date().toISOString();
@@ -499,7 +499,7 @@ export class DevPreviewHomeworkApiClient implements HomeworkApiClient {
       throw new HomeworkApiError(
         404,
         'RESOURCE_NOT_FOUND',
-        'Parte semanal no encontrado.',
+        'Weekly log not found.',
       );
     }
     return { ...log, curriculum_item_ids: [...log.curriculum_item_ids] };
@@ -514,7 +514,7 @@ export class DevPreviewHomeworkApiClient implements HomeworkApiClient {
       throw new HomeworkApiError(
         404,
         'RESOURCE_NOT_FOUND',
-        'Parte semanal no encontrado.',
+        'Weekly log not found.',
       );
     }
     if (payload.curriculum_item_ids !== undefined) {
@@ -523,7 +523,7 @@ export class DevPreviewHomeworkApiClient implements HomeworkApiClient {
         throw new HomeworkApiError(
           409,
           'PUBLISHED_LOG_REQUIRES_ITEMS',
-          'Un parte semanal publicado debe conservar al menos un ítem curricular.',
+          'A published weekly log must retain at least one curriculum item.',
         );
       }
       log.curriculum_item_ids = unique;
@@ -544,7 +544,7 @@ export class DevPreviewHomeworkApiClient implements HomeworkApiClient {
       throw new HomeworkApiError(
         404,
         'RESOURCE_NOT_FOUND',
-        'Parte semanal no encontrado.',
+        'Weekly log not found.',
       );
     }
     const requestedDays =
@@ -563,14 +563,14 @@ export class DevPreviewHomeworkApiClient implements HomeworkApiClient {
       throw new HomeworkApiError(
         409,
         'WEEKLY_LOG_ALREADY_PUBLISHED',
-        'El parte semanal ya se encuentra publicado.',
+        'This weekly log is already published.',
       );
     }
     if (log.curriculum_item_ids.length < 1) {
       throw new HomeworkApiError(
         409,
         'WEEKLY_LOG_EMPTY_ITEMS',
-        'Debe seleccionar al menos un ítem curricular antes de publicar el parte semanal.',
+        'You must select at least one curriculum item before publishing the weekly log.',
       );
     }
     const now = new Date().toISOString();

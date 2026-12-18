@@ -22,33 +22,33 @@ import {
 
 const STATUS_META: Record<FeedbackStatus, { label: string; badge: string }> = {
   open: {
-    label: 'Abierto',
+    label: 'Open',
     badge: 'bg-rose-50 text-rose-800 border-rose-200',
   },
   in_review: {
-    label: 'En revisión',
+    label: 'In review',
     badge: 'bg-amber-50 text-amber-800 border-amber-200',
   },
   resolved: {
-    label: 'Resuelto',
+    label: 'Resolved',
     badge: 'bg-emerald-50 text-emerald-800 border-emerald-200',
   },
   dismissed: {
-    label: 'Descartado',
+    label: 'Dismissed',
     badge: 'bg-slate-100 text-slate-600 border-slate-200',
   },
 };
 
 const PRIORITY_META: Record<FeedbackPriority, { label: string; badge: string }> = {
-  low: { label: 'Baja', badge: 'bg-slate-100 text-slate-600' },
-  medium: { label: 'Media', badge: 'bg-sky-100 text-sky-800' },
-  high: { label: 'Alta', badge: 'bg-rose-100 text-rose-800' },
+  low: { label: 'Low', badge: 'bg-slate-100 text-slate-600' },
+  medium: { label: 'Medium', badge: 'bg-sky-100 text-sky-800' },
+  high: { label: 'High', badge: 'bg-rose-100 text-rose-800' },
 };
 
 const ROLE_LABELS: Record<string, string> = {
   superadmin: 'SuperAdmin',
-  admin: 'Dirección',
-  teacher: 'Docente',
+  admin: 'Admin',
+  teacher: 'Teacher',
 };
 
 interface SuperAdminFeedbackTabProps {
@@ -102,8 +102,8 @@ export const SuperAdminFeedbackTab: React.FC<SuperAdminFeedbackTabProps> = ({
     } catch (err) {
       showToast(
         'error',
-        'Error al cargar reportes',
-        err instanceof Error ? err.message : 'No se pudieron cargar los reportes.',
+        'Error loading reports',
+        err instanceof Error ? err.message : 'Could not load feedback reports.',
       );
     } finally {
       setIsLoading(false);
@@ -126,15 +126,15 @@ export const SuperAdminFeedbackTab: React.FC<SuperAdminFeedbackTabProps> = ({
       setItems((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
       showToast(
         'success',
-        'Estado actualizado',
-        `El reporte pasó a "${STATUS_META[newStatus].label}".`,
+        'Status updated',
+        `Report status changed to "${STATUS_META[newStatus].label}".`,
       );
       void loadReports();
     } catch (err) {
       showToast(
         'error',
-        'Error al actualizar',
-        err instanceof Error ? err.message : 'Inténtalo de nuevo.',
+        'Error updating status',
+        err instanceof Error ? err.message : 'Please try again.',
       );
     } finally {
       setSavingId(null);
@@ -150,14 +150,14 @@ export const SuperAdminFeedbackTab: React.FC<SuperAdminFeedbackTabProps> = ({
       setItems((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
       showToast(
         'success',
-        'Notas guardadas',
-        'Tus notas internas se guardaron correctamente.',
+        'Notes saved',
+        'Your internal notes were saved successfully.',
       );
     } catch (err) {
       showToast(
         'error',
-        'Error al guardar notas',
-        err instanceof Error ? err.message : 'Inténtalo de nuevo.',
+        'Error saving notes',
+        err instanceof Error ? err.message : 'Please try again.',
       );
     } finally {
       setSavingId(null);
@@ -168,13 +168,13 @@ export const SuperAdminFeedbackTab: React.FC<SuperAdminFeedbackTabProps> = ({
     setDeletingId(item.id);
     try {
       await feedbackApi.deleteReport(item.id);
-      showToast('info', 'Reporte eliminado', `"${item.title}" fue eliminado.`);
+      showToast('info', 'Report deleted', `"${item.title}" was deleted.`);
       void loadReports();
     } catch (err) {
       showToast(
         'error',
-        'Error al eliminar',
-        err instanceof Error ? err.message : 'Inténtalo de nuevo.',
+        'Error deleting report',
+        err instanceof Error ? err.message : 'Please try again.',
       );
     } finally {
       setDeletingId(null);
@@ -187,7 +187,7 @@ export const SuperAdminFeedbackTab: React.FC<SuperAdminFeedbackTabProps> = ({
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs">
           <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-            <span>Pendientes (Abiertos / Revisión)</span>
+            <span>Pending (Open / In review)</span>
             <Clock className="w-4 h-4 text-amber-600" />
           </div>
           <p className="text-2xl font-extrabold text-slate-900 mt-1.5">
@@ -197,7 +197,7 @@ export const SuperAdminFeedbackTab: React.FC<SuperAdminFeedbackTabProps> = ({
 
         <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs">
           <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-            <span>Bugs reportados</span>
+            <span>Reported bugs</span>
             <Bug className="w-4 h-4 text-[#c81414]" />
           </div>
           <p className="text-2xl font-extrabold text-slate-900 mt-1.5">
@@ -207,7 +207,7 @@ export const SuperAdminFeedbackTab: React.FC<SuperAdminFeedbackTabProps> = ({
 
         <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs">
           <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-            <span>Sugerencias recibidas</span>
+            <span>Suggestions received</span>
             <Lightbulb className="w-4 h-4 text-[#0d3471]" />
           </div>
           <p className="text-2xl font-extrabold text-slate-900 mt-1.5">
@@ -224,7 +224,7 @@ export const SuperAdminFeedbackTab: React.FC<SuperAdminFeedbackTabProps> = ({
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Buscar por título, descripción, autor o ruta..."
+            placeholder="Search by title, description, author or route..."
             className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0d3471]"
           />
         </div>
@@ -237,9 +237,9 @@ export const SuperAdminFeedbackTab: React.FC<SuperAdminFeedbackTabProps> = ({
             }
             className="px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 font-medium"
           >
-            <option value="">Todos los tipos</option>
-            <option value="bug">Solo Bugs</option>
-            <option value="suggestion">Solo Sugerencias</option>
+            <option value="">All types</option>
+            <option value="bug">Bugs only</option>
+            <option value="suggestion">Suggestions only</option>
           </select>
 
           <select
@@ -249,11 +249,11 @@ export const SuperAdminFeedbackTab: React.FC<SuperAdminFeedbackTabProps> = ({
             }
             className="px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 font-medium"
           >
-            <option value="">Todos los estados</option>
-            <option value="open">Abierto</option>
-            <option value="in_review">En revisión</option>
-            <option value="resolved">Resuelto</option>
-            <option value="dismissed">Descartado</option>
+            <option value="">All statuses</option>
+            <option value="open">Open</option>
+            <option value="in_review">In review</option>
+            <option value="resolved">Resolved</option>
+            <option value="dismissed">Dismissed</option>
           </select>
 
           <Button
@@ -263,7 +263,7 @@ export const SuperAdminFeedbackTab: React.FC<SuperAdminFeedbackTabProps> = ({
             onClick={() => void loadReports()}
             icon={<RefreshCw className="w-3.5 h-3.5" />}
           >
-            Actualizar
+            Refresh
           </Button>
         </div>
       </div>
@@ -273,25 +273,25 @@ export const SuperAdminFeedbackTab: React.FC<SuperAdminFeedbackTabProps> = ({
         <div className="bg-white rounded-2xl border border-slate-200/80 p-12 flex flex-col items-center gap-3 text-slate-500">
           <LoadingSpinner size="md" />
           <span className="text-xs font-medium">
-            Cargando bandeja privada de bugs y sugerencias...
+            Loading private bugs & feedback inbox...
           </span>
         </div>
       ) : items.length === 0 ? (
         <div className="bg-white rounded-2xl border border-slate-200/80 p-12 text-center space-y-2">
           <CheckCircle2 className="w-9 h-9 text-emerald-400 mx-auto" />
           <p className="text-sm font-bold text-slate-800">
-            No hay reportes en esta vista
+            No reports in this view
           </p>
           <p className="text-xs text-slate-500">
-            Cuando docentes o administradores envíen un bug o sugerencia,
-            aparecerá aquí de forma exclusiva para SuperAdmin.
+            When teachers or administrators submit a bug or suggestion, it will
+            appear here exclusively for SuperAdmin.
           </p>
         </div>
       ) : (
         <div className="space-y-3">
           <p className="text-[11px] font-semibold text-slate-500 px-1">
-            Mostrando {items.length} de {total} reportes (solo visible para
-            SuperAdmin)
+            Showing {items.length} of {total} report{total === 1 ? '' : 's'}{' '}
+            (visible to SuperAdmin only)
           </p>
           {items.map((item) => {
             const isBug = item.report_type === 'bug';
@@ -317,12 +317,12 @@ export const SuperAdminFeedbackTab: React.FC<SuperAdminFeedbackTabProps> = ({
                         ) : (
                           <Lightbulb className="w-3 h-3" />
                         )}
-                        {isBug ? 'Bug' : 'Sugerencia'}
+                        {isBug ? 'Bug' : 'Suggestion'}
                       </span>
                       <span
                         className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${priorityInfo.badge}`}
                       >
-                        Prioridad {priorityInfo.label}
+                        {priorityInfo.label} priority
                       </span>
                       <span
                         className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${statusInfo.badge}`}
@@ -340,14 +340,14 @@ export const SuperAdminFeedbackTab: React.FC<SuperAdminFeedbackTabProps> = ({
                       {item.title}
                     </h3>
                     <p className="text-[11px] text-slate-500">
-                      Enviado por{' '}
+                      Submitted by{' '}
                       <strong className="text-slate-700">
                         {item.reporter_name}
                       </strong>{' '}
                       ({ROLE_LABELS[item.reporter_role] ?? item.reporter_role}
                       {item.reporter_email ? ` · ${item.reporter_email}` : ''})
                       {' · '}
-                      {new Date(item.created_at).toLocaleString('es-ES', {
+                      {new Date(item.created_at).toLocaleString('en-GB', {
                         dateStyle: 'short',
                         timeStyle: 'short',
                       })}
@@ -366,10 +366,10 @@ export const SuperAdminFeedbackTab: React.FC<SuperAdminFeedbackTabProps> = ({
                       }
                       className="px-2.5 py-1.5 text-xs rounded-xl border border-slate-200 bg-slate-50 font-semibold text-slate-700 cursor-pointer"
                     >
-                      <option value="open">Abierto</option>
-                      <option value="in_review">En revisión</option>
-                      <option value="resolved">Resuelto</option>
-                      <option value="dismissed">Descartado</option>
+                      <option value="open">Open</option>
+                      <option value="in_review">In review</option>
+                      <option value="resolved">Resolved</option>
+                      <option value="dismissed">Dismissed</option>
                     </select>
 
                     <button
@@ -377,7 +377,7 @@ export const SuperAdminFeedbackTab: React.FC<SuperAdminFeedbackTabProps> = ({
                       disabled={deletingId === item.id}
                       onClick={() => void handleDelete(item)}
                       className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
-                      title="Eliminar reporte"
+                      title="Delete report"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -392,7 +392,7 @@ export const SuperAdminFeedbackTab: React.FC<SuperAdminFeedbackTabProps> = ({
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-2 pt-1">
                   <div className="flex-1">
                     <label className="block text-[11px] font-semibold text-slate-500 mb-1">
-                      Notas internas (solo SuperAdmin)
+                      Internal notes (SuperAdmin only)
                     </label>
                     <input
                       type="text"
@@ -403,7 +403,7 @@ export const SuperAdminFeedbackTab: React.FC<SuperAdminFeedbackTabProps> = ({
                           [item.id]: e.target.value,
                         }))
                       }
-                      placeholder="Añade seguimiento técnico, PR o decisión..."
+                      placeholder="Add technical follow-up, PR or decision..."
                       className="w-full px-3 py-1.5 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#0d3471]"
                     />
                   </div>
@@ -415,7 +415,7 @@ export const SuperAdminFeedbackTab: React.FC<SuperAdminFeedbackTabProps> = ({
                     onClick={() => void handleSaveNotes(item)}
                     icon={<Save className="w-3.5 h-3.5" />}
                   >
-                    Guardar nota
+                    Save note
                   </Button>
                 </div>
               </div>

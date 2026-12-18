@@ -36,7 +36,7 @@ async def verify_internal_api_key(
                 "Rejecting internal request: INTERNAL_API_KEY is unset in production."
             )
             raise InternalAuthError(
-                message="INTERNAL_API_KEY no configurada en entorno de producción.",
+                message="INTERNAL_API_KEY is not configured in the production environment.",
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 error_code="INTERNAL_AUTH_NOT_CONFIGURED",
             )
@@ -54,14 +54,14 @@ async def verify_internal_api_key(
 
     if not provided_key:
         raise InternalAuthError(
-            message="Falta la credencial de autenticación interna (X-Internal-API-Key).",
+            message="Missing internal authentication credential (X-Internal-API-Key).",
             status_code=status.HTTP_401_UNAUTHORIZED,
             error_code="INTERNAL_AUTH_REQUIRED",
         )
 
     if not hmac.compare_digest(provided_key, expected_key):
         raise InternalAuthError(
-            message="Credencial de autenticación interna inválida.",
+            message="Invalid internal authentication credential.",
             status_code=status.HTTP_403_FORBIDDEN,
             error_code="INTERNAL_AUTH_INVALID",
         )

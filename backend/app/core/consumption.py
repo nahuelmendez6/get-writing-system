@@ -180,9 +180,9 @@ class ConsumptionManager:
             return
 
         msg = (
-            f"Alerta [{alert_level}]: Gasto ${current_spend:.2f} "
-            f"supera el {pct_used:.1f}% del presupuesto (${budget.max_budget_usd:.2f}) "
-            f"en periodo '{budget.period}'."
+            f"Alert [{alert_level}]: Spend ${current_spend:.2f} "
+            f"exceeds {pct_used:.1f}% of the budget (${budget.max_budget_usd:.2f}) "
+            f"for period '{budget.period}'."
         )
 
         alert = TokenAlertLog(
@@ -196,7 +196,7 @@ class ConsumptionManager:
         )
         session.add(alert)
         logger.warning(
-            "DISPARADA ALERTA DE PRESUPUESTO [%s]: %s", alert_level, msg
+            "BUDGET ALERT TRIGGERED [%s]: %s", alert_level, msg
         )
 
     @classmethod
@@ -397,12 +397,12 @@ class ConsumptionManager:
         warning = None
         if status.status == "WARNING":
             warning = (
-                f"Aviso: alcanzado el {status.percentage_used}% del límite asignado."
+                f"Warning: {status.percentage_used}% of the allocated limit reached."
             )
         elif status.status == "EXCEEDED":
             warning = (
-                f"Límite excedido: {status.percentage_used}% consumido. "
-                "Requiere ajustes administrativos."
+                f"Limit exceeded: {status.percentage_used}% used. "
+                "Administrative adjustments required."
             )
 
         check_status: Literal["NORMAL", "WARNING", "EXCEEDED"] = (

@@ -318,7 +318,7 @@ async def test_communications_send_email_copy_respects_privacy_and_roles(
     assert [e["recipient_email"] for e in sent_emails] == [
         "maria.martin@familia.getidiomas.com"
     ]
-    assert "[Privado]" in sent_emails[0]["subject"]
+    assert "[Private]" in sent_emails[0]["subject"]
 
     # 3. Parent A replies with send_email_copy=True -> teacher Laura receives copy
     sent_emails.clear()

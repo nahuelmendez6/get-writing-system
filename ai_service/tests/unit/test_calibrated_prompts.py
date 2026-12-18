@@ -100,7 +100,7 @@ def test_sandwich_feedback_structure():
     assert len(feedback["actionable_tips"]) == 3
     # C1 Level-Up goal
     assert feedback["c1_level_up_goal"] is not None
-    assert "Meta C1" in feedback["c1_level_up_goal"]
+    assert "C1 Goal" in feedback["c1_level_up_goal"]
     # Checklist Audit
     assert "word_count" in feedback["checklist_audit"]
     # Suggested Rewrites

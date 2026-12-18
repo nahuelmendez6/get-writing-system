@@ -93,21 +93,21 @@ _CONTRACTION_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
 )
 
 RETRY_ENCOURAGEMENT = "Almost there! Have another try with this little clue."
-RETRY_ENCOURAGEMENT_ES = "¡Casi lo tienes! Lee esta pista con calma y vuelve a intentarlo."
+RETRY_ENCOURAGEMENT_ES = "Almost there! Read this clue carefully and have another go."
 FINAL_FAIL_ENCOURAGEMENT = (
     "Good effort! Check the explanation below — you'll remember it next time!"
 )
 FINAL_FAIL_ENCOURAGEMENT_ES = (
-    "¡Buen intento! Revisa la explicación del sistema para entender el porqué."
+    "Good effort! Check the system explanation below to see why."
 )
 FRIDAY_FAIL_ENCOURAGEMENT = (
     "Nice try on the Friday Mini-Quiz! Check the right answer and keep going!"
 )
 FRIDAY_FAIL_ENCOURAGEMENT_ES = (
-    "¡Buen esfuerzo en el Mini-Quiz del viernes! Revisa la respuesta correcta."
+    "Great effort on the Friday Mini-Quiz! Check the correct answer."
 )
 SYSTEM_EXPLANATION_PREFIX_ES = (
-    "Mensaje del sistema: observa la regla antes de continuar para fijar lo aprendido."
+    "System guide: look at the rule before continuing to reinforce what you've learnt."
 )
 SYSTEM_EXPLANATION_PREFIX_EN = (
     "System guide: read why this is the right answer before moving on."
@@ -239,14 +239,14 @@ class ExerciseGraderService:
             if not isinstance(selected, int) or isinstance(selected, bool):
                 raise BadRequestError(
                     message=(
-                        "Se requiere 'selected_option_index' (entero) para este "
-                        "arquetipo."
+                        "'selected_option_index' (integer) is required for this "
+                        "exercise archetype."
                     ),
                     error_code="INVALID_ANSWER_FORMAT",
                 )
             if selected < 0 or selected >= len(exercise.options):
                 raise BadRequestError(
-                    message="El índice de opción seleccionado está fuera de rango.",
+                    message="The selected option index is out of range.",
                     error_code="INVALID_ANSWER_FORMAT",
                 )
             return selected == exercise.correct_option_index, None, None
@@ -255,7 +255,7 @@ class ExerciseGraderService:
             answer_text = student_answer.get("answer_text")
             if not isinstance(answer_text, str) or not answer_text.strip():
                 raise BadRequestError(
-                    message="Se requiere 'answer_text' no vacío para este ejercicio.",
+                    message="A non-empty 'answer_text' is required for this exercise.",
                     error_code="INVALID_ANSWER_FORMAT",
                 )
             norm_submitted = normalize_english_answer(answer_text)
@@ -271,7 +271,7 @@ class ExerciseGraderService:
                 if not all(isinstance(tok, str) for tok in ordered_tokens):
                     raise BadRequestError(
                         message=(
-                            "Todos los elementos de 'ordered_tokens' deben ser texto."
+                            "All items in 'ordered_tokens' must be strings."
                         ),
                         error_code="INVALID_ANSWER_FORMAT",
                     )
@@ -283,8 +283,8 @@ class ExerciseGraderService:
             else:
                 raise BadRequestError(
                     message=(
-                        "Se requiere 'ordered_tokens' o 'answer_text' para ordenar "
-                        "la frase."
+                        "'ordered_tokens' or 'answer_text' is required to unscramble "
+                        "the sentence."
                     ),
                     error_code="INVALID_ANSWER_FORMAT",
                 )
@@ -299,7 +299,7 @@ class ExerciseGraderService:
             if not isinstance(raw_assignments, dict) or not raw_assignments:
                 raise BadRequestError(
                     message=(
-                        "Se requiere 'assignments' con la clasificación por tarjeta."
+                        "'assignments' with card classifications is required."
                     ),
                     error_code="INVALID_ANSWER_FORMAT",
                 )
@@ -308,8 +308,8 @@ class ExerciseGraderService:
                 if not isinstance(raw_text, str) or raw_bucket not in ("A", "B"):
                     raise BadRequestError(
                         message=(
-                            "Cada asignación de 'bucket_sort' debe mapear texto a "
-                            "'A' o 'B'."
+                            "Each 'bucket_sort' assignment must map text to "
+                            "'A' or 'B'."
                         ),
                         error_code="INVALID_ANSWER_FORMAT",
                     )
@@ -339,7 +339,7 @@ class ExerciseGraderService:
             raw_gaps = student_answer.get("gap_answers")
             if not isinstance(raw_gaps, dict) or not raw_gaps:
                 raise BadRequestError(
-                    message="Se requiere 'gap_answers' con las respuestas por hueco.",
+                    message="'gap_answers' with answers for each gap is required.",
                     error_code="INVALID_ANSWER_FORMAT",
                 )
             parsed_gaps: dict[int, str] = {}
@@ -348,12 +348,12 @@ class ExerciseGraderService:
                     gap_num = int(raw_num)
                 except (TypeError, ValueError) as exc:
                     raise BadRequestError(
-                        message="Los identificadores de hueco deben ser enteros.",
+                        message="Gap identifiers must be integers.",
                         error_code="INVALID_ANSWER_FORMAT",
                     ) from exc
                 if not isinstance(raw_val, str):
                     raise BadRequestError(
-                        message="Cada respuesta de hueco debe ser texto.",
+                        message="Each gap answer must be a string.",
                         error_code="INVALID_ANSWER_FORMAT",
                     )
                 parsed_gaps[gap_num] = raw_val.strip()
@@ -414,7 +414,7 @@ class ExerciseGraderService:
         if attempt_number < 1 or attempt_number > max_attempts:
             raise BadRequestError(
                 message=(
-                    f"Número de intento inválido ({attempt_number}) para máximo "
+                    f"Invalid attempt number ({attempt_number}) for maximum "
                     f"{max_attempts}."
                 ),
                 error_code="INVALID_ATTEMPT_NUMBER",

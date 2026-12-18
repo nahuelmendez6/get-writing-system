@@ -26,7 +26,7 @@ import {
 } from '../utils/treeUtils';
 
 export const PRIVATE_BAND_DISCLAIMER =
-  'Uso interno docente: esta banda nunca es visible para alumnos ni familias';
+  'Internal teacher use only: this band is never visible to students or families';
 
 export interface CourseBandsDrawerProps {
   isOpen: boolean;
@@ -96,7 +96,7 @@ export const CourseBandsDrawer: React.FC<CourseBandsDrawerProps> = ({
       const message =
         err instanceof HomeworkApiError
           ? err.message
-          : 'No se pudo cargar el listado privado de alumnos.';
+          : 'Could not load the private student list.';
       setLoadError(message);
     } finally {
       setIsLoading(false);
@@ -170,12 +170,12 @@ export const CourseBandsDrawer: React.FC<CourseBandsDrawerProps> = ({
         BAND_OPTIONS.find((opt) => opt.value === saved.learning_band)?.label ??
         saved.learning_band;
       setLastSavedNotice(
-        `Banda de ${student.full_name} actualizada a ${bandLabel}.`,
+        `${student.full_name}'s band updated to ${bandLabel}.`,
       );
       showToast(
         'success',
-        'Banda actualizada',
-        `${student.full_name} → ${bandLabel} (uso interno docente)`,
+        'Band updated',
+        `${student.full_name} → ${bandLabel} (internal teacher use)`,
       );
     } catch (err) {
       // Rollback optimistic update on failure
@@ -185,9 +185,9 @@ export const CourseBandsDrawer: React.FC<CourseBandsDrawerProps> = ({
       const message =
         err instanceof HomeworkApiError
           ? err.message
-          : 'No se pudo actualizar la banda. Se ha restaurado el valor anterior.';
+          : 'Could not update the band. The previous value has been restored.';
       setMutationError(message);
-      showToast('error', 'Error al guardar banda', message);
+      showToast('error', 'Error saving band', message);
     } finally {
       setSavingStudentIds((prev) => {
         const next = new Set(prev);
@@ -229,7 +229,7 @@ export const CourseBandsDrawer: React.FC<CourseBandsDrawerProps> = ({
                 id="course-bands-drawer-title"
                 className="text-base font-bold text-slate-900 truncate"
               >
-                Bandas de aprendizaje del curso
+                Course learning bands
               </h2>
             </div>
             <p className="text-xs text-slate-500 mt-1 truncate">
@@ -239,7 +239,7 @@ export const CourseBandsDrawer: React.FC<CourseBandsDrawerProps> = ({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Cerrar gestión de bandas"
+            aria-label="Close learning bands drawer"
             className="rounded-lg p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
@@ -258,7 +258,7 @@ export const CourseBandsDrawer: React.FC<CourseBandsDrawerProps> = ({
         {!isLoading && !loadError && students.length > 0 && (
           <div className="px-6 py-3 border-b border-slate-100 bg-white flex flex-wrap items-center justify-between gap-2 text-xs">
             <span className="text-slate-500 font-medium">
-              {students.length} {students.length === 1 ? 'alumno' : 'alumnos'}
+              {students.length} {students.length === 1 ? 'student' : 'students'}
             </span>
             <div className="flex items-center gap-2">
               <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-semibold">
@@ -299,7 +299,7 @@ export const CourseBandsDrawer: React.FC<CourseBandsDrawerProps> = ({
           {isLoading ? (
             <div className="flex flex-col items-center justify-center py-16 gap-3 text-slate-500">
               <LoadingSpinner size="lg" />
-              <p className="text-xs font-medium">Cargando alumnado del curso...</p>
+              <p className="text-xs font-medium">Loading course students...</p>
             </div>
           ) : loadError ? (
             <div
@@ -309,7 +309,7 @@ export const CourseBandsDrawer: React.FC<CourseBandsDrawerProps> = ({
               <AlertCircle className="w-7 h-7 text-[#c81414] mx-auto" />
               <div className="space-y-1">
                 <h3 className="text-sm font-semibold text-red-900">
-                  No se pudo cargar el listado
+                  Could not load student list
                 </h3>
                 <p className="text-xs text-red-700">{loadError}</p>
               </div>
@@ -322,14 +322,14 @@ export const CourseBandsDrawer: React.FC<CourseBandsDrawerProps> = ({
                   void loadRoster();
                 }}
               >
-                Reintentar
+                Retry
               </Button>
             </div>
           ) : students.length === 0 ? (
             <EmptyState
               icon={Users}
-              title="Sin alumnos matriculados"
-              description="Este curso todavía no tiene estudiantes activos a los que asignar una banda de aprendizaje."
+              title="No enrolled students"
+              description="This course does not have any active students to assign a learning band to yet."
             />
           ) : (
             <ul className="space-y-3">
@@ -350,13 +350,13 @@ export const CourseBandsDrawer: React.FC<CourseBandsDrawerProps> = ({
                         )}
                       </div>
                       <span className="text-[11px] text-slate-500 capitalize">
-                        Matrícula: {student.status}
+                        Enrolment: {student.status}
                       </span>
                     </div>
 
                     <div
                       role="group"
-                      aria-label={`Banda de aprendizaje de ${student.full_name}`}
+                      aria-label={`Learning band for ${student.full_name}`}
                       className="inline-flex rounded-xl bg-slate-100 p-1 gap-1 self-start sm:self-auto"
                     >
                       {BAND_OPTIONS.map((option) => {
@@ -391,10 +391,10 @@ export const CourseBandsDrawer: React.FC<CourseBandsDrawerProps> = ({
         {/* Footer */}
         <div className="px-6 py-3.5 border-t border-slate-200 bg-slate-50/70 flex items-center justify-between gap-3">
           <span className="text-[11px] text-slate-500">
-            Los cambios se guardan al instante en el servidor.
+            Changes are saved immediately on the server.
           </span>
           <Button type="button" variant="secondary" size="sm" onClick={onClose}>
-            Cerrar
+            Close
           </Button>
         </div>
       </aside>

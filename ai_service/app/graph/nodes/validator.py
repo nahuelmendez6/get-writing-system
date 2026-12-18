@@ -22,7 +22,7 @@ def _default_rubric_evaluation() -> dict[str, Any]:
                     "Minor irrelevances and/or omissions may be present. "
                     "Target reader is on the whole informed."
                 ),
-                "justification": "Evaluación predeterminada asignada por el sistema.",
+                "justification": "Default evaluation assigned by the system.",
             },
             {
                 "name": "Communicative Achievement",
@@ -32,7 +32,7 @@ def _default_rubric_evaluation() -> dict[str, Any]:
                     "Uses the conventions of the communicative task to hold the "
                     "target reader's attention and communicate straightforward ideas."
                 ),
-                "justification": "Evaluación predeterminada asignada por el sistema.",
+                "justification": "Default evaluation assigned by the system.",
             },
             {
                 "name": "Organisation",
@@ -42,7 +42,7 @@ def _default_rubric_evaluation() -> dict[str, Any]:
                     "Text is generally well-organised and coherent, using a variety "
                     "of linking words and cohesive devices."
                 ),
-                "justification": "Evaluación predeterminada asignada por el sistema.",
+                "justification": "Default evaluation assigned by the system.",
             },
             {
                 "name": "Language",
@@ -52,7 +52,7 @@ def _default_rubric_evaluation() -> dict[str, Any]:
                     "Uses everyday vocabulary appropriately, with occasional "
                     "inappropriate choice of less common lexis."
                 ),
-                "justification": "Evaluación predeterminada asignada por el sistema.",
+                "justification": "Default evaluation assigned by the system.",
             },
         ],
         "raw_score": 12.0,
@@ -67,21 +67,21 @@ def _default_feedback() -> dict[str, Any]:
     """Default valid pedagogical feedback structure when validation fails permanently."""
     return {
         "overall_feedback": (
-            "Se completó la evaluación general del texto. Se recomienda revisar "
-            "los comentarios específicos de cada criterio para continuar mejorando."
+            "The overall evaluation of the text is complete. Please review the "
+            "specific comments for each criterion to continue improving."
         ),
         "strengths": [
-            "Cumplimiento del propósito comunicativo general.",
-            "Estructuración comprensible del texto.",
+            "Fulfils the general communicative purpose.",
+            "Clear, understandable text structure.",
         ],
         "areas_for_improvement": [
-            "Revisar la precisión gramatical y ortográfica.",
-            "Ampliar la variedad de conectores y recursos cohesivos.",
+            "Review grammatical and spelling accuracy.",
+            "Expand the variety of linkers and cohesive devices.",
         ],
         "actionable_tips": [
-            "Planifica un esquema de ideas antes de comenzar a redactar.",
-            "Dedica los últimos minutos a revisar errores comunes de concordancia.",
-            "Consulta modelos ejemplares para observar estructuras avanzadas.",
+            "Plan an outline of ideas before starting to write.",
+            "Spend the final minutes checking common agreement mistakes.",
+            "Study exemplar models to observe advanced structures.",
         ],
     }
 
@@ -112,7 +112,7 @@ async def validator_node(state: EvaluationState) -> dict[str, Any]:
             "probability": 0.0,
             "is_likely_ai": False,
             "confidence": "LOW",
-            "rationale": "Evaluación por defecto tras fallo de validación.",
+            "rationale": "Default assessment following a validation failure.",
         }
 
     # 3. Validate exemplar model
@@ -196,7 +196,7 @@ async def validator_node(state: EvaluationState) -> dict[str, Any]:
     return {
         "mistakes": valid_mistakes,
         "ai_detection": valid_ai_dict,
-        "exemplar_model": exemplar or "Modelo ejemplar no disponible.",
+        "exemplar_model": exemplar or "Exemplar model not available.",
         "rubric_evaluation": valid_rubric_dict,
         "feedback": valid_feedback_dict,
         "validation_passed": True,

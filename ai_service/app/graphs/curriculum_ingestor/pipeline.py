@@ -113,7 +113,7 @@ async def run_curriculum_ingestion_pipeline(
             len(errors),
         )
         raise CurriculumIngestionError(
-            message="No se pudo generar un currículo válido tras los reintentos permitidos.",
+            message="Could not generate a valid curriculum after the permitted retries.",
             details={
                 "retry_count": retry_count,
                 "max_retries": MAX_RETRIES,

@@ -57,12 +57,12 @@ async def assert_parent_child_link(
     link = (await db.execute(stmt)).scalar_one_or_none()
     if link is None or link.student is None:
         raise AuthorizationError(
-            message="No tienes acceso autorizado a este estudiante.",
+            message="You do not have authorised access to this student.",
             error_code="PARENT_CHILD_FORBIDDEN",
         )
     if not link.student.is_active:
         raise NotFoundError(
-            message="La cuenta del estudiante no está activa.",
+            message="The student's account is not active.",
             details={"student_id": str(student_id)},
         )
     return link.student

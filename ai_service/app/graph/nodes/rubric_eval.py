@@ -283,18 +283,18 @@ def evaluate_rubric_deterministic(
     if length_penalty:
         if word_status == "TOO_SHORT":
             content_justification = (
-                f"El texto cuenta con {word_count} palabras, por debajo del límite mínimo "
-                f"permitido ({min_words} palabras con tolerancia del 10%). Se aplica penalización por brevedad."
+                f"The text contains {word_count} words, below the minimum permitted "
+                f"limit ({min_words} words with a 10% tolerance). A brevity penalty applies."
             )
         else:
             content_justification = (
-                f"El texto cuenta con {word_count} palabras, superando el límite máximo "
-                f"establecido ({max_words} palabras con tolerancia del 10%). Se penaliza la redundancia."
+                f"The text contains {word_count} words, exceeding the maximum permitted "
+                f"limit ({max_words} words with a 10% tolerance). Redundancy is penalised."
             )
     else:
         content_justification = (
-            "Se responden adecuadamente los puntos principales de la consigna. "
-            "El lector meta queda informado sobre el propósito comunicativo."
+            "The main points of the task prompt are addressed appropriately. "
+            "The target reader is clearly informed about the communicative purpose."
         )
 
     # 2. Communicative Achievement Evaluation (not affected by length penalty)
@@ -308,8 +308,8 @@ def evaluate_rubric_deterministic(
         ca_score = 4.0 if (avg_word_len >= 3.8 or para_count >= 2) else 3.5
 
     ca_justification = (
-        "El registro y tono son consistentes con la tipología textual solicitada. "
-        "Mantiene el interés del lector meta mediante fórmulas de cortesía y estilo apropiados."
+        "Register and tone are consistent with the requested text type. "
+        "Holds the target reader's attention through appropriate conventions and style."
     )
 
     # 3. Organisation Evaluation
@@ -323,8 +323,8 @@ def evaluate_rubric_deterministic(
         org_score = 4.0 if para_count >= 2 else 3.5
 
     org_justification = (
-        "Estructura organizada en párrafos lógicos con uso adecuado de conectores "
-        "y recursos cohesivos adaptados al nivel."
+        "Well-structured into logical paragraphs with appropriate use of linkers "
+        "and cohesive devices suited to the target level."
     )
 
     # 4. Language Evaluation
@@ -338,8 +338,8 @@ def evaluate_rubric_deterministic(
         else:  # B1
             lang_score = 4.0
         lang_justification = (
-            "Demuestra un control lingüístico sólido con estructuras variadas "
-            "y ausencia de errores significativos."
+            "Demonstrates solid linguistic control with varied structures "
+            "and no significant errors."
         )
     elif mistakes_count <= 2:
         if norm_level == "C2":
@@ -351,20 +351,20 @@ def evaluate_rubric_deterministic(
         else:  # B1
             lang_score = 3.5
         lang_justification = (
-            f"Se identificaron {mistakes_count} errores menores que no dificultan "
-            "la comprensión global del texto. Demuestra buen control gramatical y léxico."
+            f"{mistakes_count} minor error(s) were identified that do not impede "
+            "overall comprehension. Demonstrates good grammatical and lexical control."
         )
     elif mistakes_count <= 5:
         lang_score = 3.0
         lang_justification = (
-            f"Se detectaron {mistakes_count} imprecisiones léxicas y gramaticales. "
-            "Aunque no impiden la comunicación, limitan la flexibilidad de las estructuras."
+            f"{mistakes_count} lexical and grammatical inaccuracies were detected. "
+            "Although they do not impede communication, they limit structural flexibility."
         )
     else:
         lang_score = 2.0
         lang_justification = (
-            f"Presencia notable de {mistakes_count} errores sintácticos y ortográficos "
-            "que requieren revisión para asegurar la precisión requerida en el nivel."
+            f"Notable presence of {mistakes_count} syntactic and spelling errors "
+            "requiring review to achieve the accuracy expected at this level."
         )
 
     # Safety bounds [0.0, 5.0]

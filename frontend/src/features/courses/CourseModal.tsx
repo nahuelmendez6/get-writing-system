@@ -88,10 +88,10 @@ export const CourseModal: React.FC<CourseModalProps> = ({
       });
       showToast(
         'success',
-        'Curso creado',
+        'Course created',
         openInsideCourse
-          ? `El curso "${created.name}" se creó. Ya puedes cargar su planificación o booklets desde aquí.`
-          : `El curso "${created.name}" se creó correctamente.`,
+          ? `Course "${created.name}" was created. You can now upload its syllabus or booklets from here.`
+          : `Course "${created.name}" was created successfully.`,
       );
       onSaved(created, openInsideCourse);
       onClose();
@@ -99,7 +99,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({
       setFormError(
         err instanceof HomeworkApiError
           ? err.message
-          : 'No se pudo crear el curso.',
+          : 'Could not create the course.',
       );
     } finally {
       setIsSubmitting(false);
@@ -110,8 +110,8 @@ export const CourseModal: React.FC<CourseModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Crear nuevo curso"
-      subtitle="Asigna un perfil curricular existente o crea el curso primero para cargar sus booklets y planificación desde dentro."
+      title="Create new course"
+      subtitle="Assign an existing curriculum profile or create the course first to upload its booklets and syllabus from inside."
       maxWidth="lg"
     >
       <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
@@ -126,14 +126,14 @@ export const CourseModal: React.FC<CourseModalProps> = ({
 
         <div>
           <label className="block text-xs font-semibold text-slate-700 mb-1">
-            Nombre del curso
+            Course name
           </label>
           <input
             type="text"
             required
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Ej. GET 3 Miércoles 17:40"
+            placeholder="e.g. GET 3 Wednesday 17:40"
             className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0d3471] bg-slate-50 focus:bg-white"
           />
         </div>
@@ -141,21 +141,21 @@ export const CourseModal: React.FC<CourseModalProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Código del curso
+              Course code
             </label>
             <input
               type="text"
               required
               value={code}
               onChange={(e) => setCode(e.target.value)}
-              placeholder="Ej. GET3-WED-1740"
+              placeholder="e.g. GET3-WED-1740"
               className="w-full px-3 py-2 text-xs font-mono rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0d3471] bg-slate-50 focus:bg-white"
             />
           </div>
 
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Nivel CEFR
+              CEFR level
             </label>
             <select
               value={level}
@@ -174,7 +174,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({
 
         <div className="space-y-3">
           <label className="block text-xs font-semibold text-slate-700">
-            Currículo del curso (Deberes IA)
+            Course curriculum (AI Homework)
           </label>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <button
@@ -188,10 +188,10 @@ export const CourseModal: React.FC<CourseModalProps> = ({
             >
               <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
                 <FolderKanban className="w-4 h-4 text-[#0d3471]" />
-                Usar perfil existente
+                Use existing profile
               </div>
               <p className="text-[11px] text-slate-500 mt-1">
-                Vincula un perfil ya disponible en el catálogo (o déjalo sin asignar).
+                Link a profile already available in the catalogue (or leave unassigned).
               </p>
             </button>
             <button
@@ -205,10 +205,10 @@ export const CourseModal: React.FC<CourseModalProps> = ({
             >
               <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
                 <Sparkles className="w-4 h-4 text-[#0d3471]" />
-                Cargar archivos desde el curso
+                Upload files inside the course
               </div>
               <p className="text-[11px] text-slate-500 mt-1">
-                Crea el curso y ábrelo para subir booklets, planificación o JSON.
+                Create the course and open it to upload booklets, syllabus or JSON.
               </p>
             </button>
           </div>
@@ -217,14 +217,14 @@ export const CourseModal: React.FC<CourseModalProps> = ({
             {setupMode === 'existing' ? (
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Perfil curricular (Deberes IA)
+                  Curriculum profile (AI Homework)
                 </label>
                 <select
                   value={profileId}
                   onChange={(e) => setProfileId(e.target.value)}
                   className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0d3471] bg-slate-50 focus:bg-white"
                 >
-                  <option value="">Sin perfil curricular</option>
+                  <option value="">No curriculum profile</option>
                   {profiles.map((profile) => (
                     <option key={profile.id} value={profile.id}>
                       {profile.code} — {profile.name}
@@ -234,14 +234,14 @@ export const CourseModal: React.FC<CourseModalProps> = ({
               </div>
             ) : (
               <div className="rounded-xl bg-sky-50 border border-sky-200 px-3 py-2 text-[11px] text-sky-900 flex items-center">
-                Al pulsar crear, accederás directamente al curso para subir
-                booklets, guías o JSON y vincular su currículo automáticamente.
+                Once created, you will go straight into the course to upload
+                booklets, guides or JSON and link its curriculum automatically.
               </div>
             )}
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Periodo académico
+                Academic period
               </label>
               <input
                 type="text"
@@ -257,14 +257,14 @@ export const CourseModal: React.FC<CourseModalProps> = ({
 
         <div>
           <label className="block text-xs font-semibold text-slate-700 mb-1">
-            Docente principal (opcional)
+            Lead teacher (optional)
           </label>
           <select
             value={teacherId}
             onChange={(e) => setTeacherId(e.target.value)}
             className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0d3471] bg-slate-50 focus:bg-white"
           >
-            <option value="">Asignar más adelante</option>
+            <option value="">Assign later</option>
             {teachers.map((t) => (
               <option key={t.id} value={t.id}>
                 {t.full_name} ({t.email})
@@ -275,7 +275,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({
 
         <div className="pt-4 border-t border-slate-100 flex items-center justify-end gap-2.5">
           <Button type="button" variant="outline" size="sm" onClick={onClose}>
-            Cancelar
+            Cancel
           </Button>
           <Button
             type="submit"
@@ -284,8 +284,8 @@ export const CourseModal: React.FC<CourseModalProps> = ({
             isLoading={isSubmitting}
           >
             {setupMode === 'upload_inside_course'
-              ? 'Crear y cargar archivos'
-              : 'Crear curso'}
+              ? 'Create & upload files'
+              : 'Create course'}
           </Button>
         </div>
       </form>

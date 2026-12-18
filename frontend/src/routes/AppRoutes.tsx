@@ -35,7 +35,7 @@ export const AppRoutes: React.FC = () => {
     return (
       <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center gap-3 text-slate-500">
         <LoadingSpinner size="lg" />
-        <p className="text-xs font-semibold">Verificando sesión...</p>
+        <p className="text-xs font-semibold">Verifying session...</p>
       </div>
     );
   }

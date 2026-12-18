@@ -305,7 +305,7 @@ export const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({
       className="fixed inset-0 z-[70]"
       role="dialog"
       aria-modal="true"
-      aria-label="Tutorial interactivo de Get Idiomas"
+      aria-label="Get Idiomas interactive tutorial"
     >
       {/* Backdrop or Spotlight Cutout */}
       {targetRect ? (
@@ -365,7 +365,7 @@ export const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({
                   {currentStep.chapter}
                 </span>
                 <span className="text-[10px] font-bold text-slate-400">
-                  Paso {stepIndex + 1} de {steps.length}
+                  Step {stepIndex + 1} of {steps.length}
                 </span>
               </div>
               <h3 className="text-sm font-extrabold text-slate-900 leading-snug mt-1">
@@ -385,17 +385,17 @@ export const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({
                     : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                 }`}
                 aria-expanded={showChapterMenu}
-                aria-label="Abrir índice de capítulos"
+                aria-label="Open chapter index"
               >
                 <ListChecks className="w-3.5 h-3.5" />
-                Índice
+                Index
               </button>
             )}
             <button
               type="button"
               onClick={handleSkip}
               className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
-              aria-label="Cerrar tutorial"
+              aria-label="Close tutorial"
             >
               <X className="w-4 h-4" />
             </button>
@@ -407,7 +407,7 @@ export const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({
           {showChapterMenu ? (
             <div className="space-y-2">
               <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                Salta directamente a cualquier capítulo o paso:
+                Jump directly to any chapter or step:
               </p>
               <div className="space-y-2">
                 {chapters.map((ch) => {
@@ -434,7 +434,7 @@ export const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({
                       >
                         <span>{ch.chapter}</span>
                         <span className="text-[10px] font-semibold text-slate-500">
-                          {ch.count} {ch.count === 1 ? 'paso' : 'pasos'}
+                          {ch.count} {ch.count === 1 ? 'step' : 'steps'}
                         </span>
                       </button>
                       <div className="space-y-1 pl-1">
@@ -486,7 +486,7 @@ export const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({
 
               {currentStep.tip && (
                 <div className="p-2.5 rounded-xl bg-sky-50/90 border border-sky-200/70 text-[11px] text-sky-900 leading-relaxed">
-                  <strong>Consejo:</strong> {currentStep.tip}
+                  <strong>Tip:</strong> {currentStep.tip}
                 </div>
               )}
 
@@ -500,7 +500,7 @@ export const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-sky-50 text-[#0d3471] text-xs font-bold transition-colors cursor-pointer"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
-                  {currentStep.routeLabel ?? 'Abrir esta sección'}
+                  {currentStep.routeLabel ?? 'Open this section'}
                 </button>
               )}
             </>
@@ -520,7 +520,7 @@ export const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({
                   setStepIndex(idx);
                   setShowChapterMenu(false);
                 }}
-                aria-label={`Ir al paso ${idx + 1}: ${s.title}`}
+                aria-label={`Go to step ${idx + 1}: ${s.title}`}
                 className={`h-1.5 rounded-full transition-all cursor-pointer ${
                   idx === stepIndex
                     ? 'w-5 bg-[#0d3471]'
@@ -538,7 +538,7 @@ export const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({
               onClick={handleSkip}
               className="text-xs font-semibold text-slate-400 hover:text-slate-700 cursor-pointer"
             >
-              Cerrar guía
+              Close guide
             </button>
 
             <div className="flex items-center gap-2">
@@ -550,7 +550,7 @@ export const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({
                   onClick={handlePrev}
                   icon={<ArrowLeft className="w-3.5 h-3.5" />}
                 >
-                  Anterior
+                  Previous
                 </Button>
               )}
               <Button
@@ -566,7 +566,7 @@ export const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({
                   )
                 }
               >
-                {isLast ? 'Finalizar' : 'Siguiente'}
+                {isLast ? 'Finish' : 'Next'}
               </Button>
             </div>
           </div>

@@ -112,8 +112,8 @@ def audit_curriculum_pedagogy(
     for unit in seed.units:
         if len(unit.items) > MAX_RECOMMENDED_ITEMS_PER_UNIT:
             warnings.append(
-                f"La unidad '{unit.code}' ({unit.title}) tiene {len(unit.items)} ítems; "
-                "considera dividirla para facilitar el checklist semanal docente."
+                f"Unit '{unit.code}' ({unit.title}) has {len(unit.items)} items; "
+                "consider splitting it to make the weekly teacher checklist easier to manage."
             )
 
         for item in unit.items:
@@ -125,7 +125,7 @@ def audit_curriculum_pedagogy(
             )
             if missing_bands:
                 incomplete_scaffolding.append(
-                    f"{item.code} (faltan: {', '.join(sorted(missing_bands))})"
+                    f"{item.code} (missing: {', '.join(sorted(missing_bands))})"
                 )
 
             item_blob = json.dumps(
@@ -140,7 +140,7 @@ def audit_curriculum_pedagogy(
 
             for us_term, us_pattern, uk_term in AMERICANISM_PATTERNS:
                 if us_pattern.search(item_blob):
-                    americanism_hits.add(f"'{us_term}' -> '{uk_term}' (en {item.code})")
+                    americanism_hits.add(f"'{us_term}' -> '{uk_term}' (in {item.code})")
 
             sanitized = PIISanitizer.sanitize(item_blob, force=True)
             for red in sanitized.redactions:
@@ -151,31 +151,31 @@ def audit_curriculum_pedagogy(
                     "ADDRESS",
                     "STUDENT_NAME",
                 }:
-                    pii_hits.add(f"{red.category} en {item.code}")
+                    pii_hits.add(f"{red.category} in {item.code}")
 
     if americanism_hits:
         sample = "; ".join(sorted(americanism_hits)[:8])
         warnings.append(
-            f"Posibles americanismos detectados (revisar inglés británico): {sample}."
+            f"Possible Americanisms detected (please check British English): {sample}."
         )
 
     if pii_hits:
         sample = ", ".join(sorted(pii_hits)[:8])
         warnings.append(
-            f"Posible PII / nombre propio detectado en el borrador ({sample}); "
-            "revísalo antes de publicar."
+            f"Possible PII / personal name detected in the draft ({sample}); "
+            "please review it before publishing."
         )
 
     if missing_examples:
         sample = ", ".join(missing_examples[:10])
         warnings.append(
-            f"Hay {len(missing_examples)} ítem(s) sin 'few_shot_examples': {sample}."
+            f"{len(missing_examples)} item(s) are missing 'few_shot_examples': {sample}."
         )
 
     if incomplete_scaffolding:
         sample = "; ".join(incomplete_scaffolding[:6])
         warnings.append(
-            f"Hay {len(incomplete_scaffolding)} ítem(s) sin las 3 bandas completas "
+            f"{len(incomplete_scaffolding)} item(s) do not have all 3 bands "
             f"(support/core/plus): {sample}."
         )
 

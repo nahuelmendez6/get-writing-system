@@ -121,8 +121,8 @@ class GDPRComplianceManager:
         if requires_guardian:
             if not guardian_consent:
                 errors.append(
-                    f"El estudiante tiene {age} años (< {SPANISH_MINOR_CONSENT_AGE}). "
-                    "Se requiere consentimiento expreso de padres o tutores legales "
+                    f"The student is {age} years old (< {SPANISH_MINOR_CONSENT_AGE}). "
+                    "Express consent from a parent or legal guardian is required "
                     "(LOPDGDD Art. 7)."
                 )
                 return MinorConsentValidationResult(
@@ -138,8 +138,8 @@ class GDPRComplianceManager:
 
             if not guardian_consent.is_active():
                 errors.append(
-                    f"El consentimiento del tutor legal tiene estado "
-                    f"'{guardian_consent.status}' (requerido: 'ACTIVE')."
+                    f"Legal guardian consent has status "
+                    f"'{guardian_consent.status}' (required: 'ACTIVE')."
                 )
                 return MinorConsentValidationResult(
                     is_minor=True,

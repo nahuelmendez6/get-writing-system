@@ -262,7 +262,7 @@ async def test_node1_prepare_syllabus_context_sanitizes_pii_and_scopes_prompt() 
 
     assert state_update["prompt_version"] == PROMPT_VERSION
     assert PROMPT_VERSION == "hw_gen_v1.1"
-    assert "SPANISH HINTS & GUIDES" in state_update["system_prompt"]
+    assert "ENGLISH HINTS" in state_update["system_prompt"] or "BRITISH ENGLISH" in state_update["system_prompt"]
     assert "ANTI-INERTIA" in state_update["system_prompt"]
     assert state_update["sanitized_pii_count"] >= 2
     assert "parent@example.com" not in (state_update["sanitized_teacher_notes"] or "")

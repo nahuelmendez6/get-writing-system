@@ -3,8 +3,8 @@
 Validates:
 - Strict Pydantic v2 FamilySummaryOutput contract.
 - Mobile reading cap (<= 180 words total -> < 40 seconds on mobile).
-- Warm, guilt-free Spanish tone (blocks shaming/punitive phrases).
-- Zero learning_band leakage (support / core / plus / banda).
+- Warm, guilt-free British English tone (blocks shaming/punitive phrases in English & Spanish).
+- Zero learning_band leakage (support / core / plus / band / ability group).
 - Zero hard PII leakage (email / phone / ID / address).
 - Strict factual fidelity (no fabricated quiz scores when friday_quiz_score is None,
   no false multi-day praise when days_practiced == 0).
@@ -21,47 +21,64 @@ from app.schemas.homework import FamilySummaryOutput, FamilySummaryRequest
 MAX_TOTAL_WORDS: Final[int] = 180
 
 _SHAMING_PATTERNS: Final[tuple[re.Pattern[str], ...]] = (
+    # Spanish shaming/punitive phrases
     re.compile(r"\b(vago|vaga|perezos[oa]|suspendid[oa]|suspenso|fracaso)\b", re.IGNORECASE),
     re.compile(r"\b(castigo|castigar|debería esforzarse más|muy mal)\b", re.IGNORECASE),
     re.compile(r"\b(retrasad[oa]|torpe|incapaz|no sirve)\b", re.IGNORECASE),
+    # English shaming/punitive phrases
+    re.compile(r"\b(lazy|failed|failure|punish|punishment|should try harder|very bad)\b", re.IGNORECASE),
+    re.compile(r"\b(clumsy|incapable|useless|stupid|pathetic|disappointing|hopeless)\b", re.IGNORECASE),
 )
 
 _BAND_LEAK_PATTERNS: Final[tuple[re.Pattern[str], ...]] = (
     re.compile(r"\blearning_band\b", re.IGNORECASE),
     re.compile(r"\bbanda\s+(de\s+)?(support|core|plus|apoyo|refuerzo)\b", re.IGNORECASE),
     re.compile(r"\bnivel\s+(support|core|plus)\b", re.IGNORECASE),
-    re.compile(r"\b(support|core|plus)\s+band\b", re.IGNORECASE),
+    re.compile(r"\b(support|core|plus)\s+(band|group|level|tier)\b", re.IGNORECASE),
+    re.compile(r"\b(band|tier)\s+(support|core|plus)\b", re.IGNORECASE),
     re.compile(r"\bgrupo\s+(bajo|alto|lento|rápido)\b", re.IGNORECASE),
+    re.compile(r"\b(low|high|slow|fast|bottom|top)\s+(ability\s+)?group\b", re.IGNORECASE),
+    re.compile(r"\bability\s+(band|group|tier)\b", re.IGNORECASE),
 )
 
 _QUIZ_SCORE_MENTION_RE: Final[re.Pattern[str]] = re.compile(
-    r"(\b\d{1,3}\s?%|\b\d{1,2}\s*/\s*10\b|sacó un \d|obtuvo un \d|nota del (mini-?)?quiz)",
+    r"(\b\d{1,3}\s?%|\b\d{1,2}\s*/\s*10\b|sacó un \d|obtuvo un \d|nota del (mini-?)?quiz"
+    r"|scored\s+\d|got\s+\d+\s*(out of|%)|(mini-?)?quiz\s+(score|mark|grade|result))",
     re.IGNORECASE,
 )
 
 _FALSE_ZERO_DAY_PRAISE_RE: Final[re.Pattern[str]] = re.compile(
-    r"(practicado\s+[2-7]\s+días|todos los días|5\s*/\s*5|semana perfecta de práctica)",
+    r"(practicado\s+[2-7]\s+días|todos los días|5\s*/\s*5|semana perfecta de práctica"
+    r"|practis(?:ed|ing)\s+(?:on\s+)?[2-7]\s+days|practic(?:ed|ing)\s+(?:on\s+)?[2-7]\s+days"
+    r"|every\s+day\s+this\s+week|all\s+5\s+days|perfect\s+week\s+of\s+practice)",
     re.IGNORECASE,
 )
 
-_SPANISH_COMMON_MARKERS: Final[frozenset[str]] = frozenset(
+_ENGLISH_COMMON_MARKERS: Final[frozenset[str]] = frozenset(
     {
-        "semana",
-        "hemos",
-        "con",
-        "para",
-        "que",
-        "próxima",
-        "casa",
-        "minutos",
-        "esta",
-        "días",
-        "día",
-        "en",
-        "la",
-        "el",
-        "los",
-        "las",
+        "week",
+        "with",
+        "this",
+        "next",
+        "home",
+        "minutes",
+        "min",
+        "days",
+        "day",
+        "the",
+        "and",
+        "for",
+        "practice",
+        "practised",
+        "practiced",
+        "english",
+        "we",
+        "in",
+        "to",
+        "on",
+        "at",
+        "of",
+        "short",
     }
 )
 
@@ -71,7 +88,7 @@ def validate_family_summary(
     draft_summary: dict[str, Any] | None,
     request: FamilySummaryRequest,
 ) -> tuple[FamilySummaryOutput | None, list[str]]:
-    """Validate draft against schema, length (<40s), Spanish tone, privacy, and facts."""
+    """Validate draft against schema, length (<40s), warm British English tone, privacy, and facts."""
     if not draft_summary:
         return None, ["Generated draft_summary is empty or missing."]
 
@@ -99,12 +116,12 @@ def validate_family_summary(
             f"Summary exceeds mobile reading cap ({len(words)} words > {MAX_TOTAL_WORDS})."
         )
 
-    # 2. Spanish language sanity check
+    # 2. English language sanity check
     lower_tokens = {
-        re.sub(r"[^a-záéíóúñü]", "", tok.lower()) for tok in words if tok.strip()
+        re.sub(r"[^a-z]", "", tok.lower()) for tok in words if tok.strip()
     }
-    if len(lower_tokens.intersection(_SPANISH_COMMON_MARKERS)) < 4:
-        errors.append("Summary must be written clearly in Spanish (language='es').")
+    if len(lower_tokens.intersection(_ENGLISH_COMMON_MARKERS)) < 4:
+        errors.append("Summary must be written clearly in English.")
 
     # 3. Positive, guilt-free tone check
     for name, text in blocks.items():

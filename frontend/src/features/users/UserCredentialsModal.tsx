@@ -39,8 +39,8 @@ export const UserCredentialsModal: React.FC<UserCredentialsModalProps> = ({
     <Modal
       isOpen={Boolean(user)}
       onClose={onClose}
-      title="Credenciales de acceso generadas"
-      subtitle={`Cuenta creada para ${user.full_name}. Guarda o copia estos datos antes de cerrar esta ventana.`}
+      title="Generated access credentials"
+      subtitle={`Account created for ${user.full_name}. Save or copy these details before closing this window.`}
       maxWidth="lg"
     >
       <div className="space-y-4">
@@ -60,8 +60,8 @@ export const UserCredentialsModal: React.FC<UserCredentialsModalProps> = ({
             <div className="space-y-0.5">
               <p className="font-bold">
                 {delivery.email_sent
-                  ? 'Correo de bienvenida enviado'
-                  : 'Credenciales listas para compartir manualmente'}
+                  ? 'Welcome email sent'
+                  : 'Credentials ready to share manually'}
               </p>
               <p>{delivery.detail}</p>
             </div>
@@ -71,7 +71,7 @@ export const UserCredentialsModal: React.FC<UserCredentialsModalProps> = ({
         <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
           <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
             <KeyRound className="w-4 h-4 text-[#0d3471]" />
-            Datos de acceso ({user.full_name})
+            Access details ({user.full_name})
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -79,7 +79,7 @@ export const UserCredentialsModal: React.FC<UserCredentialsModalProps> = ({
               <div className="bg-white rounded-xl border border-slate-200 p-3 flex items-center justify-between gap-2">
                 <div className="min-w-0">
                   <p className="text-[11px] font-semibold text-slate-500">
-                    Usuario (correo)
+                    Username (email)
                   </p>
                   <p className="text-xs font-mono font-bold text-slate-900 truncate">
                     {delivery.login_email}
@@ -89,7 +89,7 @@ export const UserCredentialsModal: React.FC<UserCredentialsModalProps> = ({
                   type="button"
                   onClick={() => void copyText('email', delivery.login_email!)}
                   className="p-1.5 rounded-lg text-slate-400 hover:text-[#0d3471] hover:bg-sky-50 cursor-pointer flex-shrink-0"
-                  title="Copiar correo"
+                  title="Copy email"
                 >
                   {copiedKey === 'email' ? (
                     <Check className="w-4 h-4 text-emerald-600" />
@@ -104,8 +104,8 @@ export const UserCredentialsModal: React.FC<UserCredentialsModalProps> = ({
               <div className="bg-white rounded-xl border border-slate-200 p-3 flex items-center justify-between gap-2">
                 <div className="min-w-0">
                   <p className="text-[11px] font-semibold text-slate-500">
-                    Contraseña inicial{' '}
-                    {delivery.password_auto_generated ? '(automática)' : ''}
+                    Initial password{' '}
+                    {delivery.password_auto_generated ? '(auto-generated)' : ''}
                   </p>
                   <p className="text-xs font-mono font-bold text-[#0d3471] truncate">
                     {delivery.initial_password}
@@ -117,7 +117,7 @@ export const UserCredentialsModal: React.FC<UserCredentialsModalProps> = ({
                     void copyText('password', delivery.initial_password!)
                   }
                   className="p-1.5 rounded-lg text-slate-400 hover:text-[#0d3471] hover:bg-sky-50 cursor-pointer flex-shrink-0"
-                  title="Copiar contraseña"
+                  title="Copy password"
                 >
                   {copiedKey === 'password' ? (
                     <Check className="w-4 h-4 text-emerald-600" />
@@ -132,7 +132,7 @@ export const UserCredentialsModal: React.FC<UserCredentialsModalProps> = ({
               <div className="bg-white rounded-xl border border-slate-200 p-3 flex items-center justify-between gap-2 sm:col-span-2">
                 <div className="min-w-0">
                   <p className="text-[11px] font-semibold text-slate-500">
-                    Código rápido de alumno
+                    Quick student access code
                   </p>
                   <p className="text-xs font-mono font-bold text-[#0d3471] truncate">
                     {delivery.student_access_code}
@@ -144,7 +144,7 @@ export const UserCredentialsModal: React.FC<UserCredentialsModalProps> = ({
                     void copyText('code', delivery.student_access_code!)
                   }
                   className="p-1.5 rounded-lg text-slate-400 hover:text-[#0d3471] hover:bg-sky-50 cursor-pointer flex-shrink-0"
-                  title="Copiar código"
+                  title="Copy code"
                 >
                   {copiedKey === 'code' ? (
                     <Check className="w-4 h-4 text-emerald-600" />
@@ -173,9 +173,7 @@ export const UserCredentialsModal: React.FC<UserCredentialsModalProps> = ({
                   )
                 }
               >
-                {copiedKey === 'msg'
-                  ? 'Mensaje copiado'
-                  : 'Copiar mensaje completo'}
+                {copiedKey === 'msg' ? 'Message copied' : 'Copy full message'}
               </Button>
             </div>
           )}
@@ -186,7 +184,7 @@ export const UserCredentialsModal: React.FC<UserCredentialsModalProps> = ({
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
                 <Mail className="w-4 h-4 text-[#0d3471]" />
-                Cuenta de padre/tutor creada ({inlineParent.full_name})
+                Parent/guardian account created ({inlineParent.full_name})
               </div>
               <span
                 className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
@@ -195,7 +193,7 @@ export const UserCredentialsModal: React.FC<UserCredentialsModalProps> = ({
                     : 'bg-amber-100 text-amber-800'
                 }`}
               >
-                {inlineParent.email_sent ? 'Email enviado' : 'Copia manual'}
+                {inlineParent.email_sent ? 'Email sent' : 'Manual copy'}
               </span>
             </div>
 
@@ -205,7 +203,7 @@ export const UserCredentialsModal: React.FC<UserCredentialsModalProps> = ({
               <div className="bg-white rounded-xl border border-slate-200 p-3 flex items-center justify-between gap-2">
                 <div className="min-w-0">
                   <p className="text-[11px] font-semibold text-slate-500">
-                    Correo del padre/tutor
+                    Parent/guardian email
                   </p>
                   <p className="text-xs font-mono font-bold text-slate-900 truncate">
                     {inlineParent.email}
@@ -215,7 +213,7 @@ export const UserCredentialsModal: React.FC<UserCredentialsModalProps> = ({
                   type="button"
                   onClick={() => void copyText('p-email', inlineParent.email)}
                   className="p-1.5 rounded-lg text-slate-400 hover:text-[#0d3471] hover:bg-sky-50 cursor-pointer flex-shrink-0"
-                  title="Copiar correo del padre"
+                  title="Copy parent email"
                 >
                   {copiedKey === 'p-email' ? (
                     <Check className="w-4 h-4 text-emerald-600" />
@@ -228,7 +226,7 @@ export const UserCredentialsModal: React.FC<UserCredentialsModalProps> = ({
               <div className="bg-white rounded-xl border border-slate-200 p-3 flex items-center justify-between gap-2">
                 <div className="min-w-0">
                   <p className="text-[11px] font-semibold text-slate-500">
-                    Contraseña inicial
+                    Initial password
                   </p>
                   <p className="text-xs font-mono font-bold text-[#0d3471] truncate">
                     {inlineParent.initial_password}
@@ -240,7 +238,7 @@ export const UserCredentialsModal: React.FC<UserCredentialsModalProps> = ({
                     void copyText('p-pw', inlineParent.initial_password)
                   }
                   className="p-1.5 rounded-lg text-slate-400 hover:text-[#0d3471] hover:bg-sky-50 cursor-pointer flex-shrink-0"
-                  title="Copiar contraseña del padre"
+                  title="Copy parent password"
                 >
                   {copiedKey === 'p-pw' ? (
                     <Check className="w-4 h-4 text-emerald-600" />
@@ -269,8 +267,8 @@ export const UserCredentialsModal: React.FC<UserCredentialsModalProps> = ({
                   }
                 >
                   {copiedKey === 'p-msg'
-                    ? 'Mensaje del padre copiado'
-                    : 'Copiar mensaje del padre'}
+                    ? 'Parent message copied'
+                    : 'Copy parent message'}
                 </Button>
               </div>
             )}
@@ -278,13 +276,13 @@ export const UserCredentialsModal: React.FC<UserCredentialsModalProps> = ({
         )}
 
         <p className="text-[11px] text-slate-500">
-          Por seguridad, la contraseña inicial solo se muestra en este momento y
-          nunca se almacena en texto plano.
+          For security, the initial password is only shown once now and is never
+          stored in plain text.
         </p>
 
         <div className="pt-2 border-t border-slate-100 flex justify-end">
           <Button type="button" variant="primary" size="sm" onClick={onClose}>
-            Entendido
+            Got it
           </Button>
         </div>
       </div>

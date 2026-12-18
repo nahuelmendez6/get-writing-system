@@ -56,7 +56,7 @@ export const CourseListPage: React.FC = () => {
       setError(
         err instanceof HomeworkApiError
           ? err.message
-          : 'No se pudo cargar el listado de cursos.',
+          : 'Could not load the courses list.',
       );
     } finally {
       setLoading(false);
@@ -105,18 +105,18 @@ export const CourseListPage: React.FC = () => {
       }
       showToast(
         nextActive ? 'success' : 'info',
-        nextActive ? 'Curso reactivado' : 'Curso deshabilitado',
+        nextActive ? 'Course reactivated' : 'Course disabled',
         nextActive
-          ? `El curso "${course.name}" vuelve a estar activo y visible.`
-          : `El curso "${course.name}" quedó deshabilitado y ya no aparecerá en la plataforma. Puedes consultarlo filtrando por Inactivos.`,
+          ? `Course "${course.name}" is active and visible again.`
+          : `Course "${course.name}" has been disabled and will no longer appear on the platform. You can view it by filtering for Inactive.`,
       );
     } catch (err) {
       showToast(
         'error',
-        'Error al actualizar curso',
+        'Error updating course',
         err instanceof HomeworkApiError
           ? err.message
-          : 'No se pudo cambiar el estado del curso.',
+          : 'Could not change the course status.',
       );
     } finally {
       setTogglingCourseId(null);
@@ -136,12 +136,12 @@ export const CourseListPage: React.FC = () => {
           </span>
           <div>
             <h1 className="text-xl sm:text-2xl font-bold text-slate-900">
-              {isAdmin ? 'Gestión de Cursos' : 'Mis Cursos'}
+              {isAdmin ? 'Course Management' : 'My Courses'}
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
               {isAdmin
-                ? 'Administra cursos, perfiles curriculares (GET 3), docentes asignados y matrículas.'
-                : 'Cursos asignados conectados a Deberes IA y seguimiento semanal.'}
+                ? 'Manage courses, curriculum profiles (GET 3), assigned teachers and enrolments.'
+                : 'Assigned courses connected to AI Homework and weekly tracking.'}
             </p>
           </div>
         </div>
@@ -153,7 +153,7 @@ export const CourseListPage: React.FC = () => {
             onClick={() => setIsCreateModalOpen(true)}
             icon={<Plus className="w-4 h-4" />}
           >
-            Nuevo curso
+            New course
           </Button>
         )}
       </div>
@@ -169,7 +169,7 @@ export const CourseListPage: React.FC = () => {
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Buscar por nombre, código, perfil o docente..."
+            placeholder="Search by name, code, profile or teacher..."
             className="w-full pl-9 pr-4 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0d3471] bg-slate-50 focus:bg-white"
           />
         </div>
@@ -177,13 +177,13 @@ export const CourseListPage: React.FC = () => {
           {isAdmin && (
             <div className="flex items-center gap-1.5">
               <span className="text-xs text-slate-400 font-semibold mr-1">
-                Estado:
+                Status:
               </span>
               {(
                 [
-                  { id: 'active', label: 'Activos' },
-                  { id: 'inactive', label: 'Inactivos' },
-                  { id: 'all', label: 'Todos' },
+                  { id: 'active', label: 'Active' },
+                  { id: 'inactive', label: 'Inactive' },
+                  { id: 'all', label: 'All' },
                 ] as const
               ).map((option) => (
                 <button
@@ -202,7 +202,8 @@ export const CourseListPage: React.FC = () => {
             </div>
           )}
           <span className="text-xs font-semibold text-slate-500">
-            {visibleCourses.length} curso{visibleCourses.length === 1 ? '' : 's'}
+            {visibleCourses.length} course
+            {visibleCourses.length === 1 ? '' : 's'}
           </span>
         </div>
       </div>
@@ -220,7 +221,7 @@ export const CourseListPage: React.FC = () => {
             onClick={() => void loadCourses()}
             icon={<RefreshCw className="w-3.5 h-3.5" />}
           >
-            Reintentar
+            Retry
           </Button>
         </div>
       )}
@@ -228,22 +229,22 @@ export const CourseListPage: React.FC = () => {
       {loading ? (
         <div className="bg-white rounded-2xl border border-slate-200/90 shadow-card p-12 flex flex-col items-center gap-3 text-slate-500">
           <LoadingSpinner size="md" />
-          <span className="text-xs font-medium">Cargando cursos...</span>
+          <span className="text-xs font-medium">Loading courses...</span>
         </div>
       ) : visibleCourses.length === 0 ? (
         <div className="text-center py-12 bg-white rounded-2xl border border-slate-200/90 shadow-card space-y-2">
           <BookOpen className="w-10 h-10 text-slate-300 mx-auto" />
           <h3 className="text-sm font-semibold text-slate-700">
             {isAdmin && statusFilter === 'inactive'
-              ? 'No hay cursos inactivos'
-              : 'No hay cursos disponibles'}
+              ? 'No inactive courses'
+              : 'No courses available'}
           </h3>
           <p className="text-xs text-slate-400">
             {isAdmin
               ? statusFilter === 'inactive'
-                ? 'Los cursos que deshabilites aparecerán en esta sección.'
-                : 'Crea un curso y asígnalo a un perfil curricular para empezar.'
-              : 'Aún no tienes cursos asignados en tu cuenta.'}
+                ? 'Courses you disable will appear in this section.'
+                : 'Create a course and assign a curriculum profile to get started.'
+              : 'No courses have been assigned to your account yet.'}
           </p>
         </div>
       ) : (
@@ -269,12 +270,12 @@ export const CourseListPage: React.FC = () => {
                       </span>
                     ) : (
                       <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200">
-                        Sin currículo
+                        No curriculum
                       </span>
                     )}
                     {!course.is_active && (
                       <span className="text-[11px] font-bold uppercase px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-300">
-                        Inactivo
+                        Inactive
                       </span>
                     )}
                   </div>
@@ -292,24 +293,23 @@ export const CourseListPage: React.FC = () => {
                   </h3>
                 </Link>
                 <p className="text-xs text-slate-500 mt-1">
-                  Periodo {course.academic_period}
+                  Academic period {course.academic_period}
                 </p>
 
                 <div className="mt-4 p-3 rounded-xl bg-slate-50/90 border border-slate-200/70 space-y-2 text-xs text-slate-600">
                   <div className="flex items-center gap-2">
                     <GraduationCap className="w-4 h-4 text-[#0d3471] flex-shrink-0" />
                     <span className="truncate">
-                      <strong>Docente:</strong>{' '}
+                      <strong>Teacher:</strong>{' '}
                       {course.teachers.length > 0
                         ? course.teachers.map((t) => t.full_name).join(', ')
-                        : 'Sin asignar'}
+                        : 'Unassigned'}
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
                     <Users className="w-4 h-4 text-sky-600 flex-shrink-0" />
                     <span>
-                      <strong>{course.student_count}</strong> alumno
-                      {course.student_count === 1 ? '' : 's'} matriculado
+                      <strong>{course.student_count}</strong> enrolled student
                       {course.student_count === 1 ? '' : 's'}
                     </span>
                   </div>
@@ -329,9 +329,9 @@ export const CourseListPage: React.FC = () => {
                     <FolderOpen className="w-3.5 h-3.5" />
                     {isAdmin
                       ? course.curriculum_profile_id
-                        ? 'Abrir curso y currículo'
-                        : 'Abrir curso y cargar booklets'
-                      : 'Ver detalle y currículo'}
+                        ? 'Open course & curriculum'
+                        : 'Open course & upload booklets'
+                      : 'View details & curriculum'}
                   </Link>
                 )}
                 {(isAdmin || role === 'teacher') && course.is_active && (
@@ -341,14 +341,14 @@ export const CourseListPage: React.FC = () => {
                       className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex-1"
                     >
                       <ClipboardCheck className="w-3.5 h-3.5 text-[#0d3471]" />
-                      Deberes IA
+                      AI Homework
                     </Link>
                     <Link
                       to="/homework/dashboard"
                       className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0d3471] text-white text-xs font-semibold hover:bg-[#092654] flex-1"
                     >
                       <BarChart3 className="w-3.5 h-3.5" />
-                      Seguimiento
+                      Tracking
                     </Link>
                   </>
                 )}
@@ -360,7 +360,7 @@ export const CourseListPage: React.FC = () => {
                       className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-[#0d3471] hover:bg-sky-50 transition-colors cursor-pointer"
                     >
                       <UserPlus className="w-3.5 h-3.5" />
-                      Gestionar docentes y alumnos
+                      Manage teachers & students
                     </button>
                     <button
                       type="button"
@@ -376,15 +376,15 @@ export const CourseListPage: React.FC = () => {
                         <>
                           <EyeOff className="w-3.5 h-3.5" />
                           {togglingCourseId === course.id
-                            ? 'Deshabilitando...'
-                            : 'Deshabilitar curso'}
+                            ? 'Disabling...'
+                            : 'Disable course'}
                         </>
                       ) : (
                         <>
                           <RotateCcw className="w-3.5 h-3.5" />
                           {togglingCourseId === course.id
-                            ? 'Reactivando...'
-                            : 'Reactivar curso'}
+                            ? 'Reactivating...'
+                            : 'Reactivate course'}
                         </>
                       )}
                     </button>

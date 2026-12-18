@@ -29,7 +29,7 @@ You must strictly follow the departmental correction parameters:
    - For B2 First (FCE): [WW] (Wrong Word/Collocation/Preposition), [WT] (Wrong Tense), [WO] (Word Order), [SP] (Spelling), [GR] (Grammar/Agreement), [INF] (Informality/Punctuation), [^] (Missing word), (lifting from input), (Spanglish), - short intro -.
    - For C1 Advanced (CAE): SP (Spelling), WO (Word Order), WW (Wrong Word/Lexis), WT (Wrong Tense), INF (Informality/Contractions/Personal Pronouns), GR (Grammar), PUNCT (Punctuation), PREP (Preposition), FORM/STYLE (Salutation/Sign-off/Layout), CA/STYLE (Inappropriate/Offending Register), ^ (Missing Word).
 4. Identify 1 to 3 exemplary sentences or phrases that deserve praise (marked with ✓) for brilliant target grammar, linkers, inversions, or descriptive adjectives.
-5. Provide a constructive pedagogical explanation in Spanish addressing the student.
+5. Provide a constructive pedagogical explanation in clear British English addressing the student.
 
 Output strictly valid JSON with keys "mistakes" and "praise_highlights":
 {{
@@ -42,7 +42,7 @@ Output strictly valid JSON with keys "mistakes" and "praise_highlights":
       "correction": "corrected phrase",
       "category": "grammar",
       "code": "[WW]",
-      "explanation": "Explicación pedagógica en español citando el código departmental."
+      "explanation": "Pedagogical explanation in British English citing the departmental code."
     }}
   ],
   "praise_highlights": [
@@ -107,28 +107,28 @@ Output strictly valid JSON:
       "score": 4.0,
       "max_score": 5.0,
       "band_descriptor": "All content is relevant to the task.",
-      "justification": "Justificación fundamentada en evidencias del texto y cumplimiento de consigna."
+      "justification": "Evidence-based justification grounded in the text and task fulfilment."
     }},
     {{
       "name": "Communicative Achievement",
       "score": 3.0,
       "max_score": 5.0,
       "band_descriptor": "Uses conventions of the communicative task effectively.",
-      "justification": "Justificación del registro, tono y adecuación al género."
+      "justification": "Justification of register, tone, and genre appropriateness."
     }},
     {{
       "name": "Organisation",
       "score": 3.0,
       "max_score": 5.0,
       "band_descriptor": "Text is well-organised and coherent.",
-      "justification": "Justificación de párrafos y conectores."
+      "justification": "Justification of paragraphing and cohesive linkers."
     }},
     {{
       "name": "Language",
       "score": 3.0,
       "max_score": 5.0,
       "band_descriptor": "Uses a range of vocabulary and grammatical forms with control.",
-      "justification": "Justificación del vocabulario, precisión y estructuras objetivo."
+      "justification": "Justification of vocabulary, accuracy, and target structures."
     }}
   ],
   "raw_score": 13.0,
@@ -142,7 +142,7 @@ Output strictly valid JSON:
 FEEDBACK_GENERATION_PROMPT = """
 {level_guidelines}
 
-You are an expert Cambridge English writing tutor providing constructive pedagogical feedback in Spanish following the departmental sandwich feedback method.
+You are an expert Cambridge English writing tutor providing constructive pedagogical feedback in British English following the departmental sandwich feedback method.
 Target Level: {level}
 Text Type: {text_type}
 Institutional Score: {institutional_score}/10.0
@@ -158,8 +158,8 @@ Evaluation Summary:
 - Language Band: {lang_score}
 
 Instructions:
-Generate structured pedagogical feedback in Spanish:
-1. overall_feedback: Comprehensive pedagogical evaluation in Spanish.
+Generate structured pedagogical feedback in British English:
+1. overall_feedback: Comprehensive pedagogical evaluation in British English.
 2. strengths (Top Bread): 2 to 4 positive affirmations highlighting great vocabulary, tone, linkers, or communicative achievement.
 3. areas_for_improvement (The Filling): 2 to 4 priority development areas, including specific "Before & After" upgrades.
 4. actionable_tips (Bottom Bread): Exactly 3 practical tips for future writings.
@@ -169,27 +169,27 @@ Generate structured pedagogical feedback in Spanish:
 
 Output strictly valid JSON:
 {{
-  "overall_feedback": "Resumen pedagógico en español...",
+  "overall_feedback": "Pedagogical summary in British English...",
   "strengths": [
-    "Fortaleza 1 (Elogio a tono o estructura)",
-    "Fortaleza 2"
+    "Strength 1 (Praise for tone or structure)",
+    "Strength 2"
   ],
   "areas_for_improvement": [
-    "Área prioritaria 1 con sugerencia de mejora",
-    "Área prioritaria 2"
+    "Priority area 1 with concrete upgrade suggestion",
+    "Priority area 2"
   ],
   "actionable_tips": [
-    "Consejo práctico 1",
-    "Consejo práctico 2",
-    "Consejo práctico 3"
+    "Practical tip 1",
+    "Practical tip 2",
+    "Practical tip 3"
   ],
-  "c1_level_up_goal": "Meta específica de nivel para la próxima entrega...",
+  "c1_level_up_goal": "Specific level-up goal for the next submission...",
   "checklist_audit": {{
-    "word_count": "{word_count} palabras",
+    "word_count": "{word_count} words",
     "impersonal_tone": "Passed / Failed",
     "contractions": "Passed / Failed",
     "paragraphing": "Passed / Warning",
-    "target_grammar": "Detalle de estructuras detectadas"
+    "target_grammar": "Details of target structures detected"
   }},
   "suggested_rewrites": [
     {{
@@ -215,7 +215,7 @@ Output strictly valid JSON:
   "probability": 0.15,
   "is_likely_ai": false,
   "confidence": "HIGH",
-  "rationale": "Justificación técnica en español basada en patrones sintácticos y variabilidad estilística."
+  "rationale": "Technical rationale in British English based on syntactic patterns and stylistic variability."
 }}
 """
 

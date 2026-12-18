@@ -90,7 +90,7 @@ def test_document_extractor_detects_scanned_pdf_pages() -> None:
     assert batch.summary.total_files == 1
     assert batch.summary.total_pages == 2
     assert batch.summary.suspected_scanned_pages == {"scanned_booklet.pdf": [1, 2]}
-    assert any("escaneadas" in w.lower() for w in batch.warnings)
+    assert any("scanned" in w.lower() for w in batch.warnings)
 
 
 def test_document_extractor_docx_tables_and_teacher_guide_pii_redaction() -> None:
@@ -311,12 +311,12 @@ def test_pedagogical_audit_flags_americanisms_missing_examples_and_large_units()
             ],
         }
     )
-    warnings = audit_curriculum_pedagogy(seed, ["Página 3 escaneada"])
+    warnings = audit_curriculum_pedagogy(seed, ["Page 3 scanned"])
     joined = "\n".join(warnings).lower()
-    assert "página 3 escaneada" in joined
-    assert "americanismos" in joined
+    assert "page 3 scanned" in joined
+    assert "americanism" in joined
     assert "few_shot_examples" in joined
-    assert "11 ítems" in joined
+    assert "11 items" in joined
 
 
 @pytest.mark.asyncio

@@ -26,62 +26,62 @@ export interface TutorialStep {
 const STAFF_HOMEWORK_FLOW_STEPS: TutorialStep[] = [
   {
     id: 'staff-hw-nav',
-    chapter: '2. Deberes IA (Checklist)',
-    title: 'Módulo "Deberes IA": punto de partida semanal o diario',
+    chapter: '2. AI Homework (Weekly Checklist)',
+    title: '"AI Homework" module: weekly or daily starting point',
     description:
-      'Desde aquí registras lo trabajado en clase (día a día o la semana completa) para que el sistema genere automáticamente los packs personalizados de cada alumno según su banda pedagógica.',
+      'From here, you log what was covered in class (day by day or for the entire week) so the system automatically generates personalised homework packs for each student according to their pedagogical band.',
     highlights: [
       {
-        label: 'Seguimiento y Familias',
+        label: 'Tracking & Families',
         detail:
-          'Atajo directo al panel de control del curso para revisar progreso, editar ejercicios y enviar resúmenes.',
+          'Direct shortcut to the course dashboard to review progress, edit exercises, and send family summaries.',
       },
       {
-        label: 'Bandas del curso',
+        label: 'Course Bands',
         detail:
-          'Abre el panel privado con los niveles internos Support, Core y Plus de cada alumno.',
+          'Opens the private panel showing each student\'s internal Support, Core, and Plus levels.',
       },
     ],
     selector: '[data-tour="nav-homework"]',
     route: '/homework',
-    routeLabel: 'Abrir Deberes IA',
+    routeLabel: 'Open AI Homework',
     autoNavigate: true,
     requiresSidebar: true,
   },
   {
     id: 'staff-hw-bands',
-    chapter: '2. Deberes IA (Checklist)',
-    title: 'Botón "Bandas del curso" (uso interno privado)',
+    chapter: '2. AI Homework (Weekly Checklist)',
+    title: '"Course Bands" button (private internal use)',
     description:
-      'Asigna a cada alumno su banda pedagógica (Support, Core o Plus). La IA adapta automáticamente la dificultad, las ayudas y los arquetipos de cada pack a esta banda.',
+      'Assign each student their pedagogical band (Support, Core, or Plus). The AI automatically adapts the difficulty, hints, and exercise archetypes of each pack to this band.',
     highlights: [
       {
         label: 'Support / Core / Plus',
         detail:
-          'Se guarda al instante con un clic. Cambia el andamiaje sin etiquetar ni mostrar jamás la banda al alumno o la familia.',
+          'Saved instantly with a single click. Adjusts scaffolding without ever labelling or showing the band to the student or family.',
       },
     ],
-    tip: 'Revisa las bandas al inicio del trimestre o cuando detectes que un alumno necesita más apoyo o mayor reto.',
+    tip: 'Review bands at the start of term or whenever you notice a student needs extra support or a greater challenge.',
     selector: '[data-tour="hw-bands-btn"]',
     route: '/homework',
     autoNavigate: true,
   },
   {
     id: 'staff-hw-selectors',
-    chapter: '2. Deberes IA (Checklist)',
-    title: 'Selector de Curso, Nivel Curricular y Semana Activa',
+    chapter: '2. AI Homework (Weekly Checklist)',
+    title: 'Course, Curriculum Level, and Active Week Selector',
     description:
-      'Elige el grupo con el que vas a trabajar y la semana objetivo. El calendario ajusta automáticamente cualquier fecha que selecciones al lunes de esa semana.',
+      'Choose the group you are working with and the target week. The calendar automatically aligns any date you pick to the Monday of that week.',
     highlights: [
       {
-        label: 'Curso / Nivel curricular',
+        label: 'Course / Curriculum level',
         detail:
-          'Al cambiar de curso se carga su perfil curricular asignado y el historial de semanas ya vistas.',
+          'Switching courses loads its assigned curriculum profile along with the history of previously covered weeks.',
       },
       {
-        label: '← / Esta semana / → / Calendario',
+        label: '← / This week / → / Calendar',
         detail:
-          'Navega entre semanas pasadas, la semana actual o prepara semanas futuras en borrador.',
+          'Navigate across past weeks, the current week, or prepare upcoming weeks in draft.',
       },
     ],
     selector: '[data-tour="hw-selectors"]',
@@ -90,53 +90,53 @@ const STAFF_HOMEWORK_FLOW_STEPS: TutorialStep[] = [
   },
   {
     id: 'staff-hw-scope-bar',
-    chapter: '2. Deberes IA (Checklist)',
-    title: 'Flexibilidad total: Toda la semana o Día a día (L–V)',
+    chapter: '2. AI Homework (Weekly Checklist)',
+    title: 'Total flexibility: Full week or Day by day (Mon–Fri)',
     description:
-      'Puedes trabajar exactamente como prefieras: marcar y publicar la semana completa de una vez, o ir marcando y publicando los temas vistos cada día según avanzas en clase.',
+      'Work however suits you best: tick and publish the entire week at once, or tick and publish the topics covered each day as you progress in class.',
     highlights: [
       {
-        label: 'Toda la semana',
+        label: 'Full week',
         detail:
-          'Los contenidos marcados aquí aplican a todos los días (L–V) y puedes publicarlos todos juntos con un clic.',
+          'Topics ticked here apply to all days (Mon–Fri) and can be published together in a single click.',
       },
       {
-        label: 'Lunes · Martes · Miércoles · Jueves',
+        label: 'Monday · Tuesday · Wednesday · Thursday',
         detail:
-          'Marca contenidos específicos para cada día y publícalo de forma independiente; los días no publicados quedan bloqueados para el alumno hasta que tú los liberes.',
+          'Tick specific topics for each day and publish them independently; unpublished days remain locked for the student until you release them.',
       },
       {
-        label: 'Viernes ★ (Mini-Quiz)',
+        label: 'Friday ★ (Mini-Quiz)',
         detail:
-          'Integra automáticamente todos los contenidos trabajados durante la semana para evaluar el dominio real.',
+          'Automatically combines all topics covered during the week to assess genuine mastery.',
       },
     ],
-    tip: 'Incluso si empezaste publicando Lunes y Miércoles sueltos, luego puedes pulsar "Publicar resto de la semana" en cualquier momento.',
+    tip: 'Even if you started by publishing Monday and Wednesday separately, you can click "Publish rest of the week" at any time.',
     selector: '[data-tour="hw-scope-bar"]',
     route: '/homework',
     autoNavigate: true,
   },
   {
     id: 'staff-hw-filters',
-    chapter: '2. Deberes IA (Checklist)',
-    title: 'Buscador instantáneo, Trimestres, Festividades y Summer',
+    chapter: '2. AI Homework (Weekly Checklist)',
+    title: 'Instant Search, Terms, Holidays, and Summer',
     description:
-      'Encuentra cualquier tema en segundos y gestiona tanto el temario regular como planes especiales de Navidad, Pascua o Verano.',
+      'Find any topic in seconds and manage both the regular syllabus and special plans for Christmas, Easter, or Summer.',
     highlights: [
       {
-        label: 'Buscador instantáneo',
+        label: 'Instant search',
         detail:
-          'Filtra en tiempo real por título, código (ej. BM1), vocabulario o gramática (ej. mustn\'t).',
+          'Filters in real time by title, code (e.g. BM1), vocabulary, or grammar (e.g. mustn\'t).',
       },
       {
-        label: 'T1 / T2 / T3 / Summer y tabs anidadas de festividades',
+        label: 'T1 / T2 / T3 / Summer & nested holiday tabs',
         detail:
-          'Cada trimestre agrupa automáticamente sus festividades en subpestañas anidadas específicas (ej. Halloween y Christmas en T1, Carnival y Easter en T2, o cualquier otra festividad detectada en tus archivos). En Summer puedes seleccionar un resumen anual y habilitarlo incluso para alumnos pre-matriculados.',
+          'Each term automatically groups its holidays into dedicated nested sub-tabs (e.g. Halloween and Christmas in T1, Carnival and Easter in T2, or any other holiday detected in your files). Under Summer, you can select an annual summary and even enable it for pre-enrolled students.',
       },
       {
-        label: 'Libro / Bridging / Phonics / Expandir-Colapsar',
+        label: 'Book / Bridging / Phonics / Expand–Collapse',
         detail:
-          'Cada unidad incluye el botón "Marcar unidad" y muestra una etiqueta verde "Ya visto en semana X" para evitar repeticiones accidentales.',
+          'Each unit includes a "Select unit" button and displays a green "Covered in week X" tag to avoid accidental repetition.',
       },
     ],
     selector: '[data-tour="hw-filters"]',
@@ -145,30 +145,30 @@ const STAFF_HOMEWORK_FLOW_STEPS: TutorialStep[] = [
   },
   {
     id: 'staff-hw-summary',
-    chapter: '2. Deberes IA (Checklist)',
-    title: 'Panel de Resumen, Notas, Publicación y Acceso a Ejercicios',
+    chapter: '2. AI Homework (Weekly Checklist)',
+    title: 'Summary Panel, Notes, Publishing, and Exercise Access',
     description:
-      'Desde la columna derecha revisas tu selección, das indicaciones pedagógicas a la IA, guardas borradores y publicas los deberes.',
+      'From the right-hand column, review your selection, give pedagogical guidance to the AI, save drafts, and publish homework.',
     highlights: [
       {
-        label: 'Foco o nota (semanal o del día)',
+        label: 'Focus or note (weekly or daily)',
         detail:
-          'Escribe errores frecuentes observados en clase; la IA tendrá en cuenta esta indicación al crear los ejercicios.',
+          'Note common mistakes observed in class; the AI will take this guidance into account when generating exercises.',
       },
       {
-        label: 'Guardar borrador / Guardar cambios',
+        label: 'Save draft / Save changes',
         detail:
-          'Guarda tu selección y notas sin publicar todavía (o actualiza un parte ya publicado).',
+          'Saves your selection and notes without publishing yet (or updates an already published log).',
       },
       {
-        label: 'Publicar [Día] / Publicar deberes de la semana',
+        label: 'Publish [Day] / Publish weekly homework',
         detail:
-          'Abre el resumen de confirmación y dispara la generación automática de los packs personalizados.',
+          'Opens the confirmation summary and triggers automatic generation of personalised packs.',
       },
       {
-        label: 'Ver y editar ejercicios generados',
+        label: 'View & edit generated exercises',
         detail:
-          'Aparece en cuanto hay al menos un día publicado para saltar directamente a revisar y editar cada pregunta.',
+          'Appears as soon as at least one day is published, letting you jump straight in to review and edit each question.',
       },
     ],
     selector: '[data-tour="hw-summary-panel"]',
@@ -180,27 +180,27 @@ const STAFF_HOMEWORK_FLOW_STEPS: TutorialStep[] = [
 const STAFF_MONITORING_FLOW_STEPS: TutorialStep[] = [
   {
     id: 'staff-dash-nav',
-    chapter: '3. Seguimiento y Edición',
-    title: 'Seguimiento Semanal, Ejercicios y Familias',
+    chapter: '3. Tracking & Editing',
+    title: 'Tracking & Families, Exercises, and Weekly Overview',
     description:
-      'Este panel centraliza la supervisión del grupo: alertas tempranas, cumplimiento diario, edición de ejercicios generados, Vista Espejo por alumno, resúmenes familiares y mensajería.',
+      'This dashboard centralises group oversight: early alerts, daily completion, editing generated exercises, per-student Mirror View, family summaries, and messaging.',
     selector: '[data-tour="nav-homework-dashboard"]',
     route: '/homework/dashboard',
-    routeLabel: 'Ir a Seguimiento',
+    routeLabel: 'Go to Tracking & Families',
     autoNavigate: true,
     requiresSidebar: true,
   },
   {
     id: 'staff-dash-alerts',
-    chapter: '3. Seguimiento y Edición',
-    title: 'Alertas Pedagógicas Activas',
+    chapter: '3. Tracking & Editing',
+    title: 'Active Pedagogical Alerts',
     description:
-      'El sistema evalúa automáticamente el rendimiento a mitad y final de semana para avisarte de alumnos inactivos o conceptos donde falla más del 40% de la clase.',
+      'The system automatically evaluates mid-week and end-of-week performance to warn you about inactive students or concepts where more than 40% of the class is struggling.',
     highlights: [
       {
-        label: 'Marcar como vista',
+        label: 'Mark as seen',
         detail:
-          'Registra que ya atendiste la alerta y la retira de la bandeja activa manteniendo la trazabilidad.',
+          'Logs that you have addressed the alert and removes it from the active tray while keeping full traceability.',
       },
     ],
     selector: '[data-tour="dash-alerts"]',
@@ -209,30 +209,30 @@ const STAFF_MONITORING_FLOW_STEPS: TutorialStep[] = [
   },
   {
     id: 'staff-dash-matrix',
-    chapter: '3. Seguimiento y Edición',
-    title: 'Pestaña "Matriz semanal" y acciones por alumno',
+    chapter: '3. Tracking & Editing',
+    title: '"Weekly Matrix" tab and per-student actions',
     description:
-      'Visualiza de un vistazo qué días (L–J) completó cada estudiante, su nota en el Quiz del viernes, su racha y su banda privada, con 4 acciones directas por fila:',
+      'See at a glance which days (Mon–Thu) each student has completed, their Friday Mini-Quiz score, streak, and private band, with 4 direct actions per row:',
     highlights: [
       {
-        label: 'Copiar enlace semanal',
+        label: 'Copy weekly link',
         detail:
-          'Genera y copia el enlace mágico sin contraseña (/hw/...) para enviarlo a familias o alumnos de primaria.',
+          'Generates and copies a passwordless magic link (/hw/...) to send to families or primary-age students.',
       },
       {
-        label: 'Mensaje',
+        label: 'Message',
         detail:
-          'Abre el hilo de comunicación directa con la familia de ese estudiante.',
+          'Opens the direct messaging thread with that student\'s family.',
       },
       {
-        label: 'Refuerzo',
+        label: 'Reinforcement',
         detail:
-          'Crea y envía un mini-pack personalizado (1–8 ejercicios) sobre 1 a 5 temas concretos con una nota de ánimo.',
+          'Creates and sends a personalised mini-pack (1–8 exercises) covering 1 to 5 specific topics with an encouraging note.',
       },
       {
-        label: 'Vista Espejo',
+        label: 'Mirror View',
         detail:
-          'Abre el panel lateral con los ejercicios exactos, intentos 1 y 2, pistas usadas, tiempos (<2s alerta inercia), semáforo SRS y botón para editar ese pack.',
+          'Opens the side panel with the exact exercises, attempts 1 and 2, hints used, timings (<2s rushing alert), SRS traffic light, and a button to edit that pack.',
       },
     ],
     selector: '[data-tour="dash-tabs"]',
@@ -241,43 +241,43 @@ const STAFF_MONITORING_FLOW_STEPS: TutorialStep[] = [
   },
   {
     id: 'staff-dash-packs',
-    chapter: '3. Seguimiento y Edición',
-    title: 'Pestaña "Ejercicios generados": ver y editar cada pregunta',
+    chapter: '3. Tracking & Editing',
+    title: '"Generated Exercises" tab: review and edit every question',
     description:
-      'Revisa todos los packs creados por la IA filtrando por día (L–V) y banda (Support / Core / Plus). Verás enunciados, opciones con la respuesta correcta marcada, pistas y explicaciones.',
+      'Review all AI-generated packs filtered by day (Mon–Fri) and band (Support / Core / Plus). Inspect prompts, options with the correct answer highlighted, hints, and explanations.',
     highlights: [
       {
-        label: 'Editar ejercicios',
+        label: 'Edit exercises',
         detail:
-          'Abre el editor visual completo para los 7 tipos de ejercicio (opción múltiple, diálogo, huecos, ordenar palabras, cajas A/B, cloze y phonics). Permite modificar textos, soluciones, reordenar, añadir o quitar preguntas y editar en JSON.',
+          'Opens the full visual editor for all 7 exercise types (multiple choice, dialogue, gap-fill, word ordering, A/B boxes, cloze, and phonics). Edit wording, answers, reorder, add or remove questions, or edit raw JSON.',
       },
       {
-        label: 'Aplicar a toda la banda del día',
+        label: 'Apply to entire band for this day',
         detail:
-          'Al guardar, propaga tu edición en un clic a todos los alumnos de esa misma banda y día que aún no hayan empezado el pack (los completados se protegen automáticamente).',
+          'When saving, propagates your edit in one click to every student in the same band and day who has not started the pack yet (completed packs are automatically protected).',
       },
     ],
-    tip: 'También puedes abrir el editor desde la Vista Espejo de un alumno concreto si solo quieres ajustar el pack de ese estudiante.',
+    tip: 'You can also launch the editor from an individual student\'s Mirror View if you only want to adjust that specific student\'s pack.',
     selector: '[data-tour="dash-tab-packs"]',
     route: '/homework/dashboard',
     autoNavigate: true,
   },
   {
     id: 'staff-dash-families-comms',
-    chapter: '3. Seguimiento y Edición',
-    title: 'Resúmenes para Familias y Comunicaciones',
+    chapter: '3. Tracking & Editing',
+    title: 'Family Summaries & Communications',
     description:
-      'Cierra el círculo con las familias cada semana con informes claros en español (sin jerga ni bandas internas) y mensajería privada.',
+      'Close the loop with families every week using clear, parent-friendly reports (free of jargon or internal bands) and private messaging.',
     highlights: [
       {
-        label: 'Resúmenes para familias',
+        label: 'Family summaries',
         detail:
-          'Edita cualquiera de los 4 bloques, aprueba el informe, envíalo por correo (SMTP), copia el texto listo para WhatsApp o abre el enlace móvil (/family-report) y comprueba cuántas veces lo abrieron.',
+          'Edit any of the 4 sections, approve the report, send it by email (SMTP), copy WhatsApp-ready text, or open the mobile link (/family-report) and track how many times it was opened.',
       },
       {
-        label: 'Comunicaciones',
+        label: 'Communications',
         detail:
-          'Chat bidireccional organizado por curso y alumno para resolver dudas con padres/tutores sin compartir teléfonos personales.',
+          'Two-way chat organised by course and student to answer questions from parents/guardians without sharing personal phone numbers.',
       },
     ],
     selector: '[data-tour="dash-tab-families"]',
@@ -289,32 +289,32 @@ const STAFF_MONITORING_FLOW_STEPS: TutorialStep[] = [
 const STAFF_CURRICULUM_FLOW_STEPS: TutorialStep[] = [
   {
     id: 'staff-curr-nav',
-    chapter: '4. Currículos y Booklets',
-    title: 'Catálogo de Currículos y Booklets (Admin y Docentes)',
+    chapter: '4. Curriculum & Booklets',
+    title: 'Curriculum & Booklets Catalogue (Admins & Teachers)',
     description:
-      'Tanto Dirección como el profesorado pueden subir planificaciones, booklets, módulos Bridging y guías docentes para construir o actualizar currículos con IA, e incluso editarlos a mano tras publicarlos.',
+      'Both leadership and teachers can upload syllabuses, booklets, Bridging modules, and teacher guides to build or update curricula with AI—and edit them manually after publishing.',
     selector: '[data-tour="nav-curriculum"]',
     route: '/curriculum',
-    routeLabel: 'Abrir Currículos',
+    routeLabel: 'Open Curriculum',
     autoNavigate: true,
     requiresSidebar: true,
   },
   {
     id: 'staff-curr-actions',
-    chapter: '4. Currículos y Booklets',
-    title: 'Subir archivos con IA o Importar JSON',
+    chapter: '4. Curriculum & Booklets',
+    title: 'Upload Files with AI or Import JSON',
     description:
-      'Dos caminos rápidos para incorporar un nuevo temario o ampliar uno existente:',
+      'Two fast ways to add a new syllabus or expand an existing one:',
     highlights: [
       {
-        label: 'Cargar Booklet / Planificación con IA',
+        label: 'Upload Booklet / Syllabus with AI',
         detail:
-          'Sube de 1 a 10 archivos (.pdf, .docx, .txt, .md). La IA extrae unidades, ítems, vocabulario, trampas y scaffolding bajo privacidad ZDR (los archivos temporales se borran al terminar) y te abre un borrador editable antes de publicar.',
+          'Upload 1 to 10 files (.pdf, .docx, .txt, .md). The AI extracts units, items, vocabulary, pitfalls, and scaffolding under ZDR privacy (temporary files are deleted upon completion) and opens an editable draft before publishing.',
       },
       {
-        label: 'Importar JSON',
+        label: 'Import JSON',
         detail:
-          'Carga un archivo JSON validando primero con "Dry-Run" (vista previa de cambios) antes de guardar en la base de datos.',
+          'Load a JSON file, validating first with "Dry-Run" (change preview) before saving to the database.',
       },
     ],
     selector: '[data-tour="curr-actions"]',
@@ -323,25 +323,25 @@ const STAFF_CURRICULUM_FLOW_STEPS: TutorialStep[] = [
   },
   {
     id: 'staff-curr-profiles',
-    chapter: '4. Currículos y Booklets',
-    title: 'Editar a mano un currículo ya publicado',
+    chapter: '4. Curriculum & Booklets',
+    title: 'Manually edit a published curriculum',
     description:
-      'Cada perfil curricular publicado cuenta con tres botones de gestión directa:',
+      'Each published curriculum profile comes with three direct management buttons:',
     highlights: [
       {
-        label: 'Editar a mano',
+        label: 'Edit manually',
         detail:
-          'Abre el editor visual (y JSON avanzado) para modificar configuración del perfil, añadir/reordenar/editar unidades, ítems, vocabulario, estructuras, errores frecuentes y scaffolding. Los ítems con historial se muestran con candado "En uso" (editables, pero protegidos contra borrado).',
+          'Opens the visual editor (plus advanced JSON) to modify profile settings and add, reorder, or edit units, items, vocabulary, structures, common errors, and scaffolding. Items with history show an "In use" lock (editable, yet protected against deletion).',
       },
       {
-        label: 'Actualizar con archivos (IA)',
+        label: 'Update with files (AI)',
         detail:
-          'Sube nuevos documentos para enriquecer el currículo preservando los códigos ya existentes.',
+          'Upload new documents to enrich the curriculum whilst preserving all existing item codes.',
       },
       {
-        label: 'Exportar JSON',
+        label: 'Export JSON',
         detail:
-          'Descarga el temario completo en formato estructurado para respaldo o reutilización.',
+          'Downloads the complete syllabus in structured format for backup or reuse.',
       },
     ],
     selector: '[data-tour="curr-profiles"]',
@@ -350,15 +350,15 @@ const STAFF_CURRICULUM_FLOW_STEPS: TutorialStep[] = [
   },
   {
     id: 'staff-curr-jobs',
-    chapter: '4. Currículos y Booklets',
-    title: 'Importaciones recientes y revisión de borradores',
+    chapter: '4. Curriculum & Booklets',
+    title: 'Recent imports and draft review',
     description:
-      'Aquí queda el historial de todas las cargas con IA para retomar cualquier borrador en cualquier momento.',
+      'Keeps a full history of AI uploads so you can resume reviewing any draft at any time.',
     highlights: [
       {
-        label: 'Ver progreso / Revisar borrador / Ver detalle',
+        label: 'View progress / Review draft / View details',
         detail:
-          'Sigue el procesamiento en tiempo real, corrige unidades o ítems en el editor visual del borrador y pulsa "Publicar currículo en la plataforma" cuando esté listo.',
+          'Track processing in real time, refine units or items in the visual draft editor, and click "Publish curriculum to platform" when ready.',
       },
     ],
     selector: '[data-tour="curr-jobs"]',
@@ -374,74 +374,74 @@ const STAFF_CURRICULUM_FLOW_STEPS: TutorialStep[] = [
 const TEACHER_STEPS: TutorialStep[] = [
   {
     id: 'teacher-welcome',
-    chapter: '1. Flujo general',
-    title: '¡Bienvenido/a a Get Idiomas (Get 10)!',
+    chapter: '1. General Workflow',
+    title: 'Welcome to Get Idiomas (Get 10)!',
     description:
-      'Esta guía interactiva recorre todas las pantallas y botones que usarás como docente. El flujo completo es muy sencillo:',
+      'This interactive guide walks you through every screen and button you will use as a teacher. The end-to-end workflow is straightforward:',
     highlights: [
       {
-        label: 'Paso 1 · Currículo y Curso',
+        label: 'Step 1 · Curriculum & Courses',
         detail:
-          'Asegúrate de que tu curso tiene currículo asignado (puedes subir archivos con IA o editarlo a mano).',
+          'Make sure your course has an assigned curriculum (you can upload files with AI or edit it manually).',
       },
       {
-        label: 'Paso 2 · Deberes IA (Día o Semana)',
+        label: 'Step 2 · AI Homework (Daily or Weekly)',
         detail:
-          'Marca los temas vistos en clase (por días sueltos o semana completa) y pulsa Publicar.',
+          'Tick the topics covered in class (individual days or full week) and click Publish.',
       },
       {
-        label: 'Paso 3 · Revisar / Editar ejercicios',
+        label: 'Step 3 · Review / Edit exercises',
         detail:
-          'Revisa las preguntas generadas por la IA y ajústalas si lo deseas antes de que las hagan los alumnos.',
+          'Review the AI-generated questions and tweak them if desired before students complete them.',
       },
       {
-        label: 'Paso 4 · Seguimiento y Familias',
+        label: 'Step 4 · Tracking & Families',
         detail:
-          'Atiende alertas, abre la Vista Espejo, envía refuerzos y comparte resúmenes semanales con las familias.',
+          'Respond to alerts, open Mirror View, send reinforcement packs, and share weekly summaries with families.',
       },
     ],
-    tip: 'El tutorial navegará automáticamente por cada pantalla. Usa las flechas ← / → o el botón "Índice" arriba para saltar a cualquier sección.',
+    tip: 'The tutorial will navigate automatically across screens. Use the ← / → arrows or the "Index" button at the top to jump to any section.',
   },
   ...STAFF_HOMEWORK_FLOW_STEPS,
   ...STAFF_MONITORING_FLOW_STEPS,
   ...STAFF_CURRICULUM_FLOW_STEPS,
   {
     id: 'teacher-courses',
-    chapter: '5. Mis Cursos',
-    title: 'Mis Cursos y espacio de materiales del grupo',
+    chapter: '5. My Courses',
+    title: 'Courses and group materials space',
     description:
-      'Consulta todos los grupos asignados a tu cuenta. Al hacer clic en un curso accedes a su ficha completa:',
+      'View all groups assigned to your account. Clicking a course opens its full profile:',
     highlights: [
       {
-        label: 'Subir planificación / Editar a mano / Vincular perfil',
+        label: 'Upload syllabus / Edit manually / Link profile',
         detail:
-          'Puedes subir booklets directamente desde el curso (se vinculan automáticamente al publicar), cambiar el perfil asignado o editarlo a mano.',
+          'Upload booklets directly from the course (automatically linked upon publishing), switch the assigned profile, or edit it manually.',
       },
       {
-        label: 'Accesos rápidos y listado',
+        label: 'Quick links and roster',
         detail:
-          'Consulta el listado de docentes y alumnos matriculados y salta en un clic a "Deberes IA" o "Seguimiento".',
+          'View assigned teachers and enrolled students, and jump in one click to "AI Homework" or "Tracking & Families".',
       },
     ],
     selector: '[data-tour="courses-header"]',
     route: '/courses',
-    routeLabel: 'Abrir Mis Cursos',
+    routeLabel: 'Open Courses',
     autoNavigate: true,
   },
   {
     id: 'teacher-feedback',
-    chapter: '6. Soporte y Ayuda',
-    title: 'Botón "Reportar bug / Sugerencia"',
+    chapter: '6. Support & Help',
+    title: '"Report an issue / Suggestion" button',
     description:
-      'Si encuentras cualquier fallo o tienes una idea para mejorar el aula digital, pulsa este botón en la barra superior para enviar un aviso privado directo al responsable técnico.',
+      'If you spot a bug or have an idea to improve the digital classroom, click this button in the top bar to send a private notice directly to the technical lead.',
     selector: '[data-tour="navbar-feedback"]',
   },
   {
     id: 'teacher-help',
-    chapter: '6. Soporte y Ayuda',
-    title: '¡Todo listo! Tutorial siempre disponible',
+    chapter: '6. Support & Help',
+    title: 'All set! Tutorial always on hand',
     description:
-      'Cuando necesites repasar cualquier botón o flujo, pulsa "Tutorial" en la barra superior y usa el botón "Índice" para ir directo al capítulo que busques.',
+      'Whenever you need to revisit any button or workflow, click "Tutorial" in the top bar and use the "Index" button to jump straight to the chapter you need.',
     selector: '[data-tour="navbar-tutorial"]',
   },
 ];
@@ -453,63 +453,63 @@ const TEACHER_STEPS: TutorialStep[] = [
 const ADMIN_STEPS: TutorialStep[] = [
   {
     id: 'admin-welcome',
-    chapter: '1. Flujo general',
-    title: '¡Bienvenido/a al Panel de Dirección!',
+    chapter: '1. General Workflow',
+    title: 'Welcome to the Leadership Dashboard!',
     description:
-      'Recorreremos paso a paso todos los módulos, botones y flujos de la plataforma para dirección y coordinación académica:',
+      'We will walk step by step through every module, button, and workflow available for school leadership and academic coordination:',
     highlights: [
       {
-        label: '1 · Usuarios y Cursos',
+        label: '1 · Users & Courses',
         detail:
-          'Crea cuentas (docentes, alumnos, familias), abre cursos y gestiona matrículas.',
+          'Create accounts (teachers, students, families), open courses, and manage enrolments.',
       },
       {
-        label: '2 · Currículos y Booklets',
+        label: '2 · Curriculum & Booklets',
         detail:
-          'Sube planificaciones/PDFs con IA, revisa borradores y edita a mano cualquier currículo publicado.',
+          'Upload syllabuses/PDFs with AI, review drafts, and manually edit any published curriculum.',
       },
       {
-        label: '3 · Deberes IA y Ejercicios',
+        label: '3 · AI Homework & Exercises',
         detail:
-          'Publica temas por día o por semana completa y revisa/edita los ejercicios generados.',
+          'Publish topics day by day or for the full week and review/edit the generated exercises.',
       },
       {
-        label: '4 · Seguimiento y Familias',
+        label: '4 · Tracking & Families',
         detail:
-          'Supervisa alertas, Vista Espejo, informes semanales y comunicaciones.',
+          'Monitor alerts, Mirror View, weekly reports, and family communications.',
       },
     ],
-    tip: 'Puedes usar el botón "Índice" en la esquina superior del tutorial para saltar directamente a cualquier bloque.',
+    tip: 'You can use the "Index" button in the top-right corner of the tutorial to jump straight to any section.',
   },
   {
     id: 'admin-users-nav',
-    chapter: '2. Usuarios y Credenciales',
-    title: 'Gestión de Usuarios: alta y política de accesos',
+    chapter: '2. Users & Credentials',
+    title: 'Users Management: onboarding and access policy',
     description:
-      'Crea, edita, desactiva o restablece credenciales de todos los perfiles de la academia desde un único panel.',
+      'Create, edit, deactivate, or reset credentials for every profile in the academy from a single panel.',
     highlights: [
       {
-        label: 'Nuevo usuario',
+        label: 'New user',
         detail:
-          'Da de alta Alumnos (con código rápido automático tipo GET3-NOMBRE-01 y vinculación con familia), Familias, Docentes o Administradores. Si dejas la contraseña vacía, se genera automáticamente y se envía por email.',
+          'Register Students (with automatic quick code like GET3-NAME-01 and family linking), Families, Teachers, or Administrators. Leaving the password blank generates one automatically and sends it by email.',
       },
     ],
     selector: '[data-tour="users-create-btn"]',
     route: '/users',
-    routeLabel: 'Ir a Usuarios',
+    routeLabel: 'Go to Users',
     autoNavigate: true,
   },
   {
     id: 'admin-users-filters',
-    chapter: '2. Usuarios y Credenciales',
-    title: 'Política de credenciales, búsqueda y filtros por rol',
+    chapter: '2. Users & Credentials',
+    title: 'Credential policy, search, and role filters',
     description:
-      'Localiza cualquier cuenta al instante y gestiona sus acciones en la tabla (editar datos, vincular hijos a padres, reenviar/copiar credenciales o activar/desactivar acceso).',
+      'Locate any account instantly and manage row actions (edit details, link children to parents, resend/copy credentials, or activate/deactivate access).',
     highlights: [
       {
-        label: 'Buscador y píldoras de rol',
+        label: 'Search bar & role pills',
         detail:
-          'Filtra por Todos, Alumnos, Familias, Docentes o Admins para auditar listados rápidamente.',
+          'Filter by All, Students, Families, Teachers, or Admins to audit rosters quickly.',
       },
     ],
     selector: '[data-tour="users-filters"]',
@@ -518,58 +518,58 @@ const ADMIN_STEPS: TutorialStep[] = [
   },
   {
     id: 'admin-courses',
-    chapter: '3. Cursos y Matrículas',
-    title: 'Gestión de Cursos: creación, docentes y alumnos',
+    chapter: '3. Courses & Enrolments',
+    title: 'Courses Management: creation, teachers, and students',
     description:
-      'Organiza los grupos académicos de la academia y vincula cada grupo con su currículo, profesorado y alumnado.',
+      'Organise the academy\'s academic groups and link each course with its curriculum, teaching staff, and students.',
     highlights: [
       {
-        label: 'Nuevo curso',
+        label: 'New course',
         detail:
-          'Crea un grupo eligiendo un perfil curricular ya existente o "Cargar archivos desde el curso" para subir sus booklets al instante.',
+          'Create a group by choosing an existing curriculum profile or "Upload files from course" to import its booklets straight away.',
       },
       {
-        label: 'Dentro de cada curso (/courses/:id)',
+        label: 'Inside each course (/courses/:id)',
         detail:
-          'Pulsa "Docentes y alumnos" para asignar profesores y matricular estudiantes (activos o pre-matriculados para Summer), o gestiona directamente el currículo del curso.',
+          'Click "Teachers & students" to assign teachers and enrol students (active or pre-enrolled for Summer), or manage the course curriculum directly.',
       },
       {
-        label: 'Filtro Activos / Inactivos',
+        label: 'Active / Inactive filter',
         detail:
-          'Deshabilita cursos antiguos sin perder su historial de notas, logs ni ejercicios.',
+          'Archive older courses without losing their history of grades, logs, or exercises.',
       },
     ],
     selector: '[data-tour="courses-header"]',
     route: '/courses',
-    routeLabel: 'Ir a Cursos',
+    routeLabel: 'Go to Courses',
     autoNavigate: true,
   },
   ...STAFF_CURRICULUM_FLOW_STEPS.map((s) => ({
     ...s,
-    chapter: '4. Currículos y Booklets',
+    chapter: '4. Curriculum & Booklets',
   })),
   ...STAFF_HOMEWORK_FLOW_STEPS.map((s) => ({
     ...s,
-    chapter: '5. Deberes IA (Checklist)',
+    chapter: '5. AI Homework (Weekly Checklist)',
   })),
   ...STAFF_MONITORING_FLOW_STEPS.map((s) => ({
     ...s,
-    chapter: '6. Seguimiento y Edición',
+    chapter: '6. Tracking & Editing',
   })),
   {
     id: 'admin-feedback',
-    chapter: '7. Soporte y Ayuda',
-    title: 'Canal privado de Bugs y Sugerencias',
+    chapter: '7. Support & Help',
+    title: 'Private "Report an issue / Suggestion" channel',
     description:
-      'Envía cualquier incidencia técnica o propuesta de mejora directamente al SuperAdmin desde este botón en la barra superior.',
+      'Send any technical issue or improvement idea directly to the SuperAdmin from this button in the top bar.',
     selector: '[data-tour="navbar-feedback"]',
   },
   {
     id: 'admin-help',
-    chapter: '7. Soporte y Ayuda',
-    title: 'Tutorial siempre a mano',
+    chapter: '7. Support & Help',
+    title: 'Tutorial always on hand',
     description:
-      'Relanza esta guía exhaustiva cuando lo necesites pulsando "Tutorial" arriba. Usa el botón "Índice" para ir directo a cualquier módulo.',
+      'Relaunch this comprehensive guide whenever you need by clicking "Tutorial" above. Use the "Index" button to jump straight to any module.',
     selector: '[data-tour="navbar-tutorial"]',
   },
 ];
@@ -581,61 +581,61 @@ const ADMIN_STEPS: TutorialStep[] = [
 const SUPERADMIN_STEPS: TutorialStep[] = [
   {
     id: 'sa-welcome',
-    chapter: '1. Entorno SuperAdmin',
-    title: 'Bienvenido/a al entorno SuperAdmin',
+    chapter: '1. SuperAdmin Environment',
+    title: 'Welcome to the SuperAdmin Environment',
     description:
-      'Dispones de control total del sistema: observabilidad, costes IA, bandeja privada de bugs/sugerencias y todas las herramientas académicas de Dirección y Docentes.',
-    tip: 'Usa "Índice" en la parte superior para saltar directamente a cualquier bloque técnico o académico.',
+      'You have complete control over the platform: observability, AI costs, private bug/suggestion inbox, and all academic tools for Leadership and Teachers.',
+    tip: 'Use "Index" at the top to jump straight to any technical or academic section.',
   },
   {
     id: 'sa-bo-quick',
-    chapter: '1. Entorno SuperAdmin',
-    title: 'Panel de Control: accesos rápidos y estado de salud',
+    chapter: '1. SuperAdmin Environment',
+    title: 'Backoffice: quick links and system health',
     description:
-      'La cabecera muestra el estado global de la infraestructura (PostgreSQL, Redis, AI Service, Celery) y accesos directos a la gestión académica.',
+      'The header displays overall infrastructure health (PostgreSQL, Redis, AI Service, Celery) and quick shortcuts to academic management.',
     highlights: [
       {
-        label: 'Actualizar',
+        label: 'Refresh',
         detail:
-          'Refresca en tiempo real salud de servicios, métricas de consumo IA, tareas Celery y auditoría.',
+          'Refreshes service health, AI usage metrics, Celery tasks, and audit records in real time.',
       },
       {
-        label: 'Usuarios · Cursos · Currículos',
+        label: 'Users · Courses · Curriculum',
         detail:
-          'Saltos directos a los módulos de administración sin pasar por el menú lateral.',
+          'Direct jumps to administration modules without going through the side menu.',
       },
     ],
     selector: '[data-tour="bo-quick-actions"]',
     route: '/backoffice',
-    routeLabel: 'Abrir Panel de Control',
+    routeLabel: 'Open Backoffice',
     autoNavigate: true,
   },
   {
     id: 'sa-bo-tabs',
-    chapter: '1. Entorno SuperAdmin',
-    title: 'Las 5 pestañas operativas del Panel de Control',
+    chapter: '1. SuperAdmin Environment',
+    title: 'The 5 operational tabs in Backoffice',
     description:
-      'Cada pestaña cubre un pilar técnico y operativo de la plataforma:',
+      'Each tab covers a core technical and operational pillar of the platform:',
     highlights: [
       {
-        label: 'Dashboard & Salud',
+        label: 'Dashboard & Health',
         detail:
-          'KPIs de usuarios/cursos activos, latencias de servicios y estado de base de datos, Redis y AI Service.',
+          'Active user/course KPIs, service latencies, and status of the database, Redis, and AI Service.',
       },
       {
-        label: 'Bugs y Sugerencias',
+        label: 'Bugs & Suggestions',
         detail:
-          'Bandeja exclusiva de SuperAdmin donde recibes y gestionas los reportes enviados por docentes y admins.',
+          'SuperAdmin-only inbox where you receive and manage reports submitted by teachers and admins.',
       },
       {
-        label: 'Consumo IA & Costes',
+        label: 'AI Usage & Costs',
         detail:
-          'Trazabilidad de tokens/coste en USD y EUR, alertas de gasto y formulario para configurar presupuestos diarios o mensuales.',
+          'Token and cost tracking in USD and EUR, spending alerts, and a form to configure daily or monthly budgets.',
       },
       {
-        label: 'Logs y Auditoría · Tareas Celery & Ops',
+        label: 'Logs & Audit · Celery Tasks & Ops',
         detail:
-          'Buscador de eventos de auditoría por nivel/categoría, cola de tareas asíncronas y enlaces directos a Dozzle y Flower.',
+          'Audit event search by level/category, async task queue, and direct links to Dozzle and Flower.',
       },
     ],
     selector: '[data-tour="bo-tabs"]',
@@ -644,44 +644,44 @@ const SUPERADMIN_STEPS: TutorialStep[] = [
   },
   {
     id: 'sa-users',
-    chapter: '2. Usuarios y Cursos',
-    title: 'Gestión de Usuarios (incluyendo SuperAdmin y Admins)',
+    chapter: '2. Users & Courses',
+    title: 'Users Management (including SuperAdmin and Admins)',
     description:
-      'Da de alta cuentas de cualquier rol, gestiona contraseñas automáticas por correo, vincula familias con alumnos y habilita/deshabilita accesos.',
+      'Create accounts for any role, manage automated email passwords, link families with students, and enable or disable access.',
     selector: '[data-tour="users-create-btn"]',
     route: '/users',
-    routeLabel: 'Ir a Usuarios',
+    routeLabel: 'Go to Users',
     autoNavigate: true,
   },
   {
     id: 'sa-courses',
-    chapter: '2. Usuarios y Cursos',
-    title: 'Cursos, Matrículas y Currículos por Curso',
+    chapter: '2. Users & Courses',
+    title: 'Courses, Enrolments, and Course Curricula',
     description:
-      'Crea cursos, asigna docentes y alumnos y gestiona la carga o edición del currículo directamente desde la ficha del grupo.',
+      'Create courses, assign teachers and students, and manage curriculum uploads or manual edits directly from the course profile.',
     selector: '[data-tour="courses-header"]',
     route: '/courses',
-    routeLabel: 'Ir a Cursos',
+    routeLabel: 'Go to Courses',
     autoNavigate: true,
   },
   ...STAFF_CURRICULUM_FLOW_STEPS.map((s) => ({
     ...s,
-    chapter: '3. Currículos y Booklets',
+    chapter: '3. Curriculum & Booklets',
   })),
   ...STAFF_HOMEWORK_FLOW_STEPS.map((s) => ({
     ...s,
-    chapter: '4. Deberes IA (Checklist)',
+    chapter: '4. AI Homework (Weekly Checklist)',
   })),
   ...STAFF_MONITORING_FLOW_STEPS.map((s) => ({
     ...s,
-    chapter: '5. Seguimiento y Edición',
+    chapter: '5. Tracking & Editing',
   })),
   {
     id: 'sa-feedback-btn',
-    chapter: '6. Soporte y Ayuda',
-    title: 'Botón rápido de reporte y Tutorial',
+    chapter: '6. Support & Help',
+    title: 'Quick report button and Tutorial',
     description:
-      'Este botón es el que ven docentes y admins para enviarte incidencias. Desde "Tutorial" puedes relanzar esta guía completa en cualquier momento.',
+      'Teachers and admins use "Report an issue / Suggestion" to send you reports. From "Tutorial", you can relaunch this full guide at any time.',
     selector: '[data-tour="navbar-tutorial"]',
   },
 ];
@@ -693,62 +693,62 @@ const SUPERADMIN_STEPS: TutorialStep[] = [
 const PARENT_STEPS: TutorialStep[] = [
   {
     id: 'parent-welcome',
-    chapter: '1. Bienvenida',
-    title: '¡Bienvenidos al Área de Familias de Get Idiomas!',
+    chapter: '1. Welcome',
+    title: 'Welcome to the Get Idiomas Family Area!',
     description:
-      'Desde este portal podréis acompañar la práctica diaria de inglés de vuestros hijos en pocos minutos, sin contraseñas complicadas y con comunicación directa con su profesor.',
+      'From this portal, you can support your children\'s daily English practice in just a few minutes—no complicated passwords and direct communication with their teacher.',
     highlights: [
       {
-        label: 'Práctica en 1 clic',
+        label: '1-click practice',
         detail:
-          'Abrid directamente la sesión de deberes del día para que vuestro hijo/a practique en móvil, tablet u ordenador.',
+          'Open today\'s homework session directly so your child can practise on mobile, tablet, or computer.',
       },
       {
-        label: 'Resúmenes en español',
+        label: 'Weekly family summaries',
         detail:
-          'Cada semana recibiréis un resumen claro de qué se trabajó, cómo fue la constancia y un consejo de 2 minutos para casa.',
+          'Every week you will receive a clear summary of what was covered, how consistent they were, and a 2-minute tip to try at home.',
       },
     ],
   },
   {
     id: 'parent-tabs',
-    chapter: '2. Panel Familiar',
-    title: 'Las dos secciones principales de tu portal',
+    chapter: '2. Family Portal',
+    title: 'The two main sections of your portal',
     description:
-      'Cambia fácilmente entre el progreso de tus hijos y los mensajes con su docente:',
+      'Switch effortlessly between your children\'s progress and messages with their teacher:',
     highlights: [
       {
-        label: 'Hijos, Deberes y Resúmenes',
+        label: 'Children, Homework & Summaries',
         detail:
-          'Si tienes varios hijos vinculados, podrás alternar entre ellos, ver su racha y estrellas, pulsar "Abrir deberes de hoy" y leer sus resúmenes semanales.',
+          'If you have more than one linked child, you can switch between them, see their streak and stars, click "Open today\'s homework", and read their weekly summaries.',
       },
       {
-        label: 'Mensajes con el profesor',
+        label: 'Messages with the teacher',
         detail:
-          'Bandeja privada bidireccional para recibir avisos del docente y responderle directamente.',
+          'Private two-way inbox to receive updates from the teacher and reply directly.',
       },
     ],
     selector: '[data-tour="parent-tabs"]',
     route: '/parent',
-    routeLabel: 'Ir a Área de Familias',
+    routeLabel: 'Go to Family Area',
     autoNavigate: true,
   },
   {
     id: 'parent-portal-nav',
-    chapter: '2. Panel Familiar',
-    title: 'Acceso rápido desde el menú lateral',
+    chapter: '2. Family Portal',
+    title: 'Quick access from the side menu',
     description:
-      'Siempre que abras los deberes de tu hijo/a, podrás volver al panel familiar desde "Mis Hijos y Deberes" en el menú lateral.',
+      'Whenever you open your child\'s homework, you can return to the family portal from "My Children & Homework" in the side menu.',
     selector: '[data-tour="nav-parent"]',
     route: '/parent',
     requiresSidebar: true,
   },
   {
     id: 'parent-help',
-    chapter: '3. Ayuda',
-    title: 'Guía siempre disponible',
+    chapter: '3. Help',
+    title: 'Guide always available',
     description:
-      'Si necesitáis repasar cómo funciona cualquier opción del portal familiar, pulsad el botón "Tutorial" en la barra superior.',
+      'If you ever want a refresher on how any option in the family portal works, click the "Tutorial" button in the top bar.',
     selector: '[data-tour="navbar-tutorial"]',
   },
 ];
@@ -760,58 +760,58 @@ const PARENT_STEPS: TutorialStep[] = [
 const STUDENT_STEPS: TutorialStep[] = [
   {
     id: 'student-welcome',
-    chapter: '1. ¡A practicar!',
-    title: '¡Hola! Bienvenido/a a tus Deberes de Inglés',
+    chapter: '1. Let\'s Practise!',
+    title: 'Hi! Welcome to your English Homework',
     description:
-      'Cada semana tu profe preparará misiones cortas de unos 10 minutos para practicar exactamente lo que viste en clase. ¡Cuanto más practiques, más estrellas e insignias consigues!',
+      'Every week your teacher will set short 10-minute missions to practise the exact topics you covered in class. The more you practise, the more stars and badges you earn!',
     highlights: [
       {
-        label: 'Misiones diarias (Lunes a Jueves)',
+        label: 'Daily missions (Monday to Thursday)',
         detail:
-          'Retos interactivos variados: elegir opción, completar frases, ordenar palabras, diálogos y clasificación.',
+          'Varied interactive challenges: multiple choice, gap-fill, word ordering, dialogues, and sorting.',
       },
       {
-        label: 'Mini-Quiz del Viernes ★',
+        label: 'Friday Mini-Quiz ★',
         detail:
-          'Un repaso final divertido de toda la semana para ver todo lo que ya dominas.',
+          'A fun end-of-week review to show everything you have mastered.',
       },
     ],
   },
   {
     id: 'student-homework-flow',
-    chapter: '2. Cómo funcionan los ejercicios',
-    title: 'Barra semanal, 2 intentos y pistas de ayuda',
+    chapter: '2. How the exercises work',
+    title: 'Weekly bar, 2 attempts, and helpful hints',
     description:
-      'En "Mis Deberes" verás los días de la semana (L, M, X, J, V★), tus estrellas, tu racha y tus actividades pendientes.',
+      'In "My Homework" you will see the days of the week (M, T, W, Th, F★), your stars, your streak, and any pending activities.',
     highlights: [
       {
-        label: 'Días de la semana (L–V)',
+        label: 'Days of the week (Mon–Fri)',
         detail:
-          'Los días en verde ya están completados; los pendientes anteriores muestran "Hacer" por si quieres ponerte al día; los días aún no publicados por tu profe aparecerán bloqueados hasta que toquen.',
+          'Green days are already completed; earlier unfinished days show "Start" so you can catch up; days your teacher has not published yet appear locked until they open.',
       },
       {
-        label: '2 intentos + Pista inteligente',
+        label: '2 attempts + Smart hint',
         detail:
-          'Si fallas a la primera, ¡no pasa nada! Aparecerá una pista para ayudarte a acertar en el segundo intento. Si vuelve a fallar, verás la explicación para aprenderlo.',
+          'If you miss on the first try, no worries! A hint will appear to help you get it right on your second attempt. If it is still tricky, you will see an explanation so you can learn it.',
       },
       {
-        label: 'Refuerzos y Especiales',
+        label: 'Reinforcement & Specials',
         detail:
-          'Si tu profe te envía un refuerzo extra o activa actividades de Christmas, Easter o Summer, aparecerán justo en tu pantalla principal.',
+          'If your teacher sends you an extra reinforcement pack or activates Christmas, Easter, or Summer activities, they will appear right on your main screen.',
       },
     ],
     selector: '[data-tour="nav-student-homework"]',
     route: '/student/homework',
-    routeLabel: 'Ir a Mis Deberes',
+    routeLabel: 'Go to My Homework',
     autoNavigate: true,
     requiresSidebar: true,
   },
   {
     id: 'student-help',
-    chapter: '3. Ayuda',
-    title: '¿Dudas? Vuelve a ver esta guía cuando quieras',
+    chapter: '3. Help',
+    title: 'Questions? Replay this guide anytime',
     description:
-      'Pulsa el botón "Tutorial" en la parte superior siempre que quieras recordar cómo funcionan las misiones. ¡Mucho ánimo!',
+      'Click the "Tutorial" button at the top whenever you want a reminder of how missions work. Keep up the great work!',
     selector: '[data-tour="navbar-tutorial"]',
   },
 ];

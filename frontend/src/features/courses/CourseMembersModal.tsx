@@ -62,14 +62,14 @@ export const CourseMembersModal: React.FC<CourseMembersModalProps> = ({
       onUpdated(updated);
       showToast(
         'success',
-        enrolledIds.has(student.id) ? 'Alumno desmatriculado' : 'Alumno matriculado',
-        `${student.full_name} actualizado en ${course.code}.`,
+        enrolledIds.has(student.id) ? 'Student removed' : 'Student enrolled',
+        `${student.full_name} updated in ${course.code}.`,
       );
     } catch (err) {
       showToast(
         'error',
-        'Error al actualizar matrícula',
-        err instanceof HomeworkApiError ? err.message : 'Inténtalo de nuevo.',
+        'Error updating enrolment',
+        err instanceof HomeworkApiError ? err.message : 'Please try again.',
       );
     } finally {
       setBusyId(null);
@@ -86,15 +86,15 @@ export const CourseMembersModal: React.FC<CourseMembersModalProps> = ({
       showToast(
         'success',
         assignedTeacherIds.has(teacher.id)
-          ? 'Docente retirado'
-          : 'Docente asignado',
-        `${teacher.full_name} actualizado en ${course.code}.`,
+          ? 'Teacher removed'
+          : 'Teacher assigned',
+        `${teacher.full_name} updated in ${course.code}.`,
       );
     } catch (err) {
       showToast(
         'error',
-        'Error al actualizar docente',
-        err instanceof HomeworkApiError ? err.message : 'Inténtalo de nuevo.',
+        'Error updating teacher',
+        err instanceof HomeworkApiError ? err.message : 'Please try again.',
       );
     } finally {
       setBusyId(null);
@@ -105,8 +105,8 @@ export const CourseMembersModal: React.FC<CourseMembersModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={`Participantes — ${course.name}`}
-      subtitle={`Código: ${course.code} · ${course.teachers.length} docente(s) · ${course.student_count} alumno(s)`}
+      title={`Participants — ${course.name}`}
+      subtitle={`Code: ${course.code} · ${course.teachers.length} teacher${course.teachers.length === 1 ? '' : 's'} · ${course.student_count} student${course.student_count === 1 ? '' : 's'}`}
       maxWidth="xl"
     >
       <div className="space-y-4">
@@ -121,7 +121,7 @@ export const CourseMembersModal: React.FC<CourseMembersModalProps> = ({
             }`}
           >
             <Users className="w-3.5 h-3.5" />
-            Alumnos ({course.student_count})
+            Students ({course.student_count})
           </button>
           <button
             type="button"
@@ -133,7 +133,7 @@ export const CourseMembersModal: React.FC<CourseMembersModalProps> = ({
             }`}
           >
             <GraduationCap className="w-3.5 h-3.5" />
-            Docentes ({course.teachers.length})
+            Teachers ({course.teachers.length})
           </button>
         </div>
 
@@ -145,7 +145,7 @@ export const CourseMembersModal: React.FC<CourseMembersModalProps> = ({
           <div className="divide-y divide-slate-100 max-h-80 overflow-y-auto pr-1">
             {students.length === 0 ? (
               <p className="text-xs text-slate-500 py-6 text-center">
-                No hay alumnos activos registrados todavía.
+                No active students are registered yet.
               </p>
             ) : (
               students.map((student) => {
@@ -180,7 +180,7 @@ export const CourseMembersModal: React.FC<CourseMembersModalProps> = ({
                         )
                       }
                     >
-                      {isEnrolled ? 'Quitar' : 'Matricular'}
+                      {isEnrolled ? 'Remove' : 'Enrol'}
                     </Button>
                   </div>
                 );
@@ -191,7 +191,7 @@ export const CourseMembersModal: React.FC<CourseMembersModalProps> = ({
           <div className="divide-y divide-slate-100 max-h-80 overflow-y-auto pr-1">
             {teachers.length === 0 ? (
               <p className="text-xs text-slate-500 py-6 text-center">
-                No hay docentes activos registrados todavía.
+                No active teachers are registered yet.
               </p>
             ) : (
               teachers.map((teacher) => {
@@ -226,7 +226,7 @@ export const CourseMembersModal: React.FC<CourseMembersModalProps> = ({
                         )
                       }
                     >
-                      {isAssigned ? 'Retirar' : 'Asignar'}
+                      {isAssigned ? 'Remove' : 'Assign'}
                     </Button>
                   </div>
                 );
@@ -237,7 +237,7 @@ export const CourseMembersModal: React.FC<CourseMembersModalProps> = ({
 
         <div className="pt-4 border-t border-slate-100 flex justify-end">
           <Button type="button" variant="secondary" size="sm" onClick={onClose}>
-            Cerrar
+            Close
           </Button>
         </div>
       </div>

@@ -16,7 +16,7 @@ def normalize_and_validate_email(value: str) -> str:
     """Normalize email to lowercase/trimmed and verify basic RFC-like structure."""
     normalized = value.strip().lower()
     if not EMAIL_PATTERN.match(normalized):
-        raise ValueError("Formato de correo electrónico inválido.")
+        raise ValueError("Invalid email address format.")
     return normalized
 
 
@@ -62,7 +62,7 @@ class StudentCodeLoginRequest(BaseModel):
     def _strip_code(cls, value: str) -> str:
         cleaned = value.strip()
         if not cleaned:
-            raise ValueError("Introduce tu código de alumno.")
+            raise ValueError("Please enter your student code.")
         return cleaned
 
 

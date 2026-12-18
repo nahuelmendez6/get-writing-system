@@ -7,8 +7,8 @@ from typing import Any
 
 from PIL import Image
 
-# Maximum allowed image size in bytes (15 MB)
-MAX_IMAGE_SIZE_BYTES = 15 * 1024 * 1024
+# Maximum allowed image size in bytes (25 MB)
+MAX_IMAGE_SIZE_BYTES = 25 * 1024 * 1024
 
 SUPPORTED_FORMATS: dict[str, str] = {
     "JPEG": "image/jpeg",

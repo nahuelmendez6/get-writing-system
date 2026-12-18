@@ -69,10 +69,10 @@ export const RubricScoreSliders: React.FC<RubricScoreSlidersProps> = ({
           <BookOpen className="w-4 h-4 text-[#0d3471]" />
           <div>
             <span className="text-xs font-bold text-slate-800 block">
-              Rúbrica Oficial Cambridge: {selectedExam === 'CAE' ? 'C1 Advanced (CAE)' : 'B2 First (FCE)'}
+              Official Cambridge Rubric: {selectedExam === 'CAE' ? 'C1 Advanced (CAE)' : 'B2 First (FCE)'}
             </span>
             <span className="text-[10px] text-slate-500 font-medium">
-              Escala de 4 criterios (0 a 5 notas enteras). Puntuación total sobre 20.
+              4-criterion scale (0 to 5 whole marks). Total score out of 20.
             </span>
           </div>
         </div>
@@ -121,7 +121,7 @@ export const RubricScoreSliders: React.FC<RubricScoreSlidersProps> = ({
                   <span className="font-bold text-xs text-slate-900">{config.name}</span>
                   {key === 'content' && (
                     <span className="text-[9px] font-bold bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded">
-                      Común B1/B2/C1
+                      Shared B1/B2/C1
                     </span>
                   )}
                   <button
@@ -130,13 +130,13 @@ export const RubricScoreSliders: React.FC<RubricScoreSlidersProps> = ({
                     className="text-[11px] text-[#0d3471] hover:underline flex items-center gap-0.5 font-semibold cursor-pointer"
                   >
                     <Info className="w-3 h-3" />
-                    <span>Descriptores</span>
+                    <span>Descriptors</span>
                     {isExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
                   </button>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <span className="text-xs font-mono font-extrabold text-[#0d3471] bg-slate-100 px-2.5 py-0.5 rounded-lg border border-slate-200/60">
-                    Banda {val} / 5
+                    Band {val} / 5
                   </span>
                 </div>
               </div>
@@ -161,7 +161,7 @@ export const RubricScoreSliders: React.FC<RubricScoreSlidersProps> = ({
 
                   {/* Discrete Band Buttons: 0, 1, 2, 3, 4, 5 (Strict Cambridge marks) */}
                   <div className="flex items-center gap-1 pt-0.5 flex-wrap">
-                    <span className="text-[10px] text-slate-400 font-semibold mr-1">Banda:</span>
+                    <span className="text-[10px] text-slate-400 font-semibold mr-1">Band:</span>
                     {[0, 1, 2, 3, 4, 5].map(b => (
                       <button
                         key={b}
@@ -178,7 +178,7 @@ export const RubricScoreSliders: React.FC<RubricScoreSlidersProps> = ({
                     ))}
                     {val === 0 && (
                       <span className="text-[10px] text-[#c81414] font-medium ml-1">
-                        (Banda 0: Totalmente irrelevante / no evaluable)
+                        (Band 0: Totally irrelevant / unassessable)
                       </span>
                     )}
                   </div>
@@ -195,14 +195,14 @@ export const RubricScoreSliders: React.FC<RubricScoreSlidersProps> = ({
               {/* Assessed Descriptor & Reasoned Rationale */}
               <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/60 text-[11px] text-slate-700 leading-relaxed space-y-1">
                 <div className="flex items-center gap-1 font-bold text-slate-900">
-                  <span>Descriptor evaluado (Banda {val}):</span>
+                  <span>Assessed descriptor (Band {val}):</span>
                 </div>
                 <p className="text-slate-600 italic font-normal">
                   {bandDescription}
                 </p>
                 {customRationale && (
                   <div className="mt-1.5 pt-1.5 border-t border-slate-200 text-slate-800 text-[11px]">
-                    <span className="font-bold text-[#0d3471]">Evidencia en texto del alumno: </span>
+                    <span className="font-bold text-[#0d3471]">Evidence in student text: </span>
                     <span>{customRationale}</span>
                   </div>
                 )}
@@ -212,25 +212,25 @@ export const RubricScoreSliders: React.FC<RubricScoreSlidersProps> = ({
               {isExpanded && (
                 <div className="mt-2 pt-2 border-t border-slate-100 space-y-1.5 text-[11px]">
                   <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                    Escala Oficial Cambridge ({selectedExam}):
+                    Official Cambridge Scale ({selectedExam}):
                   </p>
                   <div className="p-2 rounded-xl bg-emerald-50 text-emerald-900 border border-emerald-100">
-                    <strong>Banda 5:</strong> {config.bands[5]}
+                    <strong>Band 5:</strong> {config.bands[5]}
                   </div>
                   <div className="p-2 rounded-xl bg-slate-50 text-slate-800 border border-slate-200">
-                    <strong>Banda 4:</strong> {config.bands[4]}
+                    <strong>Band 4:</strong> {config.bands[4]}
                   </div>
                   <div className="p-2 rounded-xl bg-blue-50 text-blue-900 border border-blue-100">
-                    <strong>Banda 3 (Estándar B2):</strong> {config.bands[3]}
+                    <strong>Band 3 (B2 Standard):</strong> {config.bands[3]}
                   </div>
                   <div className="p-2 rounded-xl bg-slate-50 text-slate-800 border border-slate-200">
-                    <strong>Banda 2:</strong> {config.bands[2]}
+                    <strong>Band 2:</strong> {config.bands[2]}
                   </div>
                   <div className="p-2 rounded-xl bg-amber-50 text-amber-900 border border-amber-200">
-                    <strong>Banda 1:</strong> {config.bands[1]}
+                    <strong>Band 1:</strong> {config.bands[1]}
                   </div>
                   <div className="p-2 rounded-xl bg-rose-50 text-[#c81414] border border-rose-200">
-                    <strong>Banda 0:</strong> {config.bands[0]}
+                    <strong>Band 0:</strong> {config.bands[0]}
                   </div>
                 </div>
               )}
@@ -245,13 +245,13 @@ export const RubricScoreSliders: React.FC<RubricScoreSlidersProps> = ({
           <div>
             <div className="flex items-center gap-1.5 font-bold text-xs uppercase tracking-wider text-slate-300">
               <Award className="w-4 h-4 text-amber-400" />
-              <span>Calificación Oficial Cambridge</span>
+              <span>Official Cambridge Mark</span>
             </div>
             <div className="mt-1 flex items-baseline gap-2">
               <span className="text-3xl font-black font-mono text-white tracking-tight">
                 {totalCambridgeMarks}
               </span>
-              <span className="text-base text-slate-400 font-bold">/ 20 puntos</span>
+              <span className="text-base text-slate-400 font-bold">/ 20 marks</span>
             </div>
           </div>
 
@@ -259,35 +259,35 @@ export const RubricScoreSliders: React.FC<RubricScoreSlidersProps> = ({
             {isB2Passing ? (
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
                 <CheckCircle2 className="w-3.5 h-3.5" />
-                <span>Nivel B2 Alcanzado (≥ 12/20)</span>
+                <span>B2 Level Achieved (≥ 12/20)</span>
               </span>
             ) : (
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30">
                 <AlertCircle className="w-3.5 h-3.5" />
-                <span>Por debajo del corte B2 (&lt; 12/20)</span>
+                <span>Below B2 Pass Threshold (&lt; 12/20)</span>
               </span>
             )}
             <span className="text-[10px] text-slate-400">
-              Corte aprobado Cambridge: Promedio Banda 3 en los 4 criterios (12/20)
+              Cambridge pass threshold: Band 3 average across all 4 criteria (12/20)
             </span>
           </div>
         </div>
 
-        {/* Spanish 0-10 Conversion Notice */}
+        {/* 0-10 Scale Conversion Notice */}
         <div className="pt-3 border-t border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
           <div className="text-slate-300">
-            <span className="font-semibold text-slate-200">Conversión orientativa escala española: </span>
+            <span className="font-semibold text-slate-200">Indicative 0–10 scale conversion: </span>
             <span className="font-mono font-bold text-amber-300">
               {scores.overallGrade.toFixed(1)} / 10
             </span>
             <span className="text-[10px] text-slate-400 block sm:inline sm:ml-1.5">
-              (Cálculo proporcional para boletín escolar: {totalCambridgeMarks}/20 ÷ 2)
+              (Proportional school report calculation: {totalCambridgeMarks}/20 ÷ 2)
             </span>
           </div>
 
           {isEditable && (
             <div className="flex items-center gap-1.5 self-end sm:self-auto">
-              <span className="text-[11px] text-slate-400">Ajuste manual:</span>
+              <span className="text-[11px] text-slate-400">Manual adjustment:</span>
               <input
                 type="number"
                 min="0"

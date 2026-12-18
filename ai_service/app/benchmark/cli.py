@@ -65,12 +65,12 @@ async def evaluate_single_file(
     if response.ocr_applied:
         print(format_header("1. MULTIMODAL OCR LITERAL TRANSCRIPTION"))
         print(
-            "Fidelidad: Transcripción literal estricta (sin autocorregir faltas del alumno)"
+            "Fidelity: Strict verbatim transcription (without autocorrecting student errors)"
         )
         print("-" * 70)
         print(response.extracted_text)
         print("-" * 70)
-        print(f"Total palabras extraídas: {response.word_count}")
+        print(f"Total words extracted: {response.word_count}")
 
     # 2. Detected Errors
     print(format_header("2. DETECTED MISTAKES & LINGUISTIC ANALYSIS"))
@@ -81,11 +81,11 @@ async def evaluate_single_file(
             print(
                 f"  [{idx}] '{m.quote}' ➔ '{m.correction}' ({m.category.upper()}) [Offset {m.start_index}:{m.end_index}]"
             )
-            print(f"      Nota pedagógica: {m.explanation}")
+            print(f"      Pedagogical note: {m.explanation}")
 
     # 3. Cambridge Rubrics & Grades
     print(format_header("3. CAMBRIDGE 4-BAND RUBRICS & INSTITUTIONAL SCORE"))
-    print(f"{'Criterio':<30} | {'Banda (0-5)':<12} | {'Descriptor'}")
+    print(f"{'Criterion':<30} | {'Band (0-5)':<12} | {'Descriptor'}")
     print("-" * 70)
     for c in response.rubric_evaluation.criteria:
         desc_preview = (
@@ -96,26 +96,26 @@ async def evaluate_single_file(
         print(f"{c.name:<30} | {c.score:<12.1f} | {desc_preview}")
     print("-" * 70)
     print(
-        f"Puntuación Bruta (Raw Score): {response.rubric_evaluation.raw_score:.1f} / 20.0"
+        f"Raw Score:            {response.rubric_evaluation.raw_score:.1f} / 20.0"
     )
     print(
-        f"Calificación Institucional:   {response.rubric_evaluation.institutional_score:.1f} / 10.0"
+        f"Institutional Score:  {response.rubric_evaluation.institutional_score:.1f} / 10.0"
     )
     if response.rubric_evaluation.length_penalty:
         print(
-            f"⚠️  Penalización por longitud: ACTIVADA (Estado: {response.rubric_evaluation.word_count_status})"
+            f"⚠️  Length penalty: TRIGGERED (Status: {response.rubric_evaluation.word_count_status})"
         )
 
     # 4. Pedagogical Feedback
     print(format_header("4. PEDAGOGICAL FEEDBACK FOR STUDENT"))
-    print(f"Resumen General:\n  {response.feedback.overall_feedback}\n")
-    print("Fortalezas Clave:")
+    print(f"Overall Summary:\n  {response.feedback.overall_feedback}\n")
+    print("Key Strengths:")
     for s in response.feedback.strengths:
         print(f"  + {s}")
-    print("\nÁreas de Mejora:")
+    print("\nAreas for Improvement:")
     for a in response.feedback.areas_for_improvement:
         print(f"  - {a}")
-    print("\nConsejos Accionables (Tips):")
+    print("\nActionable Tips:")
     for idx, tip in enumerate(response.feedback.actionable_tips, 1):
         print(f"  {idx}. {tip}")
 
@@ -123,7 +123,7 @@ async def evaluate_single_file(
     print(format_header("5. BAND 5 EXEMPLARY REWRITE MODEL"))
     print(response.exemplar_model)
     print(
-        f"\n⏱️  Tiempo de ejecución: {response.execution_time_seconds:.2f}s | Estado: {response.status}\n"
+        f"\n⏱️  Execution time: {response.execution_time_seconds:.2f}s | Status: {response.status}\n"
     )
 
 
@@ -153,30 +153,30 @@ async def evaluate_dataset(
     # Display console summary table
     print(format_header("BENCHMARK EXECUTION RESULTS"))
     verdict_str = "PASSED (APPROVED)" if summary.passed else "FAILED (REJECTED)"
-    print(f"VEREDICTO:                 {verdict_str}")
-    print(f"Total redacciones:         {summary.total_samples}")
+    print(f"VERDICT:                   {verdict_str}")
+    print(f"Total scripts:             {summary.total_samples}")
     print(
-        f"Muestras contrastadas (Docente): {summary.evaluated_with_human_ground_truth}"
+        f"Ground-truth samples (Teacher): {summary.evaluated_with_human_ground_truth}"
     )
-    print(f"Muestras OCR Multimodal:   {summary.ocr_processed_count}")
+    print(f"Multimodal OCR samples:    {summary.ocr_processed_count}")
     print(
-        f"MAE Global (Desviación):   {summary.overall_mae:.3f} bandas (Meta: <= 0.50)"
+        f"Global MAE (Deviation):    {summary.overall_mae:.3f} bands (Target: <= 0.50)"
     )
     print(
-        f"Acierto en +-1 Banda:      {summary.overall_within_one_band_pct:.1f}% (Meta: >= 80.0%)"
+        f"Within +-1 Band Match:     {summary.overall_within_one_band_pct:.1f}% (Target: >= 80.0%)"
     )
-    print(f"Acierto Exacto de Banda:   {summary.overall_exact_match_pct:.1f}%")
+    print(f"Exact Band Match:          {summary.overall_exact_match_pct:.1f}%")
 
-    print(format_subheader("MÉTRICAS POR CRITERIO DE CAMBRIDGE"))
-    print(f"{'Criterio':<28} | {'MAE':<8} | {'+-1 Banda %':<12} | {'Acierto Exacto %'}")
+    print(format_subheader("METRICS BY CAMBRIDGE CRITERION"))
+    print(f"{'Criterion':<28} | {'MAE':<8} | {'+-1 Band %':<12} | {'Exact Match %'}")
     print("-" * 65)
     for name, m in summary.criteria_metrics.items():
         print(
             f"{name:<28} | {m.mae:<8.3f} | {m.within_one_band_pct:<12.1f} | {m.exact_match_pct:.1f}%"
         )
 
-    print(format_subheader("DESGLOSE POR NIVEL MCER"))
-    print(f"{'Nivel':<10} | {'Muestras':<10} | {'MAE':<8} | {'+-1 Banda %'}")
+    print(format_subheader("BREAKDOWN BY CEFR LEVEL"))
+    print(f"{'Level':<10} | {'Samples':<10} | {'MAE':<8} | {'+-1 Band %'}")
     print("-" * 45)
     for lvl, metrics in summary.level_breakdown.items():
         print(

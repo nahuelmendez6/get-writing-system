@@ -45,16 +45,16 @@ export interface HomeworkPackEditorModalProps {
 }
 
 const ARCHETYPE_LABELS: Record<string, string> = {
-  multiple_choice: 'Opción múltiple',
-  dialogue_response: 'Respuesta en diálogo',
-  fill_blank_bank: 'Rellenar hueco (banco/escritura)',
-  word_unscramble: 'Ordenar palabras',
-  bucket_sort: 'Clasificar en columnas (A/B)',
-  short_text_cloze: 'Texto breve con huecos [1]..[n]',
-  phonics_sound_match: 'Phonics (sonido)',
+  multiple_choice: 'Multiple choice',
+  dialogue_response: 'Dialogue response',
+  fill_blank_bank: 'Fill in the blank (bank/typing)',
+  word_unscramble: 'Word unscramble',
+  bucket_sort: 'Sort into columns (A/B)',
+  short_text_cloze: 'Short text cloze [1]..[n]',
+  phonics_sound_match: 'Phonics (sound)',
 };
 
-const DAY_NAMES = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'];
+const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
 
 function toStringArray(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
@@ -257,7 +257,7 @@ export const HomeworkPackEditorModal: React.FC<HomeworkPackEditorModalProps> = (
 
   const deleteExercise = (idx: number) => {
     if (exercises.length <= 1) {
-      setSaveError('El pack debe conservar al menos 1 ejercicio.');
+      setSaveError('The pack must keep at least 1 exercise.');
       return;
     }
     updateExercises((prev) => prev.filter((_, i) => i !== idx));
@@ -280,26 +280,26 @@ export const HomeworkPackEditorModal: React.FC<HomeworkPackEditorModalProps> = (
     try {
       const parsed = JSON.parse(text);
       if (!Array.isArray(parsed) || parsed.length === 0) {
-        setJsonError('El JSON debe ser una lista no vacía de ejercicios.');
+        setJsonError('JSON must be a non-empty list of exercises.');
         return;
       }
       setExercises(parsed as MirrorExerciseRaw[]);
       setJsonError(null);
     } catch (err) {
-      setJsonError(err instanceof Error ? err.message : 'JSON inválido');
+      setJsonError(err instanceof Error ? err.message : 'Invalid JSON');
     }
   };
 
   const handleSubmit = async () => {
     if (jsonError) {
-      setSaveError('Corrige el JSON antes de guardar.');
+      setSaveError('Fix the JSON before saving.');
       return;
     }
     setIsSaving(true);
     setSaveError(null);
     try {
       await onSave(pack.id, {
-        pack_title: packTitle.trim() || pack.pack_title || 'Pack de práctica',
+        pack_title: packTitle.trim() || pack.pack_title || 'Practice pack',
         estimated_minutes: Math.max(1, Math.min(120, estimatedMinutes)),
         exercises,
         apply_to_matching_band: Boolean(pack.weekly_log_id) && applyToBand,
@@ -309,21 +309,21 @@ export const HomeworkPackEditorModal: React.FC<HomeworkPackEditorModalProps> = (
       setSaveError(
         err instanceof Error
           ? err.message
-          : 'No se pudieron guardar los cambios en el pack.',
+          : 'Could not save changes to the pack.',
       );
     } finally {
       setIsSaving(false);
     }
   };
 
-  const dayLabel = DAY_NAMES[pack.day_index - 1] ?? `Día ${pack.day_index}`;
+  const dayLabel = DAY_NAMES[pack.day_index - 1] ?? `Day ${pack.day_index}`;
 
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 backdrop-blur-xs p-3 sm:p-5"
       role="dialog"
       aria-modal="true"
-      aria-label="Editar ejercicios generados"
+      aria-label="Edit generated exercises"
     >
       <div className="w-full max-w-4xl max-h-[92vh] bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden">
         {/* Header */}
@@ -334,7 +334,7 @@ export const HomeworkPackEditorModal: React.FC<HomeworkPackEditorModalProps> = (
                 {dayLabel}
               </span>
               <span className="px-2 py-0.5 rounded-md text-[11px] font-bold uppercase bg-sky-100 text-sky-900">
-                Banda {pack.band_snapshot}
+                Band {pack.band_snapshot}
               </span>
               {pack.student_full_name && (
                 <span className="text-xs font-semibold text-slate-600">
@@ -343,14 +343,14 @@ export const HomeworkPackEditorModal: React.FC<HomeworkPackEditorModalProps> = (
               )}
             </div>
             <h2 className="text-base font-extrabold text-slate-900 mt-1">
-              Revisar y editar ejercicios generados ({exercises.length})
+              Review & edit generated exercises ({exercises.length})
             </h2>
           </div>
           <button
             type="button"
             disabled={isSaving}
             onClick={onClose}
-            aria-label="Cerrar editor de ejercicios"
+            aria-label="Close exercise editor"
             className="p-2 rounded-xl text-slate-500 hover:bg-slate-200/70 cursor-pointer"
           >
             <X className="w-5 h-5" />
@@ -363,7 +363,7 @@ export const HomeworkPackEditorModal: React.FC<HomeworkPackEditorModalProps> = (
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
             <div className="sm:col-span-9">
               <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                Título del pack
+                Pack title
               </label>
               <input
                 type="text"
@@ -374,7 +374,7 @@ export const HomeworkPackEditorModal: React.FC<HomeworkPackEditorModalProps> = (
             </div>
             <div className="sm:col-span-3">
               <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                Minutos estimados
+                Estimated minutes
               </label>
               <input
                 type="number"
@@ -402,7 +402,7 @@ export const HomeworkPackEditorModal: React.FC<HomeworkPackEditorModalProps> = (
                 }`}
               >
                 <Layers className="w-3.5 h-3.5" />
-                Editor visual
+                Visual editor
               </button>
               <button
                 type="button"
@@ -414,7 +414,7 @@ export const HomeworkPackEditorModal: React.FC<HomeworkPackEditorModalProps> = (
                 }`}
               >
                 <Code2 className="w-3.5 h-3.5" />
-                JSON avanzado
+                Advanced JSON
               </button>
             </div>
 
@@ -437,7 +437,7 @@ export const HomeworkPackEditorModal: React.FC<HomeworkPackEditorModalProps> = (
                   className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-[#0d3471]/10 text-[#0d3471] hover:bg-[#0d3471]/15 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  Añadir ejercicio
+                  Add exercise
                 </button>
               </div>
             )}
@@ -457,7 +457,7 @@ export const HomeworkPackEditorModal: React.FC<HomeworkPackEditorModalProps> = (
             <div className="space-y-2">
               {jsonError && (
                 <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
-                  <strong>Error JSON:</strong> {jsonError}
+                  <strong>JSON Error:</strong> {jsonError}
                 </div>
               )}
               <textarea
@@ -508,7 +508,7 @@ export const HomeworkPackEditorModal: React.FC<HomeworkPackEditorModalProps> = (
                           type="button"
                           disabled={idx === 0}
                           onClick={() => moveExercise(idx, -1)}
-                          aria-label="Subir ejercicio"
+                          aria-label="Move exercise up"
                           className="p-1 rounded hover:bg-slate-200 text-slate-500 disabled:opacity-30 cursor-pointer"
                         >
                           <ArrowUp className="w-3.5 h-3.5" />
@@ -517,7 +517,7 @@ export const HomeworkPackEditorModal: React.FC<HomeworkPackEditorModalProps> = (
                           type="button"
                           disabled={idx === exercises.length - 1}
                           onClick={() => moveExercise(idx, 1)}
-                          aria-label="Bajar ejercicio"
+                          aria-label="Move exercise down"
                           className="p-1 rounded hover:bg-slate-200 text-slate-500 disabled:opacity-30 cursor-pointer"
                         >
                           <ArrowDown className="w-3.5 h-3.5" />
@@ -525,7 +525,7 @@ export const HomeworkPackEditorModal: React.FC<HomeworkPackEditorModalProps> = (
                         <button
                           type="button"
                           onClick={() => deleteExercise(idx)}
-                          aria-label="Eliminar ejercicio"
+                          aria-label="Delete exercise"
                           className="p-1 rounded hover:bg-rose-100 text-slate-500 hover:text-rose-700 cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -538,7 +538,7 @@ export const HomeworkPackEditorModal: React.FC<HomeworkPackEditorModalProps> = (
                       <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
                         <div className="md:col-span-9">
                           <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                            Enunciado (prompt)
+                            Prompt
                           </label>
                           <textarea
                             rows={2}
@@ -551,7 +551,7 @@ export const HomeworkPackEditorModal: React.FC<HomeworkPackEditorModalProps> = (
                         </div>
                         <div className="md:col-span-3">
                           <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                            Código curricular
+                            Curriculum code
                           </label>
                           <input
                             type="text"
@@ -575,7 +575,7 @@ export const HomeworkPackEditorModal: React.FC<HomeworkPackEditorModalProps> = (
                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                               <div>
                                 <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                                  Personaje
+                                  Speaker
                                 </label>
                                 <input
                                   type="text"
@@ -590,7 +590,7 @@ export const HomeworkPackEditorModal: React.FC<HomeworkPackEditorModalProps> = (
                               </div>
                               <div className="sm:col-span-2">
                                 <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                                  Frase del personaje
+                                  Speaker line
                                 </label>
                                 <input
                                   type="text"
@@ -610,7 +610,7 @@ export const HomeworkPackEditorModal: React.FC<HomeworkPackEditorModalProps> = (
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                               <div>
                                 <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                                  Fonema / grafema objetivo
+                                  Target phoneme / grapheme
                                 </label>
                                 <input
                                   type="text"
@@ -625,7 +625,7 @@ export const HomeworkPackEditorModal: React.FC<HomeworkPackEditorModalProps> = (
                               </div>
                               <div>
                                 <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                                  Clave de audio (audio_asset_key)
+                                  Audio key (audio_asset_key)
                                 </label>
                                 <input
                                   type="text"
@@ -643,7 +643,7 @@ export const HomeworkPackEditorModal: React.FC<HomeworkPackEditorModalProps> = (
 
                           <div className="flex items-center justify-between">
                             <span className="text-[11px] font-bold text-slate-600">
-                              Opciones (marca la respuesta correcta)
+                              Options (select the correct answer)
                             </span>
                             {options.length < 4 && (
                               <button
@@ -652,13 +652,13 @@ export const HomeworkPackEditorModal: React.FC<HomeworkPackEditorModalProps> = (
                                   updateExerciseAt(idx, {
                                     options: [
                                       ...options,
-                                      `Opción ${options.length + 1}`,
+                                      `Option ${options.length + 1}`,
                                     ],
                                   })
                                 }
                                 className="text-[11px] font-bold text-[#0d3471] hover:underline cursor-pointer"
                               >
-                                + Añadir opción
+                                + Add option
                               </button>
                             )}
                           </div>
@@ -678,7 +678,7 @@ export const HomeworkPackEditorModal: React.FC<HomeworkPackEditorModalProps> = (
                                     })
                                   }
                                   className="accent-emerald-600 cursor-pointer"
-                                  title="Marcar como respuesta correcta"
+                                  title="Mark as correct answer"
                                 />
                                 <input
                                   type="text"
@@ -715,7 +715,7 @@ export const HomeworkPackEditorModal: React.FC<HomeworkPackEditorModalProps> = (
                                       });
                                     }}
                                     className="p-1 text-slate-400 hover:text-rose-600 cursor-pointer"
-                                    aria-label="Eliminar opción"
+                                    aria-label="Remove option"
                                   >
                                     <X className="w-3.5 h-3.5" />
                                   </button>
@@ -730,7 +730,7 @@ export const HomeworkPackEditorModal: React.FC<HomeworkPackEditorModalProps> = (
                         <div className="space-y-2.5 rounded-xl bg-slate-50 border border-slate-200/80 p-3">
                           <div>
                             <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                              Plantilla con hueco (debe contener <code>___</code>)
+                              Sentence template (must contain <code>___</code>)
                             </label>
                             <input
                               type="text"
@@ -746,7 +746,7 @@ export const HomeworkPackEditorModal: React.FC<HomeworkPackEditorModalProps> = (
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                             <div>
                               <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                                Banco de palabras (separadas por coma)
+                                Word bank (comma-separated)
                               </label>
                               <input
                                 type="text"
@@ -764,7 +764,7 @@ export const HomeworkPackEditorModal: React.FC<HomeworkPackEditorModalProps> = (
                             </div>
                             <div>
                               <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                                Respuestas aceptadas (separadas por coma)
+                                Accepted answers (comma-separated)
                               </label>
                               <input
                                 type="text"
@@ -792,7 +792,7 @@ export const HomeworkPackEditorModal: React.FC<HomeworkPackEditorModalProps> = (
                               }
                               className="accent-[#0d3471]"
                             />
-                            Permitir escritura libre (sin banco obligatorio)
+                            Allow free typing (word bank optional)
                           </label>
                         </div>
                       )}
@@ -802,7 +802,7 @@ export const HomeworkPackEditorModal: React.FC<HomeworkPackEditorModalProps> = (
                           <div>
                             <div className="flex items-center justify-between mb-1">
                               <label className="text-[11px] font-bold text-slate-600">
-                                Oración(es) correcta(s) (una por línea)
+                                Accepted sentence(s) (one per line)
                               </label>
                               <button
                                 type="button"
@@ -821,7 +821,7 @@ export const HomeworkPackEditorModal: React.FC<HomeworkPackEditorModalProps> = (
                                 className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0d3471] hover:underline cursor-pointer"
                               >
                                 <Shuffle className="w-3 h-3" />
-                                Sincronizar fichas desde la oración
+                                Sync tiles from sentence
                               </button>
                             </div>
                             <textarea
@@ -840,7 +840,7 @@ export const HomeworkPackEditorModal: React.FC<HomeworkPackEditorModalProps> = (
                           </div>
                           <div>
                             <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                              Fichas desordenadas (separadas por coma)
+                              Scrambled tiles (comma-separated)
                             </label>
                             <input
                               type="text"
@@ -864,7 +864,7 @@ export const HomeworkPackEditorModal: React.FC<HomeworkPackEditorModalProps> = (
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                             <div>
                               <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                                Etiqueta Caja A
+                                Bucket A label
                               </label>
                               <input
                                 type="text"
@@ -879,7 +879,7 @@ export const HomeworkPackEditorModal: React.FC<HomeworkPackEditorModalProps> = (
                             </div>
                             <div>
                               <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                                Etiqueta Caja B
+                                Bucket B label
                               </label>
                               <input
                                 type="text"
@@ -895,7 +895,7 @@ export const HomeworkPackEditorModal: React.FC<HomeworkPackEditorModalProps> = (
                           </div>
                           <div className="flex items-center justify-between">
                             <span className="text-[11px] font-bold text-slate-600">
-                              Tarjetas a clasificar (3–6)
+                              Cards to sort (3–6)
                             </span>
                             {bucketItems.length < 6 && (
                               <button
@@ -910,7 +910,7 @@ export const HomeworkPackEditorModal: React.FC<HomeworkPackEditorModalProps> = (
                                 }
                                 className="text-[11px] font-bold text-[#0d3471] hover:underline cursor-pointer"
                               >
-                                + Añadir tarjeta
+                                + Add card
                               </button>
                             )}
                           </div>
@@ -953,8 +953,8 @@ export const HomeworkPackEditorModal: React.FC<HomeworkPackEditorModalProps> = (
                                   }
                                   className="rounded-lg border border-emerald-300 bg-emerald-50 px-2 py-1.5 text-xs font-bold text-emerald-900"
                                 >
-                                  <option value="A">Caja A</option>
-                                  <option value="B">Caja B</option>
+                                  <option value="A">Bucket A</option>
+                                  <option value="B">Bucket B</option>
                                 </select>
                                 {bucketItems.length > 3 && (
                                   <button
@@ -981,7 +981,7 @@ export const HomeworkPackEditorModal: React.FC<HomeworkPackEditorModalProps> = (
                         <div className="space-y-2.5 rounded-xl bg-slate-50 border border-slate-200/80 p-3">
                           <div>
                             <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                              Texto con marcadores [1], [2]...
+                              Text with markers [1], [2]...
                             </label>
                             <textarea
                               rows={3}
@@ -1000,13 +1000,13 @@ export const HomeworkPackEditorModal: React.FC<HomeworkPackEditorModalProps> = (
                               >
                                 <div>
                                   <label className="block text-[10px] font-bold text-slate-600 mb-1">
-                                    Hueco [{gap.gap_number}] — Opciones
-                                    (opcional, 2–4 separadas por coma)
+                                    Gap [{gap.gap_number}] — Options
+                                    (optional, 2–4 comma-separated)
                                   </label>
                                   <input
                                     type="text"
                                     value={(gap.options ?? []).join(', ')}
-                                    placeholder="Vacío = respuesta abierta 1-3 palabras"
+                                    placeholder="Empty = open 1–3 word answer"
                                     onChange={(e) => {
                                       const parts = e.target.value
                                         .split(',')
@@ -1031,8 +1031,8 @@ export const HomeworkPackEditorModal: React.FC<HomeworkPackEditorModalProps> = (
                                 </div>
                                 <div>
                                   <label className="block text-[10px] font-bold text-slate-600 mb-1">
-                                    Hueco [{gap.gap_number}] — Respuestas
-                                    aceptadas (coma)
+                                    Gap [{gap.gap_number}] — Accepted answers
+                                    (comma-separated)
                                   </label>
                                   <input
                                     type="text"
@@ -1065,7 +1065,7 @@ export const HomeworkPackEditorModal: React.FC<HomeworkPackEditorModalProps> = (
                       <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 pt-1">
                         <div>
                           <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                            Pista (tras 1º fallo)
+                            Hint (after 1st mistake)
                           </label>
                           <input
                             type="text"
@@ -1078,7 +1078,7 @@ export const HomeworkPackEditorModal: React.FC<HomeworkPackEditorModalProps> = (
                         </div>
                         <div>
                           <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                            Explicación final (opcional)
+                            Final explanation (optional)
                           </label>
                           <input
                             type="text"
@@ -1093,7 +1093,7 @@ export const HomeworkPackEditorModal: React.FC<HomeworkPackEditorModalProps> = (
                         </div>
                         <div>
                           <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                            Mensaje de refuerzo positivo
+                            Positive feedback message
                           </label>
                           <input
                             type="text"
@@ -1127,14 +1127,14 @@ export const HomeworkPackEditorModal: React.FC<HomeworkPackEditorModalProps> = (
               />
               <Users className="w-3.5 h-3.5 text-[#0d3471] flex-shrink-0" />
               <span>
-                Aplicar también a todos los alumnos de banda{' '}
-                <strong className="uppercase">{pack.band_snapshot}</strong> en{' '}
-                <strong>{dayLabel}</strong> que no lo hayan empezado
+                Also apply to all students in band{' '}
+                <strong className="uppercase">{pack.band_snapshot}</strong> on{' '}
+                <strong>{dayLabel}</strong> who have not started yet
               </span>
             </label>
           ) : (
             <span className="text-xs text-slate-500">
-              Edición individual del pack.
+              Individual pack edit.
             </span>
           )}
 
@@ -1145,7 +1145,7 @@ export const HomeworkPackEditorModal: React.FC<HomeworkPackEditorModalProps> = (
               onClick={onClose}
               className="px-4 py-2 rounded-xl text-xs font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer"
             >
-              Cancelar
+              Cancel
             </button>
             <button
               type="button"
@@ -1154,11 +1154,11 @@ export const HomeworkPackEditorModal: React.FC<HomeworkPackEditorModalProps> = (
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-[#0d3471] text-white hover:bg-[#092754] disabled:opacity-50 shadow-sm cursor-pointer"
             >
               {isSaving ? (
-                'Guardando...'
+                'Saving...'
               ) : (
                 <>
                   <Save className="w-3.5 h-3.5" />
-                  Guardar ejercicios
+                  Save exercises
                 </>
               )}
             </button>
@@ -1231,11 +1231,11 @@ export const ExerciseTeacherPreview: React.FC<{
             {String(exercise.sentence_template)}
           </p>
           <p className="text-emerald-800 font-semibold">
-            Respuesta(s): {acceptedAnswers.join(' / ')}
+            Answer(s): {acceptedAnswers.join(' / ')}
             {wordBank.length > 0 && (
               <span className="text-slate-500 font-normal">
                 {' '}
-                · Banco: {wordBank.join(', ')}
+                · Bank: {wordBank.join(', ')}
               </span>
             )}
           </p>
@@ -1245,10 +1245,10 @@ export const ExerciseTeacherPreview: React.FC<{
       {exercise.archetype === 'word_unscramble' && (
         <div className="text-xs space-y-1">
           <p className="text-slate-600">
-            Fichas: <span className="font-mono">{scrambledTokens.join(' · ')}</span>
+            Tiles: <span className="font-mono">{scrambledTokens.join(' · ')}</span>
           </p>
           <p className="text-emerald-800 font-semibold">
-            Correcta: {acceptedSentences.join(' / ')}
+            Correct: {acceptedSentences.join(' / ')}
           </p>
         </div>
       )}

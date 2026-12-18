@@ -25,32 +25,32 @@ def generate_feedback_deterministic(
     # 1. Overall feedback synthesis
     if institutional_score >= 8.0:
         overall_feedback = (
-            f"Desempeño sobresaliente para el nivel {level}. Tu redacción demuestra "
-            f"un dominio sólido del formato {text_type}, cumpliendo de forma eficaz "
-            "con los objetivos comunicativos y manteniendo un registro formal adecuado."
+            f"Outstanding performance for level {level}. Your writing demonstrates "
+            f"a solid command of the {text_type} format, effectively fulfilling "
+            "the communicative goals and maintaining an appropriate formal register."
         )
     elif institutional_score >= 6.0:
         overall_feedback = (
-            f"Buen desempeño acorde a las expectativas del nivel {level}. El texto "
-            f"comunica las ideas centrales del {text_type} con claridad, alcanzando {raw_score}/20 "
-            "en la escala Cambridge calibrada (Max 4 standard). Se beneficiará de mayor precisión léxica."
+            f"Good performance in line with level {level} expectations. The text "
+            f"communicates the central ideas of the {text_type} clearly, achieving {raw_score}/20 "
+            "on the calibrated Cambridge scale (Max 4 standard). Greater lexical precision would elevate it further."
         )
     else:
         overall_feedback = (
-            f"La redacción se encuentra por debajo del umbral de suficiencia ({raw_score}/20) para el nivel {level}. "
-            "Es necesario reforzar el control gramatical, evitar contracciones/lenguaje informal y "
-            "asegurar el desarrollo exhaustivo de cada punto."
+            f"The writing falls below the pass threshold ({raw_score}/20) for level {level}. "
+            "It is important to strengthen grammatical control, avoid contractions and informal language, and "
+            "ensure thorough development of every task point."
         )
 
     # 2. Strengths (Top Bread)
     strengths: list[str] = [
-        f"Cumplimiento adecuado de las convenciones formales del formato {text_type}.",
-        "Desarrollo argumentativo enfocado en el lector meta con buena progresión temática.",
+        f"Appropriate adherence to the formal conventions of the {text_type} format.",
+        "Well-focused argument aimed at the target reader with clear thematic progression.",
     ]
     if len(mistakes) <= 3:
-        strengths.append("Buen control de la ortografía y puntuación mecánica sin penalizaciones graves.")
+        strengths.append("Good control of spelling and punctuation without serious penalties.")
     if not length_penalty:
-        strengths.append(f"Excelente gestión de la extensión: {word_count} palabras dentro del rango objetivo.")
+        strengths.append(f"Excellent word-count management: {word_count} words within the target range.")
 
     strengths = strengths[:4]
 
@@ -58,58 +58,58 @@ def generate_feedback_deterministic(
     areas_for_improvement: list[str] = []
     if length_penalty:
         if word_count_status == "TOO_SHORT":
-            areas_for_improvement.append("Extensión insuficiente: Desarrollar con mayor profundidad cada punto de la consigna.")
+            areas_for_improvement.append("Insufficient length: Develop each prompt point in greater depth.")
         else:
-            areas_for_improvement.append("Exceso de palabras: Sintetizar las ideas para evitar redundancias y ceñirse al límite.")
+            areas_for_improvement.append("Excessive word count: Synthesise ideas to avoid redundancy and keep within the limit.")
 
     if mistakes:
         categories = {m.get("category", "grammar") for m in mistakes}
         if "grammar" in categories:
-            areas_for_improvement.append("Precisión gramatical: Revisar la concordancia sujeto-verbo y el uso de tiempos verbales.")
+            areas_for_improvement.append("Grammatical accuracy: Review subject-verb agreement and verb tense usage.")
         if "vocabulary" in categories:
-            areas_for_improvement.append("Rango léxico: Sustituir palabras básicas por colocaciones académicas avanzadas.")
+            areas_for_improvement.append("Lexical range: Replace basic words with more advanced academic collocations.")
         if "style" in categories:
-            areas_for_improvement.append("Registro formal (The Formal Wall): Eliminar toda contracción o uso del pronombre 'you'.")
+            areas_for_improvement.append("Formal register (The Formal Wall): Remove all contractions and direct uses of the pronoun 'you'.")
 
     if len(areas_for_improvement) < 2:
-        areas_for_improvement.append("Conectores variados: Incorporar una gama más amplia de marcadores discursivos.")
+        areas_for_improvement.append("Varied linkers: Incorporate a wider range of discourse markers.")
     if len(areas_for_improvement) < 2:
-        areas_for_improvement.append("Desarrollo de párrafos: Asegurar que cada párrafo contenga al menos 2 oraciones completas.")
+        areas_for_improvement.append("Paragraph development: Ensure every paragraph contains at least 2 complete sentences.")
 
     areas_for_improvement = areas_for_improvement[:4]
 
     # 4. Actionable tips (Bottom Bread)
     actionable_tips: list[str] = [
-        "Planifica tu redacción en 3 fases: 5 minutos de esquema, redacción enfocada y 5 minutos de auto-revisión.",
-        f"Incorpora al menos una inversión sintáctica o pasiva impersonal para asegurar una banda 3+ en Language ({level}).",
-        "Revisa los códigos departamentales de este reporte para no repetir deslices de transferencia L1 (Spanglish).",
+        "Plan your writing in 3 stages: 5 minutes for an outline, focused drafting, and 5 minutes for self-review.",
+        f"Include at least one syntactic inversion or impersonal passive to secure Band 3+ in Language ({level}).",
+        "Review the departmental correction codes in this report to avoid repeating L1 transfer slips (Spanglish).",
     ]
 
     # 5. C1 Level-Up Goal
     if is_c1:
-        c1_level_up_goal = "Meta C1: Dominar la inversión gramatical ('Not only is this...', 'Seldom does one see...') y erradicar todo uso del pronombre 'you'."
+        c1_level_up_goal = "C1 Goal: Master grammatical inversion ('Not only is this...', 'Seldom does one see...') and eliminate all uses of the pronoun 'you'."
     else:
-        c1_level_up_goal = "Meta B2: Consolidar el uso de la voz pasiva, pasiva impersonal ('It is said that...') y conectores formales de contraste ('However', 'In addition')."
+        c1_level_up_goal = "B2 Goal: Consolidate the passive voice, impersonal passive ('It is said that...'), and formal contrast linkers ('However', 'In addition')."
 
     # 6. Checklist Audit
     target_range = "140–190" if not is_c1 else "220–260"
     checklist_audit = {
-        "word_count": f"{word_count} palabras (Rango: {target_range})",
+        "word_count": f"{word_count} words (Range: {target_range})",
         "impersonal_tone": "Passed" if not any(m.get("category") == "style" for m in mistakes) else "Needs Attention",
         "contractions": "Passed (No contractions)" if not any("don't" in m.get("quote", "").lower() for m in mistakes) else "Failed",
         "paragraphing": "Passed (>=2 sentences per paragraph)" if not rubric_eval.get("length_penalty") else "Warning",
-        "target_grammar": "Inversión / Pasiva impersonal / Condicionales analizados",
+        "target_grammar": "Inversion / Impersonal passive / Conditionals analysed",
     }
 
     # 7. Suggested Rewrites
     suggested_rewrites = [
         {
             "original": "People is thinking that working at home have many good things.",
-            "suggestion": "It is widely believed that working remotely provides substantial advantages for both employees and organizations.",
+            "suggestion": "It is widely believed that working remotely provides substantial advantages for both employees and organisations.",
         },
         {
             "original": "Actually, you can save a lot of time.",
-            "suggestion": "Currently, individuals are able to conserve a significant amount of time by eliminating daily commutes.",
+            "suggestion": "Currently, individuals are able to save a significant amount of time by eliminating daily commutes.",
         },
     ]
 
@@ -125,7 +125,7 @@ def generate_feedback_deterministic(
 
 
 async def feedback_gen_node(state: EvaluationState) -> dict[str, Any]:
-    """Generates structured pedagogical sandwich feedback in Spanish tailored to the student."""
+    """Generates structured pedagogical sandwich feedback in British English tailored to the student."""
     text = state.get("sanitized_text", state.get("student_text", ""))
     level = state.get("level", "B2")
     text_type = state.get("text_type", "essay")

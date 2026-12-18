@@ -55,7 +55,7 @@ def test_family_summary_request_privacy_validators() -> None:
         _sample_request(topics_covered=[])
 
     with pytest.raises(ValidationError):
-        _sample_request(language="en")
+        _sample_request(language="fr")
 
 
 @pytest.mark.asyncio
@@ -90,7 +90,7 @@ async def test_family_summary_pipeline_extreme_zero_days_and_perfect_five_days(
     assert len(full_zero.split()) <= MAX_TOTAL_WORDS
     assert "Mia" in full_zero
     assert "%" not in full_zero  # never invents a quiz score when None
-    assert "no pasa nada" in zero_out.effort_and_consistency.lower()
+    assert "no worries" in zero_out.effort_and_consistency.lower()
 
     # 2. 1 day practiced -> gentle encouragement without guilt
     one_req = _sample_request(
@@ -103,16 +103,16 @@ async def test_family_summary_pipeline_extreme_zero_days_and_perfect_five_days(
         review_topics=[],
     )
     one_out = await run_family_summary_pipeline(one_req)
-    assert "1 día" in one_out.effort_and_consistency
+    assert "1 day" in one_out.effort_and_consistency
     assert "%" not in one_out.strengths_and_next_steps
 
     # 3. 5/5 perfect week with Friday quiz & dinner mustn't/doesn't have to home tip
     perfect_req = _sample_request(days_practiced=5, friday_quiz_score=95.0)
     perfect_out = await run_family_summary_pipeline(perfect_req)
     assert "95%" in perfect_out.strengths_and_next_steps
-    assert "5 días" in perfect_out.effort_and_consistency
+    assert "5 days" in perfect_out.effort_and_consistency
     assert "mustn't" in perfect_out.home_tip_2min
-    assert "doesn't have to" in perfect_out.home_tip_2min
+    assert "don't have to" in perfect_out.home_tip_2min
 
 
 def test_family_summary_guardrails_reject_band_leak_shaming_length_and_hallucination() -> (
@@ -192,10 +192,10 @@ async def test_family_summary_graph_retries_on_validation_error_and_exhausts_saf
         if calls["count"] == 1:
             return (
                 {
-                    "what_we_worked_on": "En GET 3 esta semana hemos trabajado vocabulario.",
-                    "effort_and_consistency": "Lucas ha practicado 5 días con buena constancia.",
-                    "strengths_and_next_steps": "En el Mini-Quiz obtuvo 100% en todos los temas.",
-                    "home_tip_2min": "En la cena practicad dos minutos de inglés juntos.",
+                    "what_we_worked_on": "In GET 3 this week we worked on vocabulary.",
+                    "effort_and_consistency": "Lucas has practised 5 days with great consistency.",
+                    "strengths_and_next_steps": "In the Mini-Quiz he scored 100% across all topics.",
+                    "home_tip_2min": "At dinner spend two minutes practising English together.",
                 },
                 "mock",
                 120,
@@ -203,12 +203,12 @@ async def test_family_summary_graph_retries_on_validation_error_and_exhausts_saf
             )
         return (
             {
-                "what_we_worked_on": "En GET 3 esta semana hemos practicado deberes y rutinas.",
-                "effort_and_consistency": "Lucas ha practicado 5 días con constancia estupenda.",
+                "what_we_worked_on": "In GET 3 this week we practised homework and routines.",
+                "effort_and_consistency": "Lucas has practised 5 days with brilliant consistency.",
                 "strengths_and_next_steps": (
-                    "Ya domina varios temas y la próxima semana reforzaremos los restantes."
+                    "He has already mastered several topics and next week we will reinforce the rest."
                 ),
-                "home_tip_2min": "En la cena practicad dos minutos preguntando frases cortas.",
+                "home_tip_2min": "At dinner spend two minutes asking short questions in English.",
             },
             "mock",
             140,

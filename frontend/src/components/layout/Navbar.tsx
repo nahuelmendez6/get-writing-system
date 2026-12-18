@@ -13,10 +13,10 @@ interface NavbarProps {
 
 const ROLE_LABELS: Record<UserRole, string> = {
   superadmin: 'SuperAdmin',
-  admin: 'Dirección',
-  teacher: 'Docente',
-  student: 'Alumno',
-  parent: 'Familia',
+  admin: 'Admin',
+  teacher: 'Teacher',
+  student: 'Student',
+  parent: 'Family',
 };
 
 const ROLE_BADGE_STYLES: Record<UserRole, string> = {
@@ -37,64 +37,64 @@ interface SectionMeta {
 function getSectionMeta(pathname: string): SectionMeta {
   if (pathname.startsWith('/backoffice')) {
     return {
-      title: 'Panel de Control',
-      subtitle: 'Backoffice SuperAdmin, logs y costes IA',
+      title: 'Control Panel',
+      subtitle: 'SuperAdmin backoffice, logs and AI costs',
       dotClass: 'bg-[#c81414]',
       badgeClass: 'bg-rose-50 text-rose-900 border-rose-200',
     };
   }
   if (pathname.startsWith('/parent')) {
     return {
-      title: 'Área de Familias',
-      subtitle: 'Hijos, deberes y comunicaciones',
+      title: 'Families Area',
+      subtitle: 'Children, homework and communications',
       dotClass: 'bg-emerald-600',
       badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200',
     };
   }
   if (pathname.startsWith('/homework/dashboard')) {
     return {
-      title: 'Seguimiento Deberes',
-      subtitle: 'Supervisión grupal y familias',
+      title: 'Homework Tracking',
+      subtitle: 'Group oversight and families',
       dotClass: 'bg-sky-600',
       badgeClass: 'bg-sky-50 text-sky-900 border-sky-200',
     };
   }
   if (pathname.startsWith('/homework')) {
     return {
-      title: 'Deberes IA',
-      subtitle: 'Checklist semanal de aula',
+      title: 'AI Homework',
+      subtitle: 'Weekly classroom checklist',
       dotClass: 'bg-[#0d3471]',
       badgeClass: 'bg-[#0d3471]/10 text-[#0d3471] border-[#0d3471]/20',
     };
   }
   if (pathname.startsWith('/courses')) {
     return {
-      title: 'Cursos',
-      subtitle: 'Grupos, perfiles y matrículas',
+      title: 'Courses',
+      subtitle: 'Groups, profiles and enrolments',
       dotClass: 'bg-emerald-600',
       badgeClass: 'bg-emerald-50 text-emerald-900 border-emerald-200',
     };
   }
   if (pathname.startsWith('/curriculum')) {
     return {
-      title: 'Currículos y Booklets',
-      subtitle: 'Ingesta asistida con IA y catálogo',
+      title: 'Curriculum & Booklets',
+      subtitle: 'AI-assisted ingestion and catalogue',
       dotClass: 'bg-indigo-600',
       badgeClass: 'bg-indigo-50 text-indigo-900 border-indigo-200',
     };
   }
   if (pathname.startsWith('/users')) {
     return {
-      title: 'Gestión de Usuarios',
-      subtitle: 'Cuentas y roles institucionales',
+      title: 'User Management',
+      subtitle: 'Accounts and institutional roles',
       dotClass: 'bg-[#c81414]',
       badgeClass: 'bg-rose-50 text-rose-900 border-rose-200',
     };
   }
   if (pathname.startsWith('/student/homework')) {
     return {
-      title: 'Mis Deberes',
-      subtitle: 'Práctica diaria guiada',
+      title: 'My Homework',
+      subtitle: 'Guided daily practice',
       dotClass: 'bg-amber-500',
       badgeClass: 'bg-amber-50 text-amber-900 border-amber-200',
     };
@@ -128,7 +128,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             type="button"
             onClick={onToggleSidebar}
             className="lg:hidden p-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
-            aria-label="Abrir menú de navegación"
+            aria-label="Open navigation menu"
           >
             <Menu className="w-5 h-5" />
           </button>
@@ -137,7 +137,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           <div className="flex lg:hidden items-center gap-2.5">
             <img
               src={logoGetIdiomas}
-              alt="Logo Get Idiomas"
+              alt="Get Idiomas logo"
               className="w-9 h-9 rounded-full object-contain bg-white p-0.5 shadow-xs ring-1 ring-slate-200 flex-shrink-0"
             />
             <div>
@@ -174,10 +174,10 @@ export const Navbar: React.FC<NavbarProps> = ({
               data-tour="navbar-feedback"
               onClick={onOpenFeedback}
               className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-amber-200/90 bg-amber-50 hover:bg-amber-100/80 text-amber-900 text-xs font-semibold transition-colors cursor-pointer"
-              title="Reportar un bug o enviar una sugerencia"
+              title="Report a bug or send feedback"
             >
               <Bug className="w-3.5 h-3.5 text-amber-700" />
-              <span className="hidden md:inline">Reportar</span>
+              <span className="hidden md:inline">Feedback</span>
             </button>
           )}
 
@@ -187,7 +187,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               data-tour="navbar-tutorial"
               onClick={onOpenTutorial}
               className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-sky-50 hover:border-sky-200 text-slate-700 hover:text-[#0d3471] text-xs font-semibold transition-colors cursor-pointer"
-              title="Abrir tutorial interactivo"
+              title="Open interactive tutorial"
             >
               <HelpCircle className="w-3.5 h-3.5" />
               <span className="hidden md:inline">Tutorial</span>
@@ -223,8 +223,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                   navigate(loginTarget);
                 }}
                 className="p-2 rounded-xl text-slate-400 hover:text-[#c81414] hover:bg-red-50 transition-colors cursor-pointer"
-                title="Cerrar sesión"
-                aria-label="Cerrar sesión"
+                title="Sign out"
+                aria-label="Sign out"
               >
                 <LogOut className="w-4 h-4" />
               </button>
@@ -235,7 +235,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               onClick={() => navigate('/login')}
               className="text-xs font-semibold text-[#0d3471] hover:underline"
             >
-              Iniciar sesión
+              Sign in
             </button>
           )}
         </div>

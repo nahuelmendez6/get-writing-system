@@ -83,7 +83,7 @@ export const SendReinforcementModal: React.FC<SendReinforcementModalProps> = ({
           setError(
             err instanceof HomeworkApiError
               ? err.message
-              : 'No se pudo cargar el temario del curso.',
+              : 'Could not load the course syllabus.',
           );
         }
       } finally {
@@ -124,7 +124,7 @@ export const SendReinforcementModal: React.FC<SendReinforcementModalProps> = ({
     e.preventDefault();
     if (!monitoringClient.createStudentReinforcement) return;
     if (selectedItemIds.length === 0) {
-      setError('Selecciona al menos 1 contenido para reforzar.');
+      setError('Select at least 1 topic to reinforce.');
       return;
     }
     setSubmitting(true);
@@ -145,7 +145,7 @@ export const SendReinforcementModal: React.FC<SendReinforcementModalProps> = ({
       setError(
         err instanceof HomeworkApiError
           ? err.message
-          : 'No se pudo generar el pack de refuerzo.',
+          : 'Could not generate the reinforcement pack.',
       );
     } finally {
       setSubmitting(false);
@@ -156,8 +156,8 @@ export const SendReinforcementModal: React.FC<SendReinforcementModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={`Enviar refuerzo individual · ${studentName}`}
-      subtitle="Genera ejercicios específicos adaptados a la banda privada del estudiante."
+      title={`Send individual reinforcement · ${studentName}`}
+      subtitle="Generate targeted exercises tailored to the student’s private learning band."
       maxWidth="lg"
     >
       <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
@@ -173,11 +173,10 @@ export const SendReinforcementModal: React.FC<SendReinforcementModalProps> = ({
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <label className="text-xs font-semibold text-slate-700">
-              Contenidos a reforzar (1 a 5)
+              Topics to reinforce (1 to 5)
             </label>
             <span className="text-[11px] font-bold text-[#0d3471]">
-              {selectedItemIds.length} seleccionado
-              {selectedItemIds.length === 1 ? '' : 's'}
+              {selectedItemIds.length} selected
             </span>
           </div>
 
@@ -187,7 +186,7 @@ export const SendReinforcementModal: React.FC<SendReinforcementModalProps> = ({
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar tema o código..."
+              placeholder="Search topic or code..."
               className="w-full pl-8 pr-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0d3471]"
             />
           </div>
@@ -196,11 +195,11 @@ export const SendReinforcementModal: React.FC<SendReinforcementModalProps> = ({
             {loadingTree ? (
               <div className="p-6 text-center text-xs text-slate-500 flex items-center justify-center gap-2">
                 <Loader2 className="w-4 h-4 animate-spin text-[#0d3471]" />
-                Cargando contenidos del nivel...
+                Loading level curriculum...
               </div>
             ) : flatItems.length === 0 ? (
               <p className="p-4 text-xs text-slate-400 text-center">
-                Sin contenidos coincidentes.
+                No matching topics.
               </p>
             ) : (
               flatItems.map((it) => {
@@ -234,7 +233,7 @@ export const SendReinforcementModal: React.FC<SendReinforcementModalProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Número de ejercicios
+              Number of exercises
             </label>
             <select
               value={exerciseCount}
@@ -243,7 +242,7 @@ export const SendReinforcementModal: React.FC<SendReinforcementModalProps> = ({
             >
               {[1, 2, 3, 4, 5, 6].map((n) => (
                 <option key={n} value={n}>
-                  {n} ejercicio{n > 1 ? 's' : ''}
+                  {n} exercise{n > 1 ? 's' : ''}
                 </option>
               ))}
             </select>
@@ -251,13 +250,13 @@ export const SendReinforcementModal: React.FC<SendReinforcementModalProps> = ({
 
           <div className="sm:col-span-2">
             <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Mensaje de ánimo del profe (opcional)
+              Teacher encouragement note (optional)
             </label>
             <input
               type="text"
               value={teacherNote}
               onChange={(e) => setTeacherNote(e.target.value)}
-              placeholder="Ej. Vamos a repasar los días de la semana con calma"
+              placeholder="e.g. Let’s practise the days of the week step by step"
               className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0d3471]"
             />
           </div>
@@ -265,7 +264,7 @@ export const SendReinforcementModal: React.FC<SendReinforcementModalProps> = ({
 
         <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2.5">
           <Button type="button" variant="outline" size="sm" onClick={onClose}>
-            Cancelar
+            Cancel
           </Button>
           <Button
             type="submit"
@@ -275,7 +274,7 @@ export const SendReinforcementModal: React.FC<SendReinforcementModalProps> = ({
             icon={<Send className="w-3.5 h-3.5" />}
           >
             <Target className="w-3.5 h-3.5 hidden" />
-            Enviar refuerzo a {studentName}
+            Send reinforcement to {studentName}
           </Button>
         </div>
       </form>

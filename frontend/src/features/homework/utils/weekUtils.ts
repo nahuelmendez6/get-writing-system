@@ -2,19 +2,19 @@
  * Pure date utilities ensuring WeeklyClassLog week selectors always snap to Monday (YYYY-MM-DD).
  */
 
-const SHORT_MONTHS_ES = [
-  'ene',
-  'feb',
-  'mar',
-  'abr',
-  'may',
-  'jun',
-  'jul',
-  'ago',
-  'sep',
-  'oct',
-  'nov',
-  'dic',
+const SHORT_MONTHS_EN = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
 ] as const;
 
 function pad2(n: number): string {
@@ -103,8 +103,8 @@ export function getIsoWeekNumber(isoDate: string): number {
 }
 
 /**
- * Format a Monday ISO date as a readable Spanish school-week range (L–V).
- * Example: "14–18 sep 2026 (Sem. 38)"
+ * Format a Monday ISO date as a readable British English school-week range (Mon–Fri).
+ * Example: "14–18 Sep 2026 (Week 38)"
  */
 export function formatWeekRangeLabel(mondayIso: string): string {
   const monday = parseIsoDateUtc(toMondayIsoDate(mondayIso));
@@ -115,29 +115,29 @@ export function formatWeekRangeLabel(mondayIso: string): string {
   friday.setUTCDate(friday.getUTCDate() + 4);
 
   const monDay = monday.getUTCDate();
-  const monMonth = SHORT_MONTHS_ES[monday.getUTCMonth()];
+  const monMonth = SHORT_MONTHS_EN[monday.getUTCMonth()];
   const friDay = friday.getUTCDate();
-  const friMonth = SHORT_MONTHS_ES[friday.getUTCMonth()];
+  const friMonth = SHORT_MONTHS_EN[friday.getUTCMonth()];
   const year = friday.getUTCFullYear();
   const weekNum = getIsoWeekNumber(formatUtcDateIso(monday));
 
   if (monMonth === friMonth) {
-    return `${monDay}–${friDay} ${friMonth} ${year} (Sem. ${weekNum})`;
+    return `${monDay}–${friDay} ${friMonth} ${year} (Week ${weekNum})`;
   }
-  return `${monDay} ${monMonth} – ${friDay} ${friMonth} ${year} (Sem. ${weekNum})`;
+  return `${monDay} ${monMonth} – ${friDay} ${friMonth} ${year} (Week ${weekNum})`;
 }
 
 /**
- * Compact Spanish week reference for "Ya visto en semana X" badges.
- * Example: "semana 38 (14 sep)"
+ * Compact English week reference for "Already covered in week X" badges.
+ * Example: "week 38 (14 Sep)"
  */
 export function formatShortWeekBadge(mondayIso: string): string {
   const monday = parseIsoDateUtc(mondayIso);
   if (!monday) {
-    return `semana ${mondayIso}`;
+    return `week ${mondayIso}`;
   }
   const weekNum = getIsoWeekNumber(mondayIso);
   const day = monday.getUTCDate();
-  const month = SHORT_MONTHS_ES[monday.getUTCMonth()];
-  return `semana ${weekNum} (${day} ${month})`;
+  const month = SHORT_MONTHS_EN[monday.getUTCMonth()];
+  return `week ${weekNum} (${day} ${month})`;
 }

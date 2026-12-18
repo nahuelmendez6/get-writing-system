@@ -23,63 +23,63 @@ def mock_analyze_writing(text: str, level: str = "B2") -> tuple[list[dict[str, A
             "technology",
             "grammar",
             "GR" if not is_c1 else "GR",
-            "El sustantivo 'technology' en sentido general no requiere artículo determinado.",
+            "The noun 'technology' used in a general sense does not take the definite article.",
         ),
         (
             r"\binformations\b",
             "information",
             "vocabulary",
             "[WW]" if not is_c1 else "WW",
-            "'Information' es un sustantivo incontable en inglés y no tiene forma plural.",
+            "'Information' is an uncountable noun in English and has no plural form.",
         ),
         (
             r"\bpeople is\b",
             "people are",
             "grammar",
             "[GR]" if not is_c1 else "GR",
-            "'People' es un sustantivo plural y requiere el verbo en plural 'are' (Subject-Verb Agreement).",
+            "'People' is a plural noun and requires the plural verb 'are' (Subject-Verb Agreement).",
         ),
         (
             r"\bI am agree\b",
             "I agree",
             "grammar",
             "[GR]" if not is_c1 else "GR",
-            "En inglés 'agree' es un verbo: se dice 'I agree' y no 'I am agree' (L1 interference).",
+            "In English 'agree' is a verb: use 'I agree', not 'I am agree' (L1 interference).",
         ),
         (
             r"\bdefinitly\b",
             "definitely",
             "spelling",
             "[SP]" if not is_c1 else "SP",
-            "Error ortográfico: 'definitely' se escribe con 'i'.",
+            "Spelling mistake: 'definitely' is spelt with an 'i'.",
         ),
         (
             r"\buntill\b",
             "until",
             "spelling",
             "[SP]" if not is_c1 else "SP",
-            "Error ortográfico: 'until' se escribe con una sola 'l'.",
+            "Spelling mistake: 'until' is spelt with a single 'l'.",
         ),
         (
             r"\bactually\b",
             "currently",
             "vocabulary",
             "[WW] (Spanglish)" if not is_c1 else "WW (False Friend)",
-            "Falso amigo: 'actually' significa 'en realidad'. Para 'actualmente' se usa 'currently' o 'at present'.",
+            "False friend: 'actually' means 'in fact'. Use 'currently' or 'at present' to mean 'nowadays'.",
         ),
         (
             r"\bdon't\b|\bcan't\b|\bwon't\b|\bit's\b",
             "do not / cannot / it is",
             "style",
             "[INF]" if not is_c1 else "INF",
-            "Tolerancia cero a contracciones en redacciones formales/académicas.",
+            "Zero tolerance for contractions in formal/academic writing.",
         ),
         (
             r"\byou\b|\byour\b",
             "individuals / society / one",
             "style",
             "[INF]" if not is_c1 else "INF (The Formal Wall)",
-            "Evitar el pronombre directo 'you/your' para mantener un registro objetivo e impersonal.",
+            "Avoid the direct pronoun 'you/your' to maintain an objective, impersonal register.",
         ),
     ]
 
@@ -102,10 +102,10 @@ def mock_analyze_writing(text: str, level: str = "B2") -> tuple[list[dict[str, A
 
     # Praise detection
     praise_patterns = [
-        (r"\bnot only\b.*?\bbut also\b", "✓ Excelente inversión sintáctica / estructura enfática avanzada."),
-        (r"\bit is widely believed that\b", "✓ Pasiva impersonal muy bien articulada."),
-        (r"\bhaving considered\b", "✓ Cláusula de participio elegante para abrir párrafo."),
-        (r"\bfurthermore\b|\bmoreover\b|\bnevertheless\b", "✓ Conector discursivo formal de alto nivel."),
+        (r"\bnot only\b.*?\bbut also\b", "✓ Excellent syntactic inversion / advanced emphatic structure."),
+        (r"\bit is widely believed that\b", "✓ Well-articulated impersonal passive."),
+        (r"\bhaving considered\b", "✓ Elegant participle clause to open a paragraph."),
+        (r"\bfurthermore\b|\bmoreover\b|\bnevertheless\b", "✓ High-level formal discourse linker."),
     ]
     for pat, desc in praise_patterns:
         m = re.search(pat, text, re.IGNORECASE)
@@ -113,7 +113,7 @@ def mock_analyze_writing(text: str, level: str = "B2") -> tuple[list[dict[str, A
             praise_highlights.append(f"{desc} Excerpt: '{m.group()}'")
 
     if not praise_highlights:
-        praise_highlights.append("✓ Buen intento de estructuración en párrafos y argumentación lógica.")
+        praise_highlights.append("✓ Good attempt at paragraph organisation and logical argumentation.")
 
     return mistakes, praise_highlights
 
@@ -168,7 +168,7 @@ async def writing_analysis_node(state: EvaluationState) -> dict[str, Any]:
             if cat not in VALID_CATEGORIES:
                 cat = "grammar"
             code = str(item.get("code", "[WW]")).strip()
-            expl = str(item.get("explanation", "Revisa este fragmento.")).strip()
+            expl = str(item.get("explanation", "Please review this excerpt.")).strip()
 
             start = int(item.get("start_index", 0))
             end = int(item.get("end_index", 0))

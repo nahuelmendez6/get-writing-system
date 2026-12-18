@@ -137,7 +137,7 @@ async def configure_budget(
         category="consumption",
         action="consumption.budget_updated",
         message=(
-            f"Presupuesto IA '{budget.name}' ({budget.period}) actualizado a "
+            f"AI budget '{budget.name}' ({budget.period}) updated to "
             f"${budget.max_budget_usd:.2f} USD."
         ),
         actor_user_id=superadmin.id,
@@ -218,7 +218,7 @@ async def acknowledge_alert(
         db,
         category="consumption",
         action="consumption.alert_acknowledged",
-        message=f"Alerta de presupuesto ({alert.alert_level}) revisada.",
+        message=f"Budget alert ({alert.alert_level}) acknowledged.",
         actor_user_id=superadmin.id,
         actor_role=superadmin.role.value,
         target_type="token_alert_log",

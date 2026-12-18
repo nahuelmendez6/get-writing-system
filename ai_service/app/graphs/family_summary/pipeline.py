@@ -65,7 +65,7 @@ family_summary_graph = build_family_summary_graph()
 async def run_family_summary_pipeline(
     payload: FamilySummaryRequest,
 ) -> FamilySummaryOutput:
-    """Execute family_summary_graph and return a validated Spanish FamilySummaryOutput."""
+    """Execute family_summary_graph and return a validated British English FamilySummaryOutput."""
     start_time = time.perf_counter()
 
     initial_state: FamilySummaryGraphState = {
@@ -99,7 +99,7 @@ async def run_family_summary_pipeline(
             len(errors),
         )
         raise HomeworkGenerationError(
-            message="No se pudo generar un resumen familiar válido tras los reintentos.",
+            message="Could not generate a valid family summary after the permitted retries.",
             details={
                 "retry_count": retry_count,
                 "max_retries": MAX_RETRIES,

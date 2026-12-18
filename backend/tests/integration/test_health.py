@@ -99,4 +99,4 @@ async def test_custom_app_exception_and_500_handling(async_client: AsyncClient) 
     assert resp_unhandled.status_code == 500
     unhandled_data = resp_unhandled.json()
     assert unhandled_data["detail"]["error_code"] == "INTERNAL_SERVER_ERROR"
-    assert unhandled_data["detail"]["message"] == "Ha ocurrido un error inesperado."
+    assert unhandled_data["detail"]["message"] == "An unexpected error has occurred."

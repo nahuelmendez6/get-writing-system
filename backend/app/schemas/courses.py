@@ -68,7 +68,7 @@ class CourseCreateRequest(BaseModel):
     def _strip_required(cls, value: str) -> str:
         cleaned = value.strip()
         if not cleaned:
-            raise ValueError("El campo no puede estar vacío.")
+            raise ValueError("This field cannot be empty.")
         return cleaned
 
 
@@ -90,7 +90,7 @@ class CourseUpdateRequest(BaseModel):
             return None
         cleaned = value.strip()
         if not cleaned:
-            raise ValueError("El campo no puede estar vacío.")
+            raise ValueError("This field cannot be empty.")
         return cleaned
 
 

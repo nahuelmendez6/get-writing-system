@@ -114,17 +114,17 @@ def _build_local_fallback_reinforcement_output(
                 difficulty_band=band.value,  # type: ignore[arg-type]
                 prompt=f"Reinforcement {idx + 1}: Choose the right option for '{item.title}'.",
                 instruction_es=(
-                    "Lee con calma y elige la opción que corresponde a lo visto en clase."
+                    "Read carefully and choose the option that matches what you studied in class."
                     if use_es
                     else None
                 ),
                 hint=(
-                    f"Fíjate en la regla principal de '{item.title}' antes de elegir."
+                    f"Look carefully at the main rule for '{item.title}' before choosing."
                     if use_es
                     else f"Think carefully about the rule for '{item.title}'."
                 ),
                 explanation=(
-                    f"La respuesta correcta es '{target_word}' porque corresponde al contenido de '{item.title}'."
+                    f"The correct answer is '{target_word}' because it matches '{item.title}'."
                     if use_es
                     else f"'{target_word}' matches the target rule in '{item.title}'."
                 ),
@@ -134,7 +134,7 @@ def _build_local_fallback_reinforcement_output(
             )
         )
     return HomeworkPackOutput(
-        pack_title=f"Refuerzo personalizado · {items[0].title[:60]}",
+        pack_title=f"Personalised reinforcement · {items[0].title[:60]}",
         estimated_minutes=max(3, exercise_count * 2),
         exercises=exercises,
         model_used="local-reinforcement-fallback",
@@ -169,7 +169,7 @@ class HomeworkReinforcementService:
         )
         if course.curriculum_profile_id is None:
             raise BadRequestError(
-                message="El curso no tiene un perfil curricular asignado.",
+                message="The course does not have a curriculum profile assigned.",
                 error_code="COURSE_MISSING_PROFILE",
             )
         profile = (
@@ -181,7 +181,7 @@ class HomeworkReinforcementService:
         ).scalar_one_or_none()
         if profile is None:
             raise BadRequestError(
-                message="El perfil curricular del curso no existe.",
+                message="The course curriculum profile does not exist.",
                 error_code="COURSE_MISSING_PROFILE",
             )
 
@@ -190,7 +190,7 @@ class HomeworkReinforcementService:
         )
         if enrollment is None:
             raise NotFoundError(
-                message="El estudiante no está matriculado en este curso.",
+                message="The student is not enrolled in this course.",
                 details={"course_id": str(course_id), "student_id": str(student_id)},
             )
 
@@ -198,7 +198,7 @@ class HomeworkReinforcementService:
         items = await CurriculumRepository.get_items_by_ids(db, unique_item_ids)
         if len(items) != len(unique_item_ids):
             raise NotFoundError(
-                message="Uno o más contenidos curriculares seleccionados no existen."
+                message="One or more selected curriculum items do not exist."
             )
 
         gen_request = build_generation_request(
@@ -247,7 +247,7 @@ class HomeworkReinforcementService:
             day_index=1,
             target_date=today,
             band_snapshot=enrollment.learning_band,
-            pack_title=output.pack_title or f"Refuerzo · {items[0].title[:60]}",
+            pack_title=output.pack_title or f"Reinforcement · {items[0].title[:60]}",
             estimated_minutes=output.estimated_minutes,
             exercises_json=[
                 ex.model_dump(mode="json") for ex in output.exercises

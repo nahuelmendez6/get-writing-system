@@ -71,7 +71,7 @@ async def test_student_code_login_optional_email_and_inline_parent_onboarding(
     code_body = code_resp.json()
     assert code_body["user"]["role"] == "student"
     assert code_body["user"]["student_access_code"] == "GET3-LUCAS-01"
-    assert code_body["user"]["school_grade"] == "3º Primaria"
+    assert code_body["user"]["school_grade"] == "Year 3 Primary"
 
     # 2. Admin creates a student WITHOUT email or DNI, with school_grade and inline parent checkbox
     create_resp = await async_client.post(

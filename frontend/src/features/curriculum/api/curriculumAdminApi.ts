@@ -48,7 +48,7 @@ async function curriculumRequest<T>(
     throw new HomeworkApiError(
       0,
       'NETWORK_ERROR',
-      'No se pudo conectar con el servidor de Get Idiomas.',
+      'Could not connect to the Get Idiomas server.',
     );
   }
 

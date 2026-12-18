@@ -3,7 +3,7 @@ import { User } from '../types';
 export const INITIAL_USERS: User[] = [
   {
     id: 'user-admin-1',
-    name: 'Lic. Roberto Santillán',
+    name: 'Mr Roberto Santillán',
     email: 'admin@demo.com',
     dni: '10000001',
     role: 'admin',

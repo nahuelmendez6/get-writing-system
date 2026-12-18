@@ -25,7 +25,7 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, size = 'md' })
       icon: Clock,
     },
     PROCESSING: {
-      label: 'AI Analyzing...',
+      label: 'AI Analysing...',
       bg: 'bg-[#0d3471]/10 text-[#0d3471] border-[#0d3471]/30 animate-pulse',
       icon: Sparkles,
     },
@@ -88,12 +88,12 @@ export const RoleBadge: React.FC<{ role: UserRole; size?: 'sm' | 'md' }> = ({ ro
       icon: BookOpen,
     },
     student: {
-      label: 'Alumno',
+      label: 'Student',
       bg: 'bg-sky-50 text-sky-800 border-sky-200 font-semibold',
       icon: GraduationCap,
     },
     parent: {
-      label: 'Familia',
+      label: 'Family',
       bg: 'bg-emerald-50 text-emerald-800 border-emerald-200 font-semibold',
       icon: Users,
     },

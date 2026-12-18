@@ -27,18 +27,18 @@ class ThreadCreateRequest(BaseModel):
     def _strip_non_empty(cls, value: str) -> str:
         cleaned = value.strip()
         if not cleaned:
-            raise ValueError("El campo no puede estar vacío.")
+            raise ValueError("This field cannot be empty.")
         return cleaned
 
     @model_validator(mode="after")
     def _validate_scope_student(self) -> Self:
         if self.scope == CommunicationScope.INDIVIDUAL and self.student_id is None:
             raise ValueError(
-                "Debes indicar un estudiante para una comunicación individual."
+                "You must specify a student for an individual message."
             )
         if self.scope == CommunicationScope.COURSE_GROUP and self.student_id is not None:
             raise ValueError(
-                "Un comunicado grupal no puede estar limitado a un solo estudiante."
+                "A group announcement cannot be limited to a single student."
             )
         return self
 
@@ -63,7 +63,7 @@ class MessageCreateRequest(BaseModel):
     def _strip_body(cls, value: str) -> str:
         cleaned = value.strip()
         if not cleaned:
-            raise ValueError("El mensaje no puede estar vacío.")
+            raise ValueError("The message cannot be empty.")
         return cleaned
 
 

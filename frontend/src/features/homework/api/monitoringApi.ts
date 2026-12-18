@@ -146,7 +146,7 @@ export class HttpHomeworkMonitoringApiClient
       throw new HomeworkApiError(
         0,
         'NETWORK_ERROR',
-        'No se pudo conectar con el servidor de Get Idiomas.',
+        'Could not connect to the Get Idiomas server.',
       );
     }
 
@@ -361,7 +361,7 @@ export class DevPreviewHomeworkMonitoringApiClient
       alert_type: 'high_error_group',
       severity: 'high',
       message:
-        "El 66.7% de la clase (2/3) falló 'Mustn't vs Don't have to'. Recomendado repasar en clase.",
+        "66.7% of the class (2/3) struggled with 'Mustn't vs Don't have to'. Recommended to review in class.",
       payload_json: { failing_students_count: 2, class_size: 3, class_error_pct: 66.7 },
       resolved_at: null,
       resolved_by: null,
@@ -377,7 +377,7 @@ export class DevPreviewHomeworkMonitoringApiClient
       curriculum_item_code: null,
       alert_type: 'inactive_student',
       severity: 'warning',
-      message: 'Hugo lleva 0 días practicados a mitad de semana.',
+      message: 'Hugo has 0 days practised mid-week.',
       payload_json: { days_practiced: 0 },
       resolved_at: null,
       resolved_by: null,
@@ -396,24 +396,24 @@ export class DevPreviewHomeworkMonitoringApiClient
       status: 'sent',
       summary_json: {
         what_we_worked_on:
-          "En GET 3 esta semana hemos practicado normas (mustn't vs don't have to) y peticiones educadas en la tienda.",
+          "In GET 3 this week we practised rules (mustn't vs don't have to) and polite requests in the shop.",
         effort_and_consistency:
-          '¡Semana fantástica de constancia! Lucas ha practicado 5 días (42 min en total) y mantiene una racha de 5 días.',
+          'A fantastic week of consistency! Lucas practised 5 days (42 min total) and is keeping a 5-day streak.',
         strengths_and_next_steps:
-          "En el Mini-Quiz del viernes obtuvo 90%. Ya domina Shop Talk y reforzaremos automáticamente mustn't vs don't have to.",
+          "In Friday's Mini-Quiz he scored 90%. He has mastered Shop Talk and we will automatically reinforce mustn't vs don't have to.",
         home_tip_2min:
-          "En la cena, pregúntale a Lucas dos cosas que mustn't hacer en casa y dos que doesn't have to hacer el sábado.",
+          "At dinner, ask Lucas two things he mustn't do at home and two things he doesn't have to do on Saturday.",
       },
       teacher_edited_json: null,
       effective_summary: {
         what_we_worked_on:
-          "En GET 3 esta semana hemos practicado normas (mustn't vs don't have to) y peticiones educadas en la tienda.",
+          "In GET 3 this week we practised rules (mustn't vs don't have to) and polite requests in the shop.",
         effort_and_consistency:
-          '¡Semana fantástica de constancia! Lucas ha practicado 5 días (42 min en total) y mantiene una racha de 5 días.',
+          'A fantastic week of consistency! Lucas practised 5 days (42 min total) and is keeping a 5-day streak.',
         strengths_and_next_steps:
-          "En el Mini-Quiz del viernes obtuvo 90%. Ya domina Shop Talk y reforzaremos automáticamente mustn't vs don't have to.",
+          "In Friday's Mini-Quiz he scored 90%. He has mastered Shop Talk and we will automatically reinforce mustn't vs don't have to.",
         home_tip_2min:
-          "En la cena, pregúntale a Lucas dos cosas que mustn't hacer en casa y dos que doesn't have to hacer el sábado.",
+          "At dinner, ask Lucas two things he mustn't do at home and two things he doesn't have to do on Saturday.",
       },
       prompt_version: 'fam_sum_v1.0',
       model_used: 'mock',
@@ -433,24 +433,24 @@ export class DevPreviewHomeworkMonitoringApiClient
       status: 'draft',
       summary_json: {
         what_we_worked_on:
-          "En GET 3 esta semana hemos practicado normas (mustn't vs don't have to) y peticiones educadas en la tienda.",
+          "In GET 3 this week we practised rules (mustn't vs don't have to) and polite requests in the shop.",
         effort_and_consistency:
-          'Esta semana Hugo no ha podido conectarse a las tandas cortas; ¡no pasa nada! Retomar con 5 minutos al día le ayudará con calma.',
+          'This week Hugo was not able to log in for the short sessions — no worries! Restarting with 5 minutes a day will help steadily.',
         strengths_and_next_steps:
-          'La próxima semana retomaremos estos contenidos poco a poco con ejercicios breves adaptados a su ritmo.',
+          'Next week we will revisit these topics step by step with brief exercises tailored to his pace.',
         home_tip_2min:
-          "Jugad 2 minutos a la tienda en la merienda: pídele a Hugo que diga 'Can I have some..., please?'.",
+          "Play shop for 2 minutes at snack time: ask Hugo to say 'Can I have some..., please?'.",
       },
       teacher_edited_json: null,
       effective_summary: {
         what_we_worked_on:
-          "En GET 3 esta semana hemos practicado normas (mustn't vs don't have to) y peticiones educadas en la tienda.",
+          "In GET 3 this week we practised rules (mustn't vs don't have to) and polite requests in the shop.",
         effort_and_consistency:
-          'Esta semana Hugo no ha podido conectarse a las tandas cortas; ¡no pasa nada! Retomar con 5 minutos al día le ayudará con calma.',
+          'This week Hugo was not able to log in for the short sessions — no worries! Restarting with 5 minutes a day will help steadily.',
         strengths_and_next_steps:
-          'La próxima semana retomaremos estos contenidos poco a poco con ejercicios breves adaptados a su ritmo.',
+          'Next week we will revisit these topics step by step with brief exercises tailored to his pace.',
         home_tip_2min:
-          "Jugad 2 minutos a la tienda en la merienda: pídele a Hugo que diga 'Can I have some..., please?'.",
+          "Play shop for 2 minutes at snack time: ask Hugo to say 'Can I have some..., please?'.",
       },
       prompt_version: 'fam_sum_v1.0',
       model_used: 'mock',
@@ -480,7 +480,7 @@ export class DevPreviewHomeworkMonitoringApiClient
     return {
       course_id: this.courseId,
       course_code: 'GET3-MON-1740',
-      course_name: 'GET 3 Monday 17:40 (Piloto)',
+      course_name: 'GET 3 Monday 17:40 (Pilot)',
       weekly_log_id: this.logId,
       week_start_date: this.weekStart,
       students: [
@@ -552,7 +552,7 @@ export class DevPreviewHomeworkMonitoringApiClient
       current_streak: 5,
       longest_streak: 7,
       total_stars: 46,
-      badges: ['Primer paso', '3 días seguidos', 'Sin rendirse', 'Campeón del viernes'],
+      badges: ['First step', '3 days in a row', 'Never give up', 'Friday champion'],
       packs: [
         {
           id: 'pack-day-1',
@@ -677,7 +677,7 @@ export class DevPreviewHomeworkMonitoringApiClient
     );
     const updated = this.alerts.find((a) => a.id === alertId);
     if (!updated) {
-      throw new HomeworkApiError(404, 'RESOURCE_NOT_FOUND', 'Alerta no encontrada.');
+      throw new HomeworkApiError(404, 'RESOURCE_NOT_FOUND', 'Alert not found.');
     }
     return updated;
   }
@@ -706,7 +706,7 @@ export class DevPreviewHomeworkMonitoringApiClient
     });
     const found = this.summaries.find((s) => s.id === summaryId);
     if (!found) {
-      throw new HomeworkApiError(404, 'RESOURCE_NOT_FOUND', 'Resumen no encontrado.');
+      throw new HomeworkApiError(404, 'RESOURCE_NOT_FOUND', 'Summary not found.');
     }
     return found;
   }
@@ -721,12 +721,12 @@ export class DevPreviewHomeworkMonitoringApiClient
     const shareUrl = `${typeof window !== 'undefined' ? window.location.origin : 'http://localhost:5173'}/family-report/${token}`;
     const eff = updated.effective_summary;
     const whatsappText =
-      `Resumen semanal de inglés de ${updated.student_first_name} (GET 3):\n\n` +
-      `• Qué hemos trabajado: ${eff.what_we_worked_on}\n` +
-      `• Constancia: ${eff.effort_and_consistency}\n` +
-      `• Fortalezas y siguientes pasos: ${eff.strengths_and_next_steps}\n` +
-      `• Idea de 2 min en casa: ${eff.home_tip_2min}\n\n` +
-      `Ver informe completo: ${shareUrl}`;
+      `Weekly English summary for ${updated.student_first_name} (GET 3):\n\n` +
+      `• What we worked on: ${eff.what_we_worked_on}\n` +
+      `• Consistency: ${eff.effort_and_consistency}\n` +
+      `• Strengths & next steps: ${eff.strengths_and_next_steps}\n` +
+      `• 2-min home tip: ${eff.home_tip_2min}\n\n` +
+      `View full report: ${shareUrl}`;
 
     return {
       summary: updated,
@@ -735,7 +735,7 @@ export class DevPreviewHomeworkMonitoringApiClient
       whatsapp_text: whatsappText,
       email_sent: false,
       delivery_channel: 'dev_preview',
-      delivery_detail: 'Enlace y texto WhatsApp listos (modo preview local).',
+      delivery_detail: 'Link and WhatsApp message ready (local preview mode).',
     };
   }
 
@@ -746,7 +746,7 @@ export class DevPreviewHomeworkMonitoringApiClient
       throw new HomeworkApiError(
         404,
         'RESOURCE_NOT_FOUND',
-        'Informe familiar no encontrado o enlace caducado.',
+        'Family report not found or link expired.',
       );
     }
     this.openCount += 1;
@@ -761,8 +761,8 @@ export class DevPreviewHomeworkMonitoringApiClient
     return {
       student_first_name: 'Lucas',
       level_name: 'GET 3 — Team Up Now 3',
-      course_name: 'GET 3 Monday 17:40 (Piloto)',
-      week_label: 'Semana actual',
+      course_name: 'GET 3 Monday 17:40 (Pilot)',
+      week_label: 'Current week',
       week_start_date: this.weekStart,
       days_practiced: 5,
       total_minutes: 42,

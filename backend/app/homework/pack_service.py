@@ -158,7 +158,7 @@ def resolve_teacher_notes_for_day(
     weekly_note = (weekly_log.teacher_notes or "").strip()
     daily_note = (weekly_log.day_notes.get(day_index) or "").strip()
     if weekly_note and daily_note:
-        return f"{weekly_note}\n\nFoco del día: {daily_note}"
+        return f"{weekly_note}\n\nDaily focus: {daily_note}"
     if daily_note:
         return daily_note
     return weekly_note or None
